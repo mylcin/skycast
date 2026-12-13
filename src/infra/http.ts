@@ -44,6 +44,12 @@ export interface HttpClientOptions {
   readonly baseDelayMs?: number;
   /** A longer Retry-After fails fast instead of making the user wait. */
   readonly maxRetryAfterMs?: number;
+  /**
+   * Cache first, for status bars that poll and can't wait: an entry past
+   * its TTL but within `staleMs` answers at once, without a request, and its
+   * key is passed here so it can be refreshed in the background.
+   */
+  readonly onExpired?: (key: string) => void | Promise<void>;
   /** Defaults to the global fetch, looked up per call so mocks apply. */
   readonly fetch?: typeof fetch;
   readonly now?: () => Date;
@@ -143,6 +149,7 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
     random = Math.random,
     timeoutSignal = (ms: number) => AbortSignal.timeout(ms),
     log = () => undefined,
+    onExpired,
   } = options;
 
   const full: Budget = { timeoutMs, retries };
@@ -281,6 +288,26 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
       // retry before they see it.
       const fallback =
         cached && policy && usable && age < policy.staleMs ? cached : null;
+
+      if (fallback && key && onExpired) {
+        log(
+          `cache first: a ${Math.round(age / 60_000)} min old entry now, a refresh later: ${url.href}`
+        );
+        // Refreshing is a bonus: failing to start one is not an error.
+        await Promise.resolve()
+          .then(() => onExpired(key))
+          .catch((error: unknown) => {
+            log(`could not start a refresh: ${String(error)}`);
+          });
+        return {
+          data: fallback.data,
+          freshness: {
+            fetchedAt: new Date(fallback.storedAt),
+            cached: true,
+            stale: false,
+          },
+        };
+      }
 
       try {
         const body = await fetchJson(url, fallback ? short : full, signal);

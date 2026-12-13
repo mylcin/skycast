@@ -8,13 +8,24 @@ const VERSION = 1;
 /** Entries older than this are deleted now and then; none is useful by then. */
 const MAX_AGE_MS = 7 * 86_400_000;
 const KEY = /^[a-f0-9]{16,128}$/;
+/** A background refresh is given this long before another may start. */
+const CLAIM_MS = 2 * 60_000;
 
+const named = (name: string, extension: string): boolean =>
+  name.endsWith(extension) && KEY.test(name.slice(0, -extension.length));
 /** Only our own entries: the folder may hold other people's files. */
-const isEntry = (name: string): boolean =>
-  name.endsWith('.json') && KEY.test(name.slice(0, -'.json'.length));
+const isEntry = (name: string): boolean => named(name, '.json');
+/** A note that an entry is being refreshed (see claim). */
+const isClaim = (name: string): boolean => named(name, '.refresh');
 
 export interface FileCache extends Cache {
   readonly directory: string;
+  /**
+   * Notes that an entry is being refreshed in the background. False when
+   * another process did so in the last two minutes, so a status bar that
+   * polls every second still starts one refresh at a time.
+   */
+  claim(key: string): Promise<boolean>;
 }
 
 /**
@@ -25,9 +36,9 @@ export function createFileCache(
   directory: string,
   now: () => Date = () => new Date()
 ): FileCache {
-  const file = (key: string): string => {
+  const file = (key: string, extension = '.json'): string => {
     if (!KEY.test(key)) throw new Error(`Invalid cache key: ${key}`);
-    return join(directory, `${key}.json`);
+    return join(directory, `${key}${extension}`);
   };
   let pruned = false;
 
@@ -36,11 +47,13 @@ export function createFileCache(
     const cutoff = now().getTime() - MAX_AGE_MS;
     const names = await readdir(directory).catch(() => []);
     await Promise.all(
-      names.filter(isEntry).map(async name => {
-        const path = join(directory, name);
-        const info = await stat(path).catch(() => null);
-        if (info && info.mtimeMs < cutoff) await rm(path, { force: true });
-      })
+      names
+        .filter(name => isEntry(name) || isClaim(name))
+        .map(async name => {
+          const path = join(directory, name);
+          const info = await stat(path).catch(() => null);
+          if (info && info.mtimeMs < cutoff) await rm(path, { force: true });
+        })
     );
   }
 
@@ -79,6 +92,15 @@ export function createFileCache(
       );
       if (!pruned) await prune().catch(() => undefined);
     },
+    async claim(key) {
+      const path = file(key, '.refresh');
+      const at = now().getTime();
+      const since = Number(await readFile(path, 'utf8').catch(() => ''));
+      // A claim from the future (a clock change) doesn't block forever.
+      if (since > 0 && at >= since && at - since < CLAIM_MS) return false;
+      await writeFileAtomic(path, String(at));
+      return true;
+    },
     async clear() {
       let names: string[];
       try {
@@ -93,7 +115,9 @@ export function createFileCache(
       const entries = names.filter(isEntry);
       try {
         await Promise.all(
-          entries.map(name => rm(join(directory, name), { force: true }))
+          [...entries, ...names.filter(isClaim)].map(name =>
+            rm(join(directory, name), { force: true })
+          )
         );
       } catch (error) {
         throw new StorageError(directory, errorCode(error) ?? 'EIO', {

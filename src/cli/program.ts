@@ -11,7 +11,14 @@ import { closest } from '../utils/edit-distance.ts';
 import { NAME, VERSION } from '../version.ts';
 import { CONFIG_KEYS, type ConfigKey } from './commands/config.ts';
 import { SHELLS, type Shell } from './completion.ts';
-import { countryCode, integer, latitude, longitude } from './parsers.ts';
+import type { StatusFormat } from '../renderers/status-line.ts';
+import {
+  countryCode,
+  integer,
+  latitude,
+  longitude,
+  statusFormat,
+} from './parsers.ts';
 
 export interface LocationFlags {
   readonly lat?: number | undefined;
@@ -24,7 +31,7 @@ export interface Actions {
   home(words: string[], command: CommandUnknownOpts): void | Promise<void>;
   now(
     words: string[],
-    flags: LocationFlags,
+    flags: LocationFlags & { format?: StatusFormat | undefined },
     command: CommandUnknownOpts
   ): void | Promise<void>;
   forecast(
@@ -73,6 +80,7 @@ const EXAMPLES = [
   'skycast hourly Tokyo --hours 12 --compact',
   'skycast compare Istanbul Ankara Izmir',
   'skycast now --lat 41.01 --lon 28.95 --json',
+  "skycast now Istanbul --format '%c %t %w'",
   'skycast now Berlin --units imperial --lang tr',
   'skycast config set city Istanbul',
   'skycast fav add "Paris, France"',
@@ -163,6 +171,9 @@ export function buildProgram({
     .addOption(lat())
     .addOption(lon())
     .addOption(country())
+    .addOption(
+      new Option('--format <format>', o.format).argParser(statusFormat(t))
+    )
     .action((words, flags, command) => actions.now(words, flags, command));
 
   program

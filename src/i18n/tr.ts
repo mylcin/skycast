@@ -176,6 +176,8 @@ export const tr: Messages = {
       country: 'yalnızca bu ülkedeki yerler (ISO kodu, ör. TR)',
       days: 'gün sayısı, 1–16',
       hours: 'saat sayısı, 1–168',
+      format:
+        'durum çubukları için tek satır: wttr.in’in % kodları (%c %t %w …) ya da 1–4 hazır biçimleri',
     },
     arguments: {
       city: 'yer adı; kesin olmak için ülkeyi ekleyin: "Paris, Fransa"',
@@ -241,6 +243,11 @@ export const tr: Messages = {
       `“${value}” ${min} ile ${max} arasında bir tam sayı değil.`,
     invalidCountry: value =>
       `“${value}” iki harfli bir ülke kodu değil (TR, DE, US…).`,
+    formatUnknown: (code, codes) =>
+      `“%${code}” bir biçim kodu değil. Kodlar: ${codes}; yüzde işareti için %% yazın.`,
+    formatPlanned: code =>
+      `“%${code}” bir wttr.in kodu, ancak skycast bunu henüz desteklemiyor.`,
+    formatWithJson: '--format ile --json birlikte kullanılamaz.',
     compareNeedsTwo: 'Karşılaştırma için en az iki yer gerekir.',
     compareTooMany: max =>
       `Tek seferde en fazla ${max} yer karşılaştırılabilir.`,

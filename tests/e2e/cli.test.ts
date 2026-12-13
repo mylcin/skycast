@@ -1,9 +1,15 @@
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   HANGING_LATITUDE,
   startFixtureServer,
@@ -42,9 +48,11 @@ function skycast(
     env?: Record<string, string>;
     closeStdout?: boolean;
     interruptAfterMs?: number;
+    /** Settings and cache to share between runs. */
+    home?: string;
   } = {}
 ): Promise<Result> {
-  const home = mkdtempSync(join(tmpdir(), 'skycast-e2e-'));
+  const home = options.home ?? mkdtempSync(join(tmpdir(), 'skycast-e2e-'));
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [CLI, ...args], {
       env: {
@@ -129,6 +137,43 @@ describe('built CLI', () => {
     expect((await skycast(['now', 'Nowhereville'])).code).toBe(3);
     expect((await skycast(['forecast', 'Istanbul', '--days', '99'])).code).toBe(
       2
+    );
+  });
+
+  it('refreshes an expired status line in the background', async () => {
+    const home = mkdtempSync(join(tmpdir(), 'skycast-e2e-'));
+    const args = ['now', 'Istanbul', '--format', '%l %t'];
+    const first = await skycast(args, { home });
+    expect(first.code).toBe(0);
+    expect(first.stdout).toMatch(/^Istanbul -?\d+°C\n$/);
+
+    // Make every answer 11 minutes old, as if the bar last polled then.
+    const dir = join(home, 'cache', 'http');
+    const entries = readdirSync(dir).filter(name => name.endsWith('.json'));
+    const aged = Date.now() - 11 * 60_000;
+    const storedAt = () =>
+      entries.map(
+        name =>
+          (
+            JSON.parse(readFileSync(join(dir, name), 'utf8')) as {
+              storedAt: number;
+            }
+          ).storedAt
+      );
+    for (const name of entries) {
+      const path = join(dir, name);
+      const body = JSON.parse(readFileSync(path, 'utf8')) as object;
+      writeFileSync(path, JSON.stringify({ ...body, storedAt: aged }));
+    }
+
+    // The answer comes from the cache at once; a detached copy refetches.
+    const second = await skycast(args, { home });
+    expect(second.stdout).toBe(first.stdout);
+    await vi.waitFor(
+      () => {
+        expect(Math.max(...storedAt())).toBeGreaterThan(aged);
+      },
+      { timeout: 10_000, interval: 100 }
     );
   });
 

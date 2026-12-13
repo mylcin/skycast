@@ -10,6 +10,10 @@ import {
 import { renderForecast } from '../../renderers/forecast.ts';
 import { renderHourly } from '../../renderers/hourly.ts';
 import { nowJson, renderJson, reportJson } from '../../renderers/json.ts';
+import {
+  renderStatusLine,
+  type StatusFormat,
+} from '../../renderers/status-line.ts';
 import { describeError, type Failure } from '../errors.ts';
 import { locate, resolvePlace, type PlaceInput } from '../locate.ts';
 import type { Session } from '../session.ts';
@@ -65,18 +69,29 @@ type Fallback = () => Location | undefined;
 
 export async function now(
   session: Session,
-  input: PlaceInput,
+  input: PlaceInput & { format?: StatusFormat | undefined },
   fallback?: Fallback
 ): Promise<void> {
+  if (input.format && session.json)
+    throw new UsageError(session.t.cli.formatWithJson);
   const location = await locate(session, input, fallback);
   // The current hour, the next ones and tomorrow, for what changes next.
+  // A status line asks for the same, so it shares the cache with `now`.
   const [report] = await fetchReports(session, [location], {
     current: true,
     days: 2,
     hours: WINDOW_HOURS + 1,
   });
   if (!report) return;
-  if (session.json) session.out(renderJson(nowJson(report, session.t)));
+  if (input.format) {
+    const line = renderStatusLine(
+      input.format,
+      report,
+      session.render,
+      session.now()
+    );
+    session.out(`${line}\n`);
+  } else if (session.json) session.out(renderJson(nowJson(report, session.t)));
   else if (session.compact)
     session.out(renderCurrentCompact(report, session.render));
   else session.out(renderCurrent(report, session.render));

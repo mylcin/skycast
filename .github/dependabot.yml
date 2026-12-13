@@ -12,16 +12,7 @@ updates:
       test:
         patterns: ['vitest', '@vitest/*', 'msw']
     ignore:
-      # These majors drop Node 20, which skycast still supports.
-      - dependency-name: commander
-        update-types: ['version-update:semver-major']
-      - dependency-name: '@commander-js/extra-typings'
-        update-types: ['version-update:semver-major']
-      - dependency-name: vitest
-        update-types: ['version-update:semver-major']
-      - dependency-name: '@vitest/coverage-v8'
-        update-types: ['version-update:semver-major']
-      # Types must match the oldest supported Node.
+      # Types must match the oldest supported Node (22).
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
       # typescript-eslint does not support TypeScript 7 yet.

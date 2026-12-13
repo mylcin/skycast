@@ -7,9 +7,18 @@ import type {
 } from '../../core/models.ts';
 import type { ForecastPoint, GeocodingResult } from './schemas.ts';
 
+/**
+ * C0, DEL and C1 control characters. Names end up on a terminal, where one
+ * of these could move the cursor or recolour the screen; no place needs one.
+ */
+// eslint-disable-next-line no-control-regex -- matching them is the point
+const CONTROL = /[\u0000-\u001f\u007f-\u009f]/g;
+
+const clean = (value: string): string => value.replace(CONTROL, '').trim();
+
 /** The API sends "" and 0 for unknown admin names and populations. */
 const present = (value: string | undefined): string | undefined =>
-  value?.trim() ? value.trim() : undefined;
+  value === undefined ? undefined : clean(value) || undefined;
 
 export function toLocation(result: GeocodingResult): Location {
   const region = present(result.admin1);
@@ -19,7 +28,7 @@ export function toLocation(result: GeocodingResult): Location {
   const featureCode = present(result.feature_code);
   return {
     id: result.id,
-    name: result.name,
+    name: clean(result.name),
     latitude: result.latitude,
     longitude: result.longitude,
     ...(region && { region }),

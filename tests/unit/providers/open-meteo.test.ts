@@ -92,6 +92,34 @@ describe('geocoding', () => {
       countryCode: 'GB',
     });
   });
+
+  it('strips control characters that could drive the terminal', async () => {
+    server.use(
+      mock.get(GEOCODING_URL, () =>
+        HttpResponse.json({
+          results: [
+            {
+              id: 1,
+              name: 'Par\u001b[2Jis',
+              latitude: 0,
+              longitude: 0,
+              admin1: '\u009b31m\u0007',
+              country: 'Fr\u0000ance\n',
+            },
+          ],
+        })
+      )
+    );
+    const [place] = await geocoding.search({ name: 'Paris', language: 'en' });
+    expect(place).toEqual({
+      id: 1,
+      name: 'Par[2Jis',
+      latitude: 0,
+      longitude: 0,
+      region: '31m',
+      country: 'France',
+    });
+  });
 });
 
 describe('forecast', () => {

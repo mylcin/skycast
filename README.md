@@ -51,7 +51,7 @@ Or try it without installing:
 npx skycast Istanbul
 ```
 
-skycast needs Node.js 20.19 or later.
+skycast needs Node.js 22.13 or later.
 
 ## Usage
 
@@ -462,7 +462,7 @@ Some details are not obvious from the code layout:
 
 | Concern                  | Choice                                                                         | Why                                                                                                 |
 | ------------------------ | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| Language, runtime        | TypeScript (strict), Node.js 20.19+                                            | Typed end to end with no `any`; built-in `fetch` and `Intl`                                         |
+| Language, runtime        | TypeScript (strict), Node.js 22.13+                                            | Typed end to end with no `any`; built-in `fetch` and `Intl`                                         |
 | CLI                      | [commander](https://github.com/tj/commander.js) 14 + extra-typings             | The most used Node CLI framework: typed options, subcommands, no dependencies. v15 needs Node 22    |
 | Prompt                   | [@inquirer/select](https://github.com/SBoudrias/Inquirer.js)                   | Cancels cleanly on Ctrl+C or a closed stdin; draws on stderr so stdout stays clean                  |
 | Colour                   | [ansis](https://github.com/webdiscus/ansis)                                    | Truecolor for the temperature scale with automatic 256/16-colour fallback; picocolors has 16 only   |
@@ -487,7 +487,7 @@ compiled into it, and their licences ship alongside in
 ```sh
 git clone https://github.com/mylcin/skycast.git
 cd skycast
-nvm use               # Node 22.18+ for the dev tools; the CLI itself runs on 20.19+
+nvm use               # Node 22.18+ for the dev tools; the CLI itself runs on 22.13+
 npm install           # also installs the git hooks
 npm run dev -- now Istanbul
 npm run check         # lint, types, formatting and tests

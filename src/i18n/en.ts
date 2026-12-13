@@ -171,6 +171,8 @@ export const en: Messages = {
       country: 'only places in this country (ISO code, e.g. TR)',
       days: 'number of days, 1–16',
       hours: 'number of hours, 1–168',
+      format:
+        'one line for status bars: wttr.in’s % codes (%c %t %w …) or its presets 1–4',
     },
     arguments: {
       city: 'place name; add the country to be precise: "Paris, France"',
@@ -236,6 +238,11 @@ export const en: Messages = {
       `“${value}” is not a whole number from ${min} to ${max}.`,
     invalidCountry: value =>
       `“${value}” is not a two-letter country code (TR, DE, US…).`,
+    formatUnknown: (code, codes) =>
+      `“%${code}” is not a format code. Codes: ${codes}; %% is a percent sign.`,
+    formatPlanned: code =>
+      `“%${code}” is a wttr.in code skycast does not support yet.`,
+    formatWithJson: '--format and --json can’t be used together.',
     compareNeedsTwo: 'Compare needs at least two places.',
     compareTooMany: max => `Compare up to ${max} places at a time.`,
     compareFailed: (query, reason) => `${query}: ${reason}`,

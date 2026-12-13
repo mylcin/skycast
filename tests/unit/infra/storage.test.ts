@@ -102,6 +102,33 @@ describe('file cache', () => {
     await createFileCache(dir).set(key, { storedAt: 2, data: 2 });
     expect(readdirSync(dir)).toEqual([`${key}.json`]);
   });
+
+  describe('refresh claims', () => {
+    const at = (iso: string) => () => new Date(iso);
+
+    it('lets one refresh start every two minutes', async () => {
+      const dir = join(tempHome(), 'http');
+      const claim = (iso: string) => createFileCache(dir, at(iso)).claim(key);
+      expect(await claim('2026-09-27T12:00:00Z')).toBe(true);
+      expect(await claim('2026-09-27T12:01:59Z')).toBe(false);
+      expect(await claim('2026-09-27T12:02:00Z')).toBe(true);
+      // A claim from the future (the clock moved back) doesn't block.
+      expect(await claim('2026-09-27T11:00:00Z')).toBe(true);
+    });
+
+    it('are removed with the entries but not counted', async () => {
+      const dir = join(tempHome(), 'http');
+      const cache = createFileCache(dir);
+      await cache.set(key, { storedAt: 1000, data: {} });
+      await cache.claim(key);
+      expect(readdirSync(dir).sort()).toEqual([
+        `${key}.json`,
+        `${key}.refresh`,
+      ]);
+      expect(await cache.clear()).toBe(1);
+      expect(readdirSync(dir)).toEqual([]);
+    });
+  });
 });
 
 describe('config store', () => {

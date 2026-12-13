@@ -29,6 +29,9 @@ API key.
 - **Made for terminals and scripts.** Adapts to narrow windows, turns colour
   off for pipes and `NO_COLOR`, prints versioned JSON with `--json`, returns
   meaningful exit codes, and completes in bash, zsh and fish.
+- **Status bars.** `now --format` prints one line with wttr.in's `%` codes
+  and presets, so a tmux or Waybar line moves over unchanged. It answers
+  from the cache at once and refreshes it in the background.
 - **Remembers you.** A default place, favourites, units and language. Plain
   `skycast` shows your places.
 - **Keeps working offline, briefly.** Answers are cached for 10 minutes and
@@ -96,17 +99,17 @@ skycast now İstanbul --lang tr
 
 ### Commands
 
-| Command                                               | What it does                                                      |
-| ----------------------------------------------------- | ----------------------------------------------------------------- |
-| `skycast [place]`                                     | Current weather; with no place, your default place and favourites |
-| `skycast now [place]`                                 | Current conditions with an ASCII picture                          |
-| `skycast forecast [place] --days <1-16>`              | Daily forecast, 7 days by default                                 |
-| `skycast hourly [place] --hours <1-168>`              | Hourly forecast with sparklines, 24 hours by default              |
-| `skycast compare <place> <place>…`                    | Up to 10 places side by side                                      |
-| `skycast config [list\|get\|set\|unset\|reset\|path]` | Default place, units and language                                 |
-| `skycast fav [add\|remove\|list]`                     | Favourite places                                                  |
-| `skycast cache [clear\|path]`                         | Cached answers                                                    |
-| `skycast completion <bash\|zsh\|fish>`                | Shell completion script                                           |
+| Command                                               | What it does                                                       |
+| ----------------------------------------------------- | ------------------------------------------------------------------ |
+| `skycast [place]`                                     | Current weather; with no place, your default place and favourites  |
+| `skycast now [place]`                                 | Current conditions with an ASCII picture; one line with `--format` |
+| `skycast forecast [place] --days <1-16>`              | Daily forecast, 7 days by default                                  |
+| `skycast hourly [place] --hours <1-168>`              | Hourly forecast with sparklines, 24 hours by default               |
+| `skycast compare <place> <place>…`                    | Up to 10 places side by side                                       |
+| `skycast config [list\|get\|set\|unset\|reset\|path]` | Default place, units and language                                  |
+| `skycast fav [add\|remove\|list]`                     | Favourite places                                                   |
+| `skycast cache [clear\|path]`                         | Cached answers                                                     |
+| `skycast completion <bash\|zsh\|fish>`                | Shell completion script                                            |
 
 Every command has `--help` with examples.
 
@@ -297,6 +300,87 @@ skycast now Istanbul --json | jq '.current.temperature'
 With `--json`, errors are one JSON line on stderr:
 `{"error":{"code":"LOCATION_NOT_FOUND","message":"…","exitCode":3}}`.
 
+## Status bars
+
+`now --format` prints one line for tmux, Waybar, polybar, i3blocks or
+starship. It speaks
+[wttr.in's one-line format](https://github.com/chubin/wttr.in#one-line-output),
+so a line you already have keeps working: the presets `1` to `4` and the
+`%` codes below.
+
+```sh
+skycast now Istanbul --format 3            # Istanbul: ☁️ 19°C
+skycast now Istanbul --format '%c %t %w'   # ☁️ 19°C ↙18 km/h
+skycast now --format '%C, %h' --lang tr    # Kapalı, %78 (your default place)
+```
+
+| Code       | Shows                                                                     |
+| ---------- | ------------------------------------------------------------------------- |
+| `%c`       | The condition as an emoji; with `--ascii`, the mark `%x` shows            |
+| `%C`       | The condition in words                                                    |
+| `%x`       | A plain mark: `o` sun, `m` cloud, `=` fog, `/` rain, `*` snow, `!/` storm |
+| `%t`, `%f` | Temperature, feels like                                                   |
+| `%H`, `%L` | Today's high and low                                                      |
+| `%h`       | Humidity                                                                  |
+| `%w`       | Wind with an arrow; with `--ascii`, a compass point                       |
+| `%l`       | The place                                                                 |
+| `%p`       | Precipitation in the last hour                                            |
+| `%P`       | Sea-level pressure                                                        |
+| `%u`       | UV index                                                                  |
+| `%S`, `%s` | Sunrise, sunset                                                           |
+| `%T`, `%Z` | The time at the place, its time zone                                      |
+| `%%`       | A percent sign                                                            |
+
+Presets: `1` is `%c %t`, `3` is `%l: %c %t`, and `2` and `4` add the wind,
+with wttr.in's 🌡️ and 🌬️ where there is Unicode. Units and language
+follow your settings. wttr.in's moon (`%m`, `%M`), dew point (`%e`) and
+twilight (`%D`, `%z`, `%d`) codes aren't supported yet; they and unknown
+codes are usage errors (exit code 2). The line ends with one newline, and
+a trailing `\n` from a wttr.in example is ignored. A status bar isn't a
+terminal, so it gets plain text unless `FORCE_COLOR` is set.
+
+**Status bars never wait.** They poll, and some give up quickly (starship
+after 500 ms). So with `--format`, skycast answers from the cache even
+after the 10-minute TTL, up to a day, and a detached copy of the command
+refreshes it in the background, at most once every two minutes. Only the
+first run, or one after more than a day, waits for the network.
+`--no-cache` turns this off. Install skycast globally
+(`npm install --global skycast`) for status bars: `npx` checks the
+registry on every run.
+
+tmux, in `~/.tmux.conf` (tmux needs `%%` for `%`):
+
+```sh
+set -g status-interval 60
+set -g status-right '#(skycast now Istanbul --format "%%c %%t") %H:%M'
+```
+
+Waybar, in `~/.config/waybar/config`:
+
+```json
+"custom/weather": {
+  "exec": "skycast now Istanbul --format '%c %t'",
+  "interval": 300
+}
+```
+
+polybar:
+
+```ini
+[module/weather]
+type = custom/script
+exec = skycast now Istanbul --format "%c %t"
+interval = 300
+```
+
+starship, in `~/.config/starship.toml`:
+
+```toml
+[custom.weather]
+command = "skycast now Istanbul --format '%c %t'"
+when = true
+```
+
 ## Shell completion
 
 ```sh
@@ -366,6 +450,9 @@ Some details are not obvious from the code layout:
   honoured, long ones fail fast. When the service is unreachable, cached
   data up to a day old is shown with a notice. With such data to fall back
   on, attempts are shorter (3 s) and retried once, so it shows in seconds.
+  `now --format` doesn't ask at all while such data exists: it answers at
+  once and a detached process refreshes the cache.
+  [Status bars](#status-bars) has the details.
 - **Output.** Tables measure plain text, drop low-priority columns on
   narrow terminals and add colour last, so escape codes never shift
   columns. Every view fits terminals down to 30 columns. Colour comes from `NO_COLOR`, `FORCE_COLOR`, the TTY and the
@@ -415,7 +502,8 @@ Weather data comes from [Open-Meteo](https://open-meteo.com/) and place
 names from [GeoNames](https://www.geonames.org/), both under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). skycast credits
 them under every result, and in the `attribution` field of JSON output.
-`--compact`, meant for status bars, leaves the credit line out.
+`--compact` and `now --format`, meant for status bars, leave the credit
+line out.
 
 The Open-Meteo API is free for non-commercial use, within fair limits of
 fewer than 10,000 requests a day. skycast caches answers, and `compare`

@@ -232,12 +232,11 @@ describe('failures while reading the body', () => {
   /** A response whose body fails (or hangs until the request is aborted). */
   const response = (text: (signal: AbortSignal) => Promise<string>) =>
     ((request: Request) =>
-      Promise.resolve({
-        ok: true,
-        status: 200,
-        headers: new Headers(),
-        text: () => text(request.signal),
-      } as Response)) as unknown as typeof fetch;
+      Promise.resolve(
+        Object.assign(new Response(''), {
+          text: () => text(request.signal),
+        })
+      )) as unknown as typeof fetch;
 
   const hang = (signal: AbortSignal) =>
     new Promise<string>((_, reject) => {

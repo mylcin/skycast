@@ -86,8 +86,6 @@ export const tr: Messages = {
     sunset: 'Gün batımı',
     polarNight: 'Kutup gecesi',
     midnightSun: 'Gece yarısı güneşi',
-    pressure: 'Basınç',
-    clouds: 'Bulut',
     todayRange: (low, high) => `Bugün ${low} ile ${high} arası`,
     chanceOfRain: value => `yağış ${value}`,
     noData: 'Bu dönem için henüz veri yok.',
@@ -117,7 +115,6 @@ export const tr: Messages = {
     condition: 'Durum',
     low: 'Min',
     high: 'Maks',
-    range: 'Aralık',
     rain: 'Yağış',
     precipitation: 'Miktar',
     wind: 'Rüzgâr',
@@ -136,7 +133,6 @@ export const tr: Messages = {
   },
 
   compare: {
-    title: count => `${count} yer`,
     place: 'Yer',
     now: 'Şimdi',
     feelsLike: 'Hissedilen',
@@ -293,7 +289,6 @@ export const tr: Messages = {
     },
 
     config: {
-      keys: { city: 'city', units: 'units', lang: 'lang' },
       notSet: 'ayarlanmadı',
       automatic: value => `${value} (otomatik)`,
       fromEnv: (value, variable) => `${value} (${variable} değişkeninden)`,
@@ -304,8 +299,6 @@ export const tr: Messages = {
           ? 'Ayarlar varsayılana döndü.'
           : `Ayarlar varsayılana döndü; ${favorites} favori korundu.`,
       resetBackup: path => `Ayarlar varsayılana döndü. Eski dosya: ${path}`,
-      unknownKey: (key, keys) =>
-        `“${key}” adında bir ayar yok. Ayarlar: ${keys}.`,
       invalidValue: (key, value, allowed) =>
         `“${value}”, ${key} için geçerli değil. Şunlardan birini kullanın: ${allowed}.`,
     },

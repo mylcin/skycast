@@ -1,6 +1,6 @@
 import { UsageError } from '../../core/errors.ts';
 import type { Config, ConfigStore } from '../../infra/config-store.ts';
-import { locationJson, renderJson } from '../../renderers/json.ts';
+import { type Json, locationJson, renderJson } from '../../renderers/json.ts';
 import { placeLabel } from '../../renderers/place.ts';
 import { padEnd } from '../../renderers/text.ts';
 import { queryOf, resolvePlace } from '../locate.ts';
@@ -23,7 +23,7 @@ export interface ConfigCommand {
 interface Setting {
   readonly key: ConfigKey;
   /** What JSON shows: the value in effect, or null. */
-  readonly value: unknown;
+  readonly value: Json;
   /** Where the value comes from. */
   readonly source: 'saved' | 'env' | 'automatic' | 'unset';
   /** What people read. */
@@ -85,7 +85,7 @@ export function list(command: ConfigCommand): void {
     const body = Object.fromEntries(
       all.map(s => [s.key, { value: s.value, source: s.source }])
     );
-    session.out(renderJson(body as never));
+    session.out(renderJson(body));
     return;
   }
   const width = Math.max(...all.map(s => s.key.length)) + 2;
@@ -103,7 +103,7 @@ export function get(command: ConfigCommand, key: ConfigKey): void {
     session.json
       ? renderJson({
           [key]: { value: setting.value, source: setting.source },
-        } as never)
+        })
       : `${setting.label}\n`
   );
 }

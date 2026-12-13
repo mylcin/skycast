@@ -13,13 +13,12 @@ import { getSymbols } from './symbols.ts';
  */
 export const JSON_SCHEMA_VERSION = 1;
 
-type Json =
-  | null
-  | boolean
-  | number
-  | string
-  | Json[]
-  | { [key: string]: Json | undefined };
+export type Json = null | boolean | number | string | Json[] | JsonObject;
+
+/** `undefined` fields are left out of the output. */
+export interface JsonObject {
+  [key: string]: Json | undefined;
+}
 
 export function locationJson(location: Location): Json {
   return {
@@ -133,6 +132,6 @@ export function nowJson(
 }
 
 /** Pretty JSON with a trailing newline. `undefined` fields are left out. */
-export function renderJson(value: Json): string {
-  return `${JSON.stringify({ schemaVersion: JSON_SCHEMA_VERSION, ...(value as object) }, null, 2)}\n`;
+export function renderJson(value: JsonObject): string {
+  return `${JSON.stringify({ schemaVersion: JSON_SCHEMA_VERSION, ...value }, null, 2)}\n`;
 }

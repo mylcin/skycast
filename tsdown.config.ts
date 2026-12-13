@@ -5,7 +5,7 @@ export default defineConfig({
   entry: { cli: 'src/cli.ts' },
   format: 'esm',
   platform: 'node',
-  // The output target follows package.json "engines" (Node 20.19).
+  // The output target follows package.json "engines" (Node 22.13).
   outDir: 'dist',
   clean: true,
   dts: false,

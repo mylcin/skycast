@@ -524,7 +524,7 @@ No second test framework is needed.
 | 13    | R2          | P2       | S      | Race-free stale-lock takeover                               | Done (#11)       |
 | 14    | U4, F8      | P2       | S      | Light palette setting                                       | Proposed         |
 | 15    | F9          | P2       | S      | `cache info`                                                | Proposed         |
-| 16    | B8, R4      | P3       | XS     | Remove dead strings, type the JSON printers                 | Proposed         |
+| 16    | B8, R4      | P3       | XS     | Remove dead strings, type the JSON printers                 | Done             |
 | 17    | F10–F12, F4 | P3       | S–M    | Sunrise scenes, animation, notes, 15-minute timing          | Validate first   |
 
 ## 11. Acceptance criteria and verification commands
@@ -678,6 +678,28 @@ gives up after 500 ms.
   integration tests (output, errors before requests, `--json` conflict,
   cache first, the refresh itself fetching, `--no-cache`, day-old data)
   and one e2e test in which the real detached copy rewrites an aged entry.
+
+**Step 9 — 0.4 groundwork** (the 0.4 release ships several pieces
+together; this one makes the package and its release process sturdier).
+
+- Node 20 is dropped (end of life 30 April 2026): `engines` is
+  `>=22.13.0`, `@types/node` follows 22, and CI tests Node 22, 24 and 26.
+  Dependabot no longer holds back majors that only dropped Node 20.
+- Development dependencies were updated within their ranges, which
+  cleared all 19 `npm audit` findings, including one in zod, which is
+  bundled into `dist`.
+- `release.yml` runs `npm run check`, the build and the e2e tests before
+  the changesets step, because version pull requests opened by that
+  workflow don't start CI by themselves (they wait for approval).
+- `SECURITY.md` (private reporting through GitHub, scope),
+  `CODE_OF_CONDUCT.md`, a fuller "Adding a language" guide in
+  CONTRIBUTING, and Scorecard and CodeQL workflows.
+- `scripts/size-budget.ts` (`npm run size`, in CI) keeps the entry chunk
+  under 270 kB, since every status-bar refresh parses it.
+- Geocoding text is stripped of C0, DEL and C1 control characters, so an
+  answer can't move the cursor or recolour the terminal.
+- B8 and R4: the unused message keys are gone, and `renderJson` takes a
+  typed `JsonObject` instead of `as never`.
 
 **Not done, on purpose:** B6 changes what every English user reads and
 needs a wording decision; the P2 and P3 items are proposals with

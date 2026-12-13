@@ -18,7 +18,7 @@ import {
 } from '../infra/config-store.ts';
 import { createFileCache } from '../infra/file-cache.ts';
 import { resolvePaths } from '../infra/paths.ts';
-import { renderJson } from '../renderers/json.ts';
+import { type JsonObject, renderJson } from '../renderers/json.ts';
 import { createPaint } from '../renderers/paint.ts';
 import * as configCommands from './commands/config.ts';
 import * as favorites from './commands/favorites.ts';
@@ -165,12 +165,10 @@ export async function run(
   };
   const print = (
     command: CommandUnknownOpts,
-    json: object,
+    json: JsonObject,
     text: string
   ): void => {
-    io.stdout.write(
-      globalsOf(command).json ? renderJson(json as never) : `${text}\n`
-    );
+    io.stdout.write(globalsOf(command).json ? renderJson(json) : `${text}\n`);
   };
 
   const actions: Actions = {

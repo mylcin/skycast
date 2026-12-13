@@ -26,6 +26,12 @@ jobs:
           cache: npm
           registry-url: https://registry.npmjs.org
       - run: npm ci
+      # Pull requests opened by this workflow don't start CI on their own, so
+      # the commit that gets published is checked here, before anything ships.
+      - name: Lint, types, format and unit tests
+        run: npm run check
+      - name: Build and run the bundle end to end
+        run: npm run build && npm run test:e2e
       - uses: changesets/action@v2
         with:
           # `changeset version` bumps package.json only; the npm script also

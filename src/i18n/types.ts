@@ -53,8 +53,6 @@ export interface Messages {
     readonly sunset: string;
     readonly polarNight: string;
     readonly midnightSun: string;
-    readonly pressure: string;
-    readonly clouds: string;
     todayRange(low: string, high: string): string;
     readonly noData: string;
     chanceOfRain(value: string): string;
@@ -79,7 +77,6 @@ export interface Messages {
     readonly condition: string;
     readonly low: string;
     readonly high: string;
-    readonly range: string;
     readonly rain: string;
     readonly precipitation: string;
     readonly wind: string;
@@ -98,7 +95,6 @@ export interface Messages {
   };
 
   readonly compare: {
-    title(count: number): string;
     readonly place: string;
     readonly now: string;
     readonly feelsLike: string;
@@ -228,7 +224,6 @@ export interface CliMessages {
   };
 
   readonly config: {
-    readonly keys: Readonly<Record<'city' | 'units' | 'lang', string>>;
     readonly notSet: string;
     readonly automatic: (value: string) => string;
     fromEnv(value: string, variable: string): string;
@@ -236,7 +231,6 @@ export interface CliMessages {
     cleared(key: string): string;
     reset(favorites: number): string;
     resetBackup(path: string): string;
-    unknownKey(key: string, keys: string): string;
     invalidValue(key: string, value: string, allowed: string): string;
   };
 

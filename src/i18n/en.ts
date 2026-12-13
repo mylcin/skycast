@@ -82,8 +82,6 @@ export const en: Messages = {
     sunset: 'Sunset',
     polarNight: 'Polar night',
     midnightSun: 'Midnight sun',
-    pressure: 'Pressure',
-    clouds: 'Clouds',
     todayRange: (low, high) => `Today ${low} to ${high}`,
     chanceOfRain: value => `rain ${value}`,
     noData: 'No data for this period yet.',
@@ -112,7 +110,6 @@ export const en: Messages = {
     condition: 'Condition',
     low: 'Low',
     high: 'High',
-    range: 'Range',
     rain: 'Rain',
     precipitation: 'Amount',
     wind: 'Wind',
@@ -131,7 +128,6 @@ export const en: Messages = {
   },
 
   compare: {
-    title: count => `${count} places`,
     place: 'Place',
     now: 'Now',
     feelsLike: 'Feels',
@@ -285,7 +281,6 @@ export const en: Messages = {
     },
 
     config: {
-      keys: { city: 'city', units: 'units', lang: 'lang' },
       notSet: 'not set',
       automatic: value => `${value} (automatic)`,
       fromEnv: (value, variable) => `${value} (from ${variable})`,
@@ -297,8 +292,6 @@ export const en: Messages = {
           : `Settings are back to their defaults; ${favorites === 1 ? '1 favourite was' : `${favorites} favourites were`} kept.`,
       resetBackup: path =>
         `Settings are back to their defaults. The old file is at ${path}.`,
-      unknownKey: (key, keys) =>
-        `There is no setting called “${key}”. Settings: ${keys}.`,
       invalidValue: (key, value, allowed) =>
         `“${value}” is not a valid ${key}. Use one of: ${allowed}.`,
     },

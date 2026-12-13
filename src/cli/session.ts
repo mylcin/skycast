@@ -65,6 +65,8 @@ export interface SessionOptions {
   readonly options: GlobalOptions;
   readonly saved: Saved;
   readonly cache: Cache | null;
+  /** Cache first (see HttpClientOptions.onExpired); not with --no-cache. */
+  readonly onExpired?: (key: string) => void | Promise<void>;
 }
 
 const isCancel = (error: unknown): boolean =>
@@ -93,6 +95,7 @@ export function createSession({
   options,
   saved,
   cache,
+  onExpired,
 }: SessionOptions): Session {
   const lang = resolveLang({
     flag: options.lang,
@@ -170,6 +173,7 @@ export function createSession({
       hooks,
       cache: options.cache ? cache : null,
       log,
+      ...(onExpired && options.cache && { onExpired }),
     }),
     spinner,
     ...(io.signal && { signal: io.signal }),

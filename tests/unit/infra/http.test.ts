@@ -471,6 +471,67 @@ describe('caching', () => {
   });
 });
 
+describe('cache first', () => {
+  /** A client whose cache holds `{ value: 1 }`, 10 minutes old. */
+  async function expired(
+    onExpired: NonNullable<HttpClientOptions['onExpired']>
+  ) {
+    const calls = vi.fn();
+    let value = 0;
+    server.use(
+      mock.get('https://api.test/v1/data', () => {
+        calls();
+        return HttpResponse.json({ value: ++value });
+      })
+    );
+    const cache = createMemoryCache();
+    const seed = client({ cache });
+    await seed.instance.getJson(URL_, { parse, cache: policy });
+    const { instance, advance } = client({ cache, onExpired });
+    advance(10 * 60_000);
+    calls.mockClear();
+    return { instance, advance, calls };
+  }
+
+  it('answers from an expired entry at once and asks for a refresh', async () => {
+    const onExpired = vi.fn();
+    const { instance, calls } = await expired(onExpired);
+    const answer = await instance.getJson(URL_, { parse, cache: policy });
+    expect(answer.data).toEqual({ value: 1 });
+    expect(answer.freshness).toMatchObject({ cached: true, stale: false });
+    expect(calls).not.toHaveBeenCalled();
+    expect(onExpired).toHaveBeenCalledOnce();
+    expect(onExpired).toHaveBeenCalledWith(cacheKey(URL_));
+  });
+
+  it('still answers when the refresh cannot start', async () => {
+    const { instance } = await expired(() => {
+      throw new Error('no spawn');
+    });
+    const answer = await instance.getJson(URL_, { parse, cache: policy });
+    expect(answer.data).toEqual({ value: 1 });
+  });
+
+  it('fetches when the entry is too old to show', async () => {
+    const onExpired = vi.fn();
+    const { instance, advance, calls } = await expired(onExpired);
+    advance(policy.staleMs);
+    const answer = await instance.getJson(URL_, { parse, cache: policy });
+    expect(answer.data).toEqual({ value: 2 });
+    expect(calls).toHaveBeenCalledOnce();
+    expect(onExpired).not.toHaveBeenCalled();
+  });
+
+  it('serves fresh entries as before', async () => {
+    const onExpired = vi.fn();
+    const { instance, advance, calls } = await expired(onExpired);
+    advance(-9.5 * 60_000);
+    await instance.getJson(URL_, { parse, cache: policy });
+    expect(calls).not.toHaveBeenCalled();
+    expect(onExpired).not.toHaveBeenCalled();
+  });
+});
+
 describe('retry budget', () => {
   /** A network that drops packets: every attempt runs into its timeout. */
   const blackHole = ((request: Request) =>

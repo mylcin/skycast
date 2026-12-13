@@ -1,0 +1,191 @@
+import { describe, expect, it } from 'vitest';
+import { WMO_CODES } from '../../../src/core/conditions.ts';
+import type { WeatherReport } from '../../../src/core/models.ts';
+import {
+  parseStatusFormat,
+  renderStatusLine,
+  STATUS_CODES,
+  StatusFormatError,
+} from '../../../src/renderers/status-line.ts';
+import { context, istanbulReport } from '../../helpers/reports.ts';
+
+/** The fixture is read at 00:30 on 27 September in Istanbul. */
+const NOW = new Date('2026-09-26T21:30:00Z');
+const report = await istanbulReport();
+
+const line = (
+  format: string,
+  from: WeatherReport = report,
+  options: Parameters<typeof context>[0] = {}
+): string =>
+  renderStatusLine(parseStatusFormat(format), from, context(options), NOW);
+
+const failure = (format: string): StatusFormatError => {
+  try {
+    parseStatusFormat(format);
+  } catch (error) {
+    if (error instanceof StatusFormatError) return error;
+    throw error;
+  }
+  throw new Error(`"${format}" parsed`);
+};
+
+describe('parseStatusFormat', () => {
+  it('reads text and codes, with %% as a percent sign', () => {
+    expect(parseStatusFormat('%l: %t (100%%)')).toEqual([
+      { code: 'l' },
+      { text: ': ' },
+      { code: 't' },
+      { text: ' (100%)' },
+    ]);
+  });
+
+  it('drops the trailing \\n that wttr.in examples end with', () => {
+    expect(parseStatusFormat('%t\\n')).toEqual([{ code: 't' }]);
+  });
+
+  it('knows wttr.in’s presets 1 to 4', () => {
+    for (const preset of ['1', '2', '3', '4']) {
+      expect(parseStatusFormat(preset).length).toBeGreaterThan(1);
+    }
+    expect(parseStatusFormat(' 3 ')).toEqual(parseStatusFormat('3'));
+  });
+
+  it('rejects codes it does not know, and a % with no code', () => {
+    expect(failure('%t %q')).toMatchObject({ kind: 'unknown', code: 'q' });
+    expect(failure('100%')).toMatchObject({ kind: 'unknown', code: '' });
+  });
+
+  it('says which wttr.in codes are not supported yet', () => {
+    for (const code of ['m', 'M', 'e', 'D', 'z', 'd']) {
+      expect(failure(`%${code}`)).toMatchObject({ kind: 'planned', code });
+    }
+  });
+});
+
+describe('renderStatusLine', () => {
+  it('matches wttr.in’s presets', () => {
+    expect(line('1')).toBe('☁️ 19°C');
+    expect(line('2')).toBe('☁️ 🌡️19°C 🌬️↙18 km/h');
+    expect(line('3')).toBe('Istanbul: ☁️ 19°C');
+    expect(line('4')).toBe('Istanbul: ☁️ 🌡️19°C 🌬️↙18 km/h');
+  });
+
+  it('fills every code', () => {
+    const all = Object.fromEntries(
+      STATUS_CODES.map(code => [code, line(`%${code}`)])
+    );
+    expect(all).toEqual({
+      c: '☁️',
+      C: 'Overcast',
+      x: 'mmm',
+      h: '78%',
+      t: '19°C',
+      f: '19°C',
+      H: '20°C',
+      L: '18°C',
+      w: '↙18 km/h',
+      l: 'Istanbul',
+      p: '0.0 mm',
+      P: '1018 hPa',
+      u: '0',
+      S: '06:56',
+      s: '18:53',
+      // The place's clock, not the machine's.
+      T: '00:30',
+      Z: 'Europe/Istanbul',
+    });
+  });
+
+  it('drops emoji and arrows without Unicode', () => {
+    expect(line('4', report, { unicode: false })).toBe(
+      'Istanbul: mmm 19°C 18 km/h NE'
+    );
+  });
+
+  it('speaks the UI language and the report’s units', async () => {
+    expect(
+      line('%l %C %h %p', await istanbulReport('metric', 'tr'), { lang: 'tr' })
+    ).toBe('İstanbul Kapalı %78 0,0 mm');
+    expect(line('%t %w %P', await istanbulReport('imperial'))).toBe(
+      '67°F ↙11 mph 30.07 inHg'
+    );
+  });
+
+  it('picks the emoji by day and night', () => {
+    const at = (weatherCode: number, isDay: boolean) =>
+      line('%c', {
+        ...report,
+        current: { ...report.current!, weatherCode, isDay },
+      });
+    expect(at(0, true)).toBe('☀️');
+    expect(at(0, false)).toBe('🌙');
+    expect(at(80, true)).toBe('🌦️');
+    expect(at(80, false)).toBe('🌧️');
+    expect(at(95, true)).toBe('⛈️');
+    expect(at(42, true)).toBe('✨');
+  });
+
+  it('has an emoji and a plain mark for every WMO code', () => {
+    const sky = (weatherCode: number, isDay = true) => {
+      const at = {
+        ...report,
+        current: { ...report.current!, weatherCode, isDay },
+      };
+      return `${line('%c', at)} ${line('%x', at)}`;
+    };
+    expect(
+      Object.fromEntries(
+        [0, 1, 2, 3, 45, 51, 61, 65, 66, 71, 75, 95].map(code => [
+          code,
+          sky(code),
+        ])
+      )
+    ).toEqual({
+      0: '☀️ o',
+      1: '🌤️ o',
+      2: '⛅ m',
+      3: '☁️ mmm',
+      45: '🌫️ =',
+      51: '🌦️ /',
+      61: '🌧️ //',
+      65: '🌧️ ///',
+      66: '🌧️ x',
+      71: '🌨️ *',
+      75: '❄️ **',
+      95: '⛈️ !/',
+    });
+    expect(sky(2, false)).toBe('☁️ m');
+    expect(sky(51, false)).toBe('🌧️ /');
+    for (const code of WMO_CODES) {
+      for (const isDay of [true, false]) {
+        expect(sky(code, isDay)).not.toMatch(/✨|\?/);
+      }
+    }
+  });
+
+  it('falls back to the data’s clock without a known time zone', () => {
+    const lost = {
+      ...report,
+      location: { ...report.location, timezone: 'Nowhere/Land' },
+    };
+    expect(line('%T', lost)).toBe('00:30');
+  });
+
+  it('shows a dash for data that is missing', () => {
+    expect(line('%t %h %S', { ...report, current: null, daily: [] })).toBe(
+      '– – –'
+    );
+    expect(
+      line('%p', {
+        ...report,
+        current: { ...report.current!, precipitation: null },
+      })
+    ).toBe('–');
+  });
+
+  it('colours temperatures only when colour is on', () => {
+    expect(line('%t', report, { color: 3 })).toContain('\u001b[38;2;');
+    expect(line('%t')).toBe('19°C');
+  });
+});

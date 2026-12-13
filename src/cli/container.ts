@@ -22,6 +22,8 @@ export interface ServiceOptions {
   readonly hooks: Hooks;
   readonly cache: Cache | null;
   readonly log: (message: string) => void;
+  /** Cache first (see HttpClientOptions.onExpired). */
+  readonly onExpired?: (key: string) => void | Promise<void>;
 }
 
 /**
@@ -33,11 +35,13 @@ export function createServices({
   hooks,
   cache,
   log,
+  onExpired,
 }: ServiceOptions): Services {
   const http = createHttpClient({
     userAgent: `skycast/${VERSION} (+https://github.com/mylcin/skycast)`,
     cache,
     log,
+    ...(onExpired && { onExpired }),
     ...(hooks.fetch && { fetch: hooks.fetch }),
     ...(hooks.now && { now: hooks.now }),
     ...(hooks.sleep && { sleep: hooks.sleep }),

@@ -18,6 +18,8 @@ export interface CliOptions {
   readonly colorDepth?: number;
   /** Reuse settings and cache between runs (see tempHome). */
   readonly home?: string;
+  /** Stands in for the detached background refresh (see Io.refresh). */
+  readonly refresh?: () => void;
 }
 
 /** A fresh, empty home for settings and cache. */
@@ -56,6 +58,7 @@ export async function runCli(
     },
     // The real platform: paths like C:\\… are only absolute on Windows.
     platform: process.platform,
+    ...(options.refresh && { refresh: options.refresh }),
   };
   const code = await run(argv, io, {
     now: () => new Date('2026-09-26T21:30:00Z'),

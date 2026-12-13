@@ -1,6 +1,12 @@
 import { InvalidArgumentError } from '@commander-js/extra-typings';
 import { isValidCoordinates } from '../core/location.ts';
 import type { Messages } from '../i18n/index.ts';
+import {
+  parseStatusFormat,
+  STATUS_CODES,
+  StatusFormatError,
+  type StatusFormat,
+} from '../renderers/status-line.ts';
 
 /** Commander argument parsers that explain themselves in the UI language. */
 
@@ -70,5 +76,24 @@ export function countryCode(t: Messages) {
     }
     if (!known) throw new InvalidArgumentError(t.cli.invalidCountry(value));
     return code;
+  };
+}
+
+/** A status-line format: a wttr.in preset or `%` codes. */
+export function statusFormat(t: Messages) {
+  return (value: string): StatusFormat => {
+    try {
+      return parseStatusFormat(value);
+    } catch (error) {
+      if (!(error instanceof StatusFormatError)) throw error;
+      throw new InvalidArgumentError(
+        error.kind === 'planned'
+          ? t.cli.formatPlanned(error.code)
+          : t.cli.formatUnknown(
+              error.code,
+              STATUS_CODES.map(code => `%${code}`).join(' ')
+            )
+      );
+    }
   };
 }

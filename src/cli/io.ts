@@ -17,7 +17,16 @@ export interface Io {
   readonly platform: NodeJS.Platform;
   /** Aborted on Ctrl+C. */
   readonly signal?: AbortSignal;
+  /**
+   * Runs this same command again, detached and silent, with REFRESH_ENV
+   * set: it fetches what a cache-first answer left expired and exits.
+   * Unset where that can't work (tests running the CLI in memory).
+   */
+  readonly refresh?: () => void;
 }
+
+/** Set in a background refresh, so it fetches instead of answering from cache. */
+export const REFRESH_ENV = 'SKYCAST_REFRESHING';
 
 /** Test seams. Production leaves them unset. */
 export interface Hooks {

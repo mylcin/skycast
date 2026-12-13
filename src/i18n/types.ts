@@ -143,6 +143,7 @@ export interface CliMessages {
     readonly country: string;
     readonly days: string;
     readonly hours: string;
+    readonly format: string;
   };
   readonly arguments: {
     readonly city: string;
@@ -192,6 +193,11 @@ export interface CliMessages {
   invalidLongitude(value: string): string;
   invalidInteger(value: string, min: number, max: number): string;
   invalidCountry(value: string): string;
+  /** A `%` code in --format that skycast doesn't know; `codes` lists them. */
+  formatUnknown(code: string, codes: string): string;
+  /** A wttr.in code for data skycast doesn't have yet (moon, dew point). */
+  formatPlanned(code: string): string;
+  readonly formatWithJson: string;
   readonly compareNeedsTwo: string;
   compareTooMany(max: number): string;
   compareFailed(query: string, reason: string): string;

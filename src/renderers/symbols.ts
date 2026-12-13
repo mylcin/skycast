@@ -1,5 +1,7 @@
 /** Characters that have an ASCII fallback for terminals without Unicode. */
 export interface Symbols {
+  /** True for the Unicode set: emoji, arrows and box drawing are safe. */
+  readonly unicode: boolean;
   readonly ellipsis: string;
   readonly separator: string;
   readonly dash: string;
@@ -13,6 +15,7 @@ export interface Symbols {
 }
 
 const unicode: Symbols = {
+  unicode: true,
   ellipsis: '…',
   separator: '·',
   dash: '–',
@@ -24,6 +27,7 @@ const unicode: Symbols = {
 };
 
 const ascii: Symbols = {
+  unicode: false,
   ellipsis: '...',
   separator: '|',
   dash: '-',

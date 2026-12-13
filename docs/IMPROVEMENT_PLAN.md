@@ -517,11 +517,11 @@ No second test framework is needed.
 | 6     | –           | P1       | XS     | Regenerate README screenshots                               | Done             |
 | 7     | F1          | P1       | M      | "What changes next" line                                    | Done             |
 | 8     | B7, F7      | P2       | XS     | `meta.staleBecause` in JSON                                 | Done             |
-| 9     | F6, R1      | P2       | S      | Faster stale fallback                                       | Proposed         |
+| 9     | F6, R1      | P2       | S      | Faster stale fallback                                       | Done (#11)       |
 | 10    | B6, U3      | P2       | S      | Condition-aware precipitation words in English              | Needs a decision |
-| 11    | F3          | P2       | S      | `--format` for status lines                                 | Proposed         |
+| 11    | F3          | P2       | S      | `--format` for status lines                                 | Done             |
 | 12    | F5          | P2       | S      | Snowfall and gusts in the daily view                        | Proposed         |
-| 13    | R2          | P2       | S      | Race-free stale-lock takeover                               | Proposed         |
+| 13    | R2          | P2       | S      | Race-free stale-lock takeover                               | Done (#11)       |
 | 14    | U4, F8      | P2       | S      | Light palette setting                                       | Proposed         |
 | 15    | F9          | P2       | S      | `cache info`                                                | Proposed         |
 | 16    | B8, R4      | P3       | XS     | Remove dead strings, type the JSON printers                 | Proposed         |
@@ -655,6 +655,29 @@ in English and Turkish.
   rain from 05:00 in text and Turkish JSON) and one e2e test. The existing
   snapshots did not change: nothing crosses a threshold in the 00:30
   fixture, which is also what the README screenshot shows.
+
+**Step 8 — F3, status lines** (after growth research found that most of
+wttr.in's traffic is status bars polling it, which moved F3 up). Two changes to the proposal above: the
+placeholders are wttr.in's `%` codes and presets 1–4 instead of
+`{temp}`-style names, so existing tmux and Waybar lines move over, and
+`--format` reads the cache first, because status bars poll and starship
+gives up after 500 ms.
+
+- `src/renderers/status-line.ts` parses the format (17 codes; `%%`; a
+  trailing `\n` is dropped) and renders it. wttr.in's moon, dew point and
+  twilight codes are a usage error that says "not supported yet"; other
+  unknown codes list the known ones. Both fail before any request.
+- Cache first: the HTTP client takes an `onExpired` callback. With it, an
+  entry past its TTL but within the day-long stale window answers at once,
+  and `run.ts` starts a detached, silent copy of the same command
+  (`Io.refresh`, `SKYCAST_REFRESHING=1`) that fetches normally. A
+  `<key>.refresh` file in the cache folder lets one copy start per entry
+  every two minutes; `cache clear` and pruning remove these files.
+- `Symbols` gained an explicit `unicode` flag (emoji only with Unicode).
+- Tests: 12 renderer tests, 4 HTTP client tests, 2 cache tests, 9 CLI
+  integration tests (output, errors before requests, `--json` conflict,
+  cache first, the refresh itself fetching, `--no-cache`, day-old data)
+  and one e2e test in which the real detached copy rewrites an aged entry.
 
 **Not done, on purpose:** B6 changes what every English user reads and
 needs a wording decision; the P2 and P3 items are proposals with

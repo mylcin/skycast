@@ -27,7 +27,7 @@ import * as weather from './commands/weather.ts';
 import { editDistance } from '../utils/edit-distance.ts';
 import { completionScript } from './completion.ts';
 import { describeError, translateCommanderError } from './errors.ts';
-import type { Hooks, Io } from './io.ts';
+import { REFRESH_ENV, type Hooks, type Io } from './io.ts';
 import { buildProgram, type Actions } from './program.ts';
 import { createSession, type GlobalOptions, type Session } from './session.ts';
 import { optionArgs, resolveLang, scanLang } from './settings.ts';
@@ -116,9 +116,27 @@ export async function run(
   );
   let exitCode: number = ExitCode.ok;
 
+  /**
+   * Status bars poll and can't wait, so --format answers from an expired
+   * cache entry at once and a detached copy of the command refreshes it.
+   * One copy per run, and one per entry every two minutes (see claim). The
+   * copy itself fetches: it runs with REFRESH_ENV set.
+   */
+  let refreshing = false;
+  const { refresh } = io;
+  const refreshLater =
+    refresh && io.env[REFRESH_ENV] === undefined
+      ? async (key: string): Promise<void> => {
+          if (refreshing || !(await fileCache.claim(key))) return;
+          refreshing = true;
+          refresh();
+        }
+      : undefined;
+
   const session = (
     command: CommandUnknownOpts,
-    saved: Config = settings()
+    saved: Config = settings(),
+    { cacheFirst = false } = {}
   ): Session => {
     const created = createSession({
       io,
@@ -126,6 +144,7 @@ export async function run(
       options: globalsOf(command),
       saved: { units: saved.units, lang: saved.lang },
       cache: fileCache,
+      ...(cacheFirst && refreshLater && { onExpired: refreshLater }),
     });
     t = created.t;
     return created;
@@ -177,7 +196,13 @@ export async function run(
       command.outputHelp();
     },
     now: (words, flags, command) =>
-      weather.now(session(command), { words, ...flags }, defaultCity),
+      weather.now(
+        session(command, settings(), {
+          cacheFirst: flags.format !== undefined,
+        }),
+        { words, ...flags },
+        defaultCity
+      ),
     forecast: (words, flags, command) =>
       weather.forecast(session(command), { words, ...flags }, defaultCity),
     hourly: (words, flags, command) =>

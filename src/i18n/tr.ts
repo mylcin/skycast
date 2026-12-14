@@ -172,6 +172,19 @@ export const tr: Messages = {
     today: 'Bugün',
   },
 
+  notes: {
+    umbrellaNow: 'Şemsiye alın.',
+    umbrellaFrom: time => `${time} sonrasında dışarıdaysanız şemsiye alın.`,
+    sunscreen: uv => `Güneş kremi sürün: UV bugün ${uv} seviyesine çıkıyor.`,
+    jacket: value => `Mont giyin: hissedilen ${value}.`,
+    frost: (day, low) => `${day}: don bekleniyor, en düşük ${low}`,
+    ice: day => `${day}: buzlanma olabilir`,
+    heat: (day, high) => `${day}: aşırı sıcak, en yüksek ${high}`,
+    dust: value => `Havada çöl tozu: ${value}`,
+    unofficial: 'resmî uyarı değildir',
+    officialWarnings: url => `Resmî uyarılar: ${url}`,
+  },
+
   air: {
     title: 'Hava kalitesi',
     label: 'Hava',

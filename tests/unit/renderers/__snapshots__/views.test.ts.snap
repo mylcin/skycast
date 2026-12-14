@@ -447,6 +447,8 @@ exports[`snapshots > now with yesterday and the moon · en 1`] = `
                Sunrise 08:20 · Sunset 17:36 · Daylight 9h 16m (-36s)
                Moon Waxing crescent · 16% lit
 
+Wear a jacket: it feels like 1°.
+
 Weather data by Open-Meteo.com · Location data based on GeoNames.org · CC BY 4.0
 "
 `;
@@ -462,6 +464,8 @@ exports[`snapshots > now with yesterday and the moon · tr 1`] = `
     \`---'      Bugün 3° ile 7° arası · yağış %100 (3,3 mm) · dünden 6° soğuk
                Gün doğumu 08:20 · Gün batımı 17:36 · Gün ışığı 9 sa 16 dk (-36 sn)
                Ay Büyüyen hilal · %16 aydınlık
+
+Mont giyin: hissedilen 1°.
 
 Weather data by Open-Meteo.com · Location data based on GeoNames.org · CC BY 4.0
 "

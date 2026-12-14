@@ -63,7 +63,7 @@ export function waybarModule(
     ? renderCurrent(
         report,
         { ...plain, width: TOOLTIP_WIDTH },
-        { credits: false, air }
+        { credits: false, notes: false, air }
       ).trimEnd()
     : '';
   const group = conditionGroup(report.current?.weatherCode ?? null);

@@ -81,3 +81,26 @@ What `now` says changes next (see `src/core/changes.ts`):
 
 UV classes follow the WHO's UV index: 0–2 low, 3–5 moderate, 6–7 high,
 8–10 very high, 11 and up extreme.
+
+## Tips and advisories
+
+`now` adds at most one tip, from the forecast in hand, in this order:
+
+| Tip       | When                                                                     |
+| --------- | ------------------------------------------------------------------------ |
+| Umbrella  | an hour in the next 12 is 50% likely to bring 0.2 mm (0.01 in), not snow |
+| Sunscreen | daytime, and today's UV index reaches 6 (WHO: "high", protect yourself)  |
+| Jacket    | it feels like 10 °C (50 °F) or less                                      |
+
+Advisories cover today and tomorrow, in categories that national weather
+services warn about. They are derived from the forecast, **never
+official**: skycast says so next to each one, and JSON marks them
+`official: false`. For places in Turkey it links MGM's official warnings,
+[MeteoUYARI](https://www.mgm.gov.tr/meteouyari/turkiye.aspx).
+
+| Advisory | When                                                                 | Source                                    |
+| -------- | -------------------------------------------------------------------- | ----------------------------------------- |
+| Frost    | the day's low is 0 °C (32 °F) or below                               | air frost                                 |
+| Ice      | freezing rain is forecast, or a day with frost also has rain or snow | –                                         |
+| Heat     | the day's high is 35 °C (95 °F) or more                              | JMA's "extremely hot day" (猛暑日)        |
+| Dust     | desert dust near the ground reaches 45 µg/m³                         | WHO 2021 guideline for PM10, 24-hour mean |

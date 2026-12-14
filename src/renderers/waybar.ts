@@ -1,5 +1,5 @@
 import { conditionGroup, type ConditionGroup } from '../core/conditions.ts';
-import type { WeatherReport } from '../core/models.ts';
+import type { AirReport, WeatherReport } from '../core/models.ts';
 import type { RenderContext } from './context.ts';
 import { renderCurrent } from './current.ts';
 import { createPaint } from './paint.ts';
@@ -53,7 +53,8 @@ export function waybarModule(
   report: WeatherReport,
   ctx: RenderContext,
   now: Date,
-  format: StatusFormat = DEFAULT_FORMAT
+  format: StatusFormat = DEFAULT_FORMAT,
+  air?: AirReport | null
 ): WaybarModule {
   // A bar is not a terminal: no colour codes, whatever FORCE_COLOR says.
   const plain: RenderContext = { ...ctx, paint: createPaint(0) };
@@ -62,7 +63,7 @@ export function waybarModule(
     ? renderCurrent(
         report,
         { ...plain, width: TOOLTIP_WIDTH },
-        { credits: false }
+        { credits: false, air }
       ).trimEnd()
     : '';
   const group = conditionGroup(report.current?.weatherCode ?? null);
@@ -84,7 +85,8 @@ export function renderWaybar(
   report: WeatherReport,
   ctx: RenderContext,
   now: Date,
-  format?: StatusFormat
+  format?: StatusFormat,
+  air?: AirReport | null
 ): string {
-  return `${JSON.stringify(waybarModule(report, ctx, now, format))}\n`;
+  return `${JSON.stringify(waybarModule(report, ctx, now, format, air))}\n`;
 }

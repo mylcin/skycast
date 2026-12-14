@@ -48,6 +48,11 @@ export interface Actions {
     command: CommandUnknownOpts
   ): void | Promise<void>;
   compare(places: string[], command: CommandUnknownOpts): void | Promise<void>;
+  air(
+    words: string[],
+    flags: LocationFlags,
+    command: CommandUnknownOpts
+  ): void | Promise<void>;
   completion(shell: Shell, command: CommandUnknownOpts): void | Promise<void>;
   config: {
     list(command: CommandUnknownOpts): void | Promise<void>;
@@ -82,6 +87,7 @@ const EXAMPLES = [
   'skycast forecast "Paris, France" --days 3',
   'skycast hourly Tokyo --hours 12 --compact',
   'skycast compare Istanbul Ankara Izmir',
+  'skycast air Istanbul',
   'skycast now --lat 41.01 --lon 28.95 --json',
   "skycast now Istanbul --format '%c %t %w'",
   'skycast now Istanbul --waybar',
@@ -214,6 +220,15 @@ export function buildProgram({
     .description(c.compare)
     .argument('<places...>', a.cities)
     .action((places, _options, command) => actions.compare(places, command));
+
+  program
+    .command('air')
+    .description(c.air)
+    .argument('[place...]', a.city)
+    .addOption(lat())
+    .addOption(lon())
+    .addOption(country())
+    .action((words, flags, command) => actions.air(words, flags, command));
 
   const key = () => new Argument('<key>', a.key).choices(CONFIG_KEYS);
   // `config` and `fav` alone list. Anything else after them is a mistyped

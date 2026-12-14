@@ -21,6 +21,7 @@ Env TZ "Europe/Istanbul"
 Env LANG "en_GB.UTF-8"
 Env SKYCAST_FORECAST_URL "http://127.0.0.1:4580/v1/forecast"
 Env SKYCAST_GEOCODING_URL "http://127.0.0.1:4580/v1/search"
+Env SKYCAST_AIR_QUALITY_URL "http://127.0.0.1:4580/v1/air-quality"
 Env SKYCAST_CONFIG_DIR "/tmp/skycast-demo/config"
 Env SKYCAST_CACHE_DIR "/tmp/skycast-demo/cache"
 

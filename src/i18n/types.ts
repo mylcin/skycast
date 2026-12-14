@@ -1,5 +1,7 @@
 import type { WmoCode } from '../core/conditions.ts';
 import type { Precipitation } from '../core/changes.ts';
+import type { EuropeanAqiLevel, PollenLevel, UsAqiLevel } from '../core/air.ts';
+import type { PollenKind } from '../core/models.ts';
 import type { MoonPhase } from '../core/moon.ts';
 
 export type Lang = 'en' | 'tr';
@@ -44,6 +46,10 @@ export interface Messages {
     readonly in: string;
     readonly hPa: string;
     readonly inHg: string;
+    /** µg/m³ */
+    readonly microgram: string;
+    /** grains/m³ */
+    readonly grains: string;
   };
 
   readonly weather: {
@@ -128,6 +134,30 @@ export interface Messages {
     readonly today: string;
   };
 
+  readonly air: {
+    readonly title: string;
+    /** The label of the line in `now`. */
+    readonly label: string;
+    readonly europeanAqiLevels: Readonly<Record<EuropeanAqiLevel, string>>;
+    readonly usAqiLevels: Readonly<Record<UsAqiLevel, string>>;
+    europeanAqi(value: string): string;
+    usAqi(value: string): string;
+    /** The day's worst hour: "peak EAQI 84". */
+    peak(index: string): string;
+    readonly pm25: string;
+    readonly pm10: string;
+    readonly ozone: string;
+    readonly nitrogenDioxide: string;
+    readonly dust: string;
+    readonly pollen: string;
+    readonly pollenKinds: Readonly<Record<PollenKind, string>>;
+    readonly pollenLevels: Readonly<Record<PollenLevel, string>>;
+    /** "grass pollen moderate", with the kind already in lower case. */
+    pollenLine(kind: string, level: string): string;
+    readonly noPollen: string;
+    readonly noData: string;
+  };
+
   readonly cli: CliMessages;
 
   /** Plain-text place for coordinates: "41.01°N, 28.95°E". */
@@ -179,6 +209,7 @@ export interface CliMessages {
     readonly forecast: string;
     readonly hourly: string;
     readonly compare: string;
+    readonly air: string;
     readonly config: string;
     readonly configList: string;
     readonly configGet: string;

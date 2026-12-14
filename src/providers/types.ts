@@ -1,4 +1,5 @@
 import type {
+  AirQuality,
   Attribution,
   Coordinates,
   Forecast,
@@ -7,8 +8,8 @@ import type {
 } from '../core/models.ts';
 
 /**
- * The seams between the app and a data source. Open-Meteo implements both;
- * another API can be added by implementing these two interfaces and passing
+ * The seams between the app and a data source. Open-Meteo implements them all;
+ * another API can be added by implementing these interfaces and passing
  * it to the services (see src/cli/container.ts).
  */
 
@@ -56,4 +57,19 @@ export interface WeatherProvider {
     request: ForecastRequest,
     signal?: AbortSignal
   ): Promise<ForecastResult>;
+}
+
+export interface AirQualityResult {
+  readonly air: AirQuality;
+  readonly freshness: Freshness;
+}
+
+export interface AirQualityProvider {
+  readonly id: string;
+  readonly attribution: Attribution;
+  /** Now, and today and tomorrow, for one point. */
+  airQuality(
+    point: Coordinates,
+    signal?: AbortSignal
+  ): Promise<AirQualityResult>;
 }

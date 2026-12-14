@@ -25,6 +25,10 @@ API key.
   tomorrow bring a change: rain or snow starting or easing, strong gusts, a
   much warmer or colder day. Fixed thresholds, and the forecast's own
   probability, so it never sounds surer than the data.
+- **Air quality and pollen.** `now` adds a line with the air-quality band
+  and the day's worst pollen; `skycast air` shows the index, pollutants,
+  today and tomorrow, and pollen by kind. The classes come from the EEA,
+  the US EPA and MeteoSwiss, listed in [docs/thresholds.md](docs/thresholds.md).
 - **Compare places.** One row per place, all fetched in a single request.
 - **Made for terminals and scripts.** Adapts to narrow windows, turns colour
   off for pipes and `NO_COLOR`, prints versioned JSON with `--json`, returns
@@ -89,6 +93,34 @@ skycast compare Istanbul "Paris, France" "New York"
 
 <img src="docs/compare.svg" alt="One row per place with the temperature, feels-like, condition, wind, humidity and today's range" width="740">
 
+### Air quality
+
+```sh
+skycast air Istanbul
+```
+
+```text
+Istanbul, Türkiye
+41.01°N, 28.95°E · Mon 14 Dec 08:00 · Air quality
+
+Moderate
+EAQI 52 · US AQI 119 Unhealthy for sensitive groups
+PM2.5 32.0 µg/m³ · PM10 45.6 µg/m³ · NO₂ 46.7 µg/m³ · Ozone 10.0 µg/m³
+Dust 0.0 µg/m³
+
+Today     Extremely poor · peak EAQI 122
+Tomorrow  Extremely poor · peak EAQI 116
+
+Pollen  Today     Tomorrow
+Birch   high      very high
+Grass   moderate  moderate
+```
+
+The European index comes first, the US one with `--units imperial`.
+Pollen is forecast for Europe only, in season. `now` asks for air quality
+alongside the forecast and leaves the line out if that request fails
+(`--verbose` says why); `--format` and `--compact` don't ask for it.
+
 ### In Turkish
 
 ```sh
@@ -106,6 +138,7 @@ skycast now İstanbul --lang tr
 | `skycast forecast [place] --days <1-16>`              | Daily forecast, 7 days by default                                  |
 | `skycast hourly [place] --hours <1-168>`              | Hourly forecast with sparklines, 24 hours by default               |
 | `skycast compare <place> <place>…`                    | Up to 10 places side by side                                       |
+| `skycast air [place]`                                 | Air quality now, today and tomorrow, and pollen                    |
 | `skycast config [list\|get\|set\|unset\|reset\|path]` | Default place, units and language                                  |
 | `skycast fav [add\|remove\|list]`                     | Favourite places                                                   |
 | `skycast cache [clear\|path]`                         | Cached answers                                                     |
@@ -167,13 +200,13 @@ and the time zone are American, because many people elsewhere keep an
 | Windows      | `%APPDATA%\skycast\config.json` | `%LOCALAPPDATA%\skycast\cache` |
 | `XDG_*` set  | `$XDG_CONFIG_HOME/skycast`      | `$XDG_CACHE_HOME/skycast`      |
 
-| Variable                                        | Effect                                            |
-| ----------------------------------------------- | ------------------------------------------------- |
-| `SKYCAST_LANG`, `SKYCAST_UNITS`                 | Language and units, below the flags               |
-| `SKYCAST_CONFIG_DIR`, `SKYCAST_CACHE_DIR`       | Where settings and cache live                     |
-| `SKYCAST_FORECAST_URL`, `SKYCAST_GEOCODING_URL` | Another Open-Meteo server, e.g. a self-hosted one |
-| `NO_COLOR`, `FORCE_COLOR`                       | Turn colour off, or force it on for pipes         |
-| `COLUMNS`                                       | Layout width                                      |
+| Variable                                                                   | Effect                                            |
+| -------------------------------------------------------------------------- | ------------------------------------------------- |
+| `SKYCAST_LANG`, `SKYCAST_UNITS`                                            | Language and units, below the flags               |
+| `SKYCAST_CONFIG_DIR`, `SKYCAST_CACHE_DIR`                                  | Where settings and cache live                     |
+| `SKYCAST_FORECAST_URL`, `SKYCAST_GEOCODING_URL`, `SKYCAST_AIR_QUALITY_URL` | Another Open-Meteo server, e.g. a self-hosted one |
+| `NO_COLOR`, `FORCE_COLOR`                                                  | Turn colour off, or force it on for pipes         |
+| `COLUMNS`                                                                  | Layout width                                      |
 
 ## Scripting
 
@@ -274,9 +307,16 @@ and the time zone are American, because many people elsewhere keep an
   change something (`config set`, `fav add`, `cache clear`…) print what
   changed.
 - `now` also prints `changes`, the line under today's range as data: a
-  `kind` (`precipitation-starts`, `precipitation-eases`, `gusts` or
-  `temperature`), its time or date and numbers, and a `description` in
-  `--lang`. It is empty when nothing crosses a threshold.
+  `kind` (`precipitation-starts`, `precipitation-eases`, `gusts`,
+  `temperature` or `daylight`), its time or date and numbers, and a
+  `description` in `--lang`. It is empty when nothing crosses a threshold.
+  `yesterday` is yesterday's summary, and each day has `moon`,
+  `snowfallSum` and `windGustsMax`.
+- `now` and `air` print air quality: `current` with both indices (each a
+  `value`, a `level` and a `description`) and the pollutants in µg/m³, and
+  `daily` with each day's worst hour and `pollen` by kind (`grains` and
+  `level`, or `null` outside Europe). In `now` it is the `air` field,
+  `null` when that request failed.
 - `meta.stale` is `true` when skycast shows cached data because a request
   failed, and `meta.staleBecause` says why: `offline` or `unavailable`.
 - `schemaVersion` changes only for breaking changes. New fields may appear.
@@ -518,9 +558,10 @@ screenshots and the demo recording, and releases.
 
 ## Data and attribution
 
-Weather data comes from [Open-Meteo](https://open-meteo.com/) and place
-names from [GeoNames](https://www.geonames.org/), both under
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). skycast credits
+Weather data comes from [Open-Meteo](https://open-meteo.com/), air quality
+and pollen from the Copernicus Atmosphere Monitoring Service (CAMS) through
+Open-Meteo, and place names from [GeoNames](https://www.geonames.org/), all
+under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). skycast credits
 them under every result, and in the `attribution` field of JSON output.
 `--compact` and `now --format`, meant for status bars, leave the credit
 line out.
@@ -532,8 +573,9 @@ counts as about four. It caches answers for 10 minutes, so even a status
 bar that polls every minute makes at most 144 requests, some 550 calls, a
 day; `compare` asks for all places in one request.
 You can also [run your own Open-Meteo server](https://github.com/open-meteo/open-meteo)
-and point skycast at it with `SKYCAST_FORECAST_URL` and
-`SKYCAST_GEOCODING_URL`.
+and point skycast at it with `SKYCAST_FORECAST_URL`,
+`SKYCAST_GEOCODING_URL` and `SKYCAST_AIR_QUALITY_URL`. Air quality is
+cached for an hour and asks for 15 variables, one and a half calls.
 
 ## License
 

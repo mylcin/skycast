@@ -25,7 +25,9 @@ export function localToday(report: WeatherReport): string {
 
 /** Bold place name, then a dim line with region, coordinates and local time. */
 export function header(
-  report: WeatherReport,
+  report: Pick<WeatherReport, 'location'> & {
+    readonly current: { readonly time: string } | null;
+  },
   ctx: RenderContext,
   subtitle?: string
 ): string[] {

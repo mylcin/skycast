@@ -1,10 +1,17 @@
+import { createAirService } from '../../src/core/air-service.ts';
 import type {
+  AirQuality,
+  AirReport,
   Forecast,
   Location,
   WeatherReport,
 } from '../../src/core/models.ts';
 import { createWeatherService } from '../../src/core/weather-service.ts';
 import { getMessages, type Lang } from '../../src/i18n/index.ts';
+import {
+  toAirQuality,
+  type AirPoint,
+} from '../../src/providers/open-meteo/air-quality.ts';
 import { toForecast } from '../../src/providers/open-meteo/mappers.ts';
 import { forecastResponse } from '../../src/providers/open-meteo/schemas.ts';
 import type { WeatherProvider } from '../../src/providers/types.ts';
@@ -129,3 +136,47 @@ export function context(
     width: options.width ?? 80,
   };
 }
+
+/** When the air-quality fixture was saved: 08:30 on 14 December in Istanbul. */
+export const AIR_AT = new Date('2026-12-14T05:30:00Z');
+
+/**
+ * Istanbul's air on 14 December 2026: moderate (EAQI 52, US AQI 119), and
+ * no pollen in winter. `adjust` changes the mapped data, e.g. to add pollen.
+ */
+export async function airReport(
+  adjust: (air: AirQuality) => AirQuality = air => air,
+  lang: Lang = 'en'
+): Promise<AirReport> {
+  const air = adjust(toAirQuality(fixture('air-istanbul') as AirPoint));
+  const service = createAirService({
+    id: 'fixture',
+    attribution: {
+      text: 'Air quality by CAMS (Copernicus) via Open-Meteo.com',
+      url: 'https://open-meteo.com/en/docs/air-quality-api',
+      license: 'CC BY 4.0',
+    },
+    airQuality: () =>
+      Promise.resolve({
+        air,
+        freshness: { fetchedAt: AIR_AT, cached: false, stale: false },
+      }),
+  });
+  return service.report(
+    place(lang === 'tr' ? 'geo-istanbul-tr' : 'geo-istanbul-en')
+  );
+}
+
+/** Spring pollen on both days: birch high, grass moderate, olive low. */
+export const springPollen = (air: AirQuality): AirQuality => ({
+  ...air,
+  daily: air.daily.map((day, i) => ({
+    ...day,
+    pollen: {
+      ...day.pollen,
+      birch: i === 0 ? 85 : 320,
+      grass: 24,
+      olive: 3,
+    },
+  })),
+});

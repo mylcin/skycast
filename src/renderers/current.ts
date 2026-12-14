@@ -1,8 +1,9 @@
 import { daylightChange, sinceYesterday } from '../core/changes.ts';
 import { isSnow } from '../core/conditions.ts';
-import type { WeatherReport } from '../core/models.ts';
+import type { AirReport, Attribution, WeatherReport } from '../core/models.ts';
 import type { Messages } from '../i18n/index.ts';
 import { moonIllumination, moonPhase } from '../core/moon.ts';
+import { airLine } from './air.ts';
 import { ART_WIDTH, drawPicture, pictureFor } from './ascii-art.ts';
 import { renderChanges } from './changes.ts';
 import { conditionText, footer, header, localToday } from './common.ts';
@@ -40,6 +41,8 @@ const PICTURE_MIN_WIDTH = 56;
 export interface CurrentOptions {
   /** Leave out the data credits when another view follows with them. */
   readonly credits?: boolean;
+  /** Air quality for a line under the details; null or absent leaves it out. */
+  readonly air?: AirReport | null | undefined;
 }
 
 /** The `now` view: picture, conditions, today's range and sun times. */
@@ -122,6 +125,15 @@ export function renderCurrent(
     );
   }
   details.push(...fit(extras));
+  // CAMS is credited when its line is shown.
+  let airCredits: readonly Attribution[] = [];
+  if (options.air) {
+    const line = airLine(options.air, units, ctx, localToday(report), room);
+    if (line) {
+      details.push(line);
+      airCredits = options.air.attribution;
+    }
+  }
 
   const next = renderChanges(report, ctx, room);
   const today = report.daily.find(day => day.date === localToday(report));
@@ -217,7 +229,7 @@ export function renderCurrent(
       ...body,
       ...(options.credits === false
         ? []
-        : ['', ...footer(report.attribution, ctx)]),
+        : ['', ...footer([...report.attribution, ...airCredits], ctx)]),
     ].join('\n') + '\n'
   );
 }

@@ -1,0 +1,179 @@
+import * as z from 'zod';
+import type {
+  AirDay,
+  AirNow,
+  AirQuality,
+  PollenKind,
+} from '../../core/models.ts';
+import type { HttpClient } from '../../infra/http.ts';
+import type { AirQualityProvider } from '../types.ts';
+import { parser } from './schemas.ts';
+
+export const AIR_QUALITY_URL =
+  'https://air-quality-api.open-meteo.com/v1/air-quality';
+
+/** CAMS forecasts run twice a day; an hour keeps "now" close enough. */
+const CACHE = { ttlMs: 60 * 60_000, staleMs: 24 * 3_600_000 };
+
+const series = z.array(z.number().nullable());
+const value = z.number().nullable();
+
+const current = z.object({
+  time: z.string(),
+  european_aqi: value,
+  us_aqi: value,
+  pm2_5: value,
+  pm10: value,
+  ozone: value,
+  nitrogen_dioxide: value,
+  dust: value,
+});
+
+/** Pollen is only forecast for Europe; elsewhere the series are null. */
+const hourly = z.object({
+  time: z.array(z.string()),
+  european_aqi: series,
+  us_aqi: series,
+  alder_pollen: series,
+  birch_pollen: series,
+  grass_pollen: series,
+  mugwort_pollen: series,
+  olive_pollen: series,
+  ragweed_pollen: series,
+});
+
+const airResponse = z.object({
+  timezone: z.string(),
+  utc_offset_seconds: z.number(),
+  current: current.optional(),
+  hourly: hourly.optional(),
+});
+
+export type AirPoint = z.infer<typeof airResponse>;
+
+const parse = parser(airResponse);
+
+const CURRENT_VARIABLES = Object.keys(current.shape).filter(k => k !== 'time');
+const HOURLY_VARIABLES = Object.keys(hourly.shape).filter(k => k !== 'time');
+
+const POLLEN: Readonly<Record<PollenKind, keyof z.infer<typeof hourly>>> = {
+  alder: 'alder_pollen',
+  birch: 'birch_pollen',
+  grass: 'grass_pollen',
+  mugwort: 'mugwort_pollen',
+  olive: 'olive_pollen',
+  ragweed: 'ragweed_pollen',
+};
+
+const known = (values: readonly (number | null)[]): number[] =>
+  values.filter((v): v is number => v !== null);
+
+const max = (values: readonly (number | null)[]): number | null => {
+  const numbers = known(values);
+  return numbers.length > 0 ? Math.max(...numbers) : null;
+};
+
+/** One decimal: classes start at whole grains. */
+const mean = (values: readonly (number | null)[]): number | null => {
+  const numbers = known(values);
+  if (numbers.length === 0) return null;
+  const sum = numbers.reduce((a, b) => a + b, 0);
+  return Math.round((sum / numbers.length) * 10) / 10;
+};
+
+/** Hourly values grouped into local days, in order. */
+export function toAirQuality(point: AirPoint): AirQuality {
+  const now: AirNow | null = point.current
+    ? {
+        time: point.current.time,
+        europeanAqi: point.current.european_aqi,
+        usAqi: point.current.us_aqi,
+        pm25: point.current.pm2_5,
+        pm10: point.current.pm10,
+        ozone: point.current.ozone,
+        nitrogenDioxide: point.current.nitrogen_dioxide,
+        dust: point.current.dust,
+      }
+    : null;
+
+  const daily: AirDay[] = [];
+  const hours = point.hourly;
+  if (hours) {
+    const dates = [...new Set(hours.time.map(time => time.slice(0, 10)))];
+    for (const date of dates) {
+      const indexes = hours.time.flatMap((time, i) =>
+        time.startsWith(date) ? [i] : []
+      );
+      const pick = (values: readonly (number | null)[]) =>
+        indexes.map(i => values[i] ?? null);
+      daily.push({
+        date,
+        europeanAqiMax: max(pick(hours.european_aqi)),
+        usAqiMax: max(pick(hours.us_aqi)),
+        pollen: Object.fromEntries(
+          Object.entries(POLLEN).map(([kind, key]) => [
+            kind,
+            mean(pick(hours[key] as (number | null)[])),
+          ])
+        ) as Record<PollenKind, number | null>,
+      });
+    }
+  }
+  return {
+    timezone: point.timezone,
+    utcOffsetSeconds: point.utc_offset_seconds,
+    current: now,
+    daily,
+  };
+}
+
+/** "YYYY-MM-DD" at the place. */
+const localDate = (now: Date, offsetSeconds: number): string =>
+  new Date(now.getTime() + offsetSeconds * 1000).toISOString().slice(0, 10);
+
+export interface OpenMeteoAirOptions {
+  readonly http: HttpClient;
+  readonly url?: string;
+  /** Decides which days are past. Injected in tests. */
+  readonly now?: () => Date;
+}
+
+export function createOpenMeteoAirQuality({
+  http,
+  url = AIR_QUALITY_URL,
+  now = () => new Date(),
+}: OpenMeteoAirOptions): AirQualityProvider {
+  return {
+    id: 'open-meteo-air-quality',
+    attribution: {
+      text: 'Air quality by CAMS (Copernicus) via Open-Meteo.com',
+      url: 'https://open-meteo.com/en/docs/air-quality-api',
+      license: 'CC BY 4.0',
+    },
+    async airQuality(point, signal) {
+      const query = new URL(url);
+      const params = query.searchParams;
+      params.set('latitude', String(Number(point.latitude.toFixed(4))));
+      params.set('longitude', String(Number(point.longitude.toFixed(4))));
+      params.set('current', CURRENT_VARIABLES.join(','));
+      params.set('hourly', HOURLY_VARIABLES.join(','));
+      // Today, tomorrow and a spare day for an answer cached before midnight.
+      params.set('forecast_days', '3');
+      params.set('timezone', 'auto');
+      const { data, freshness } = await http.getJson(query, {
+        parse,
+        cache: CACHE,
+        ...(signal && { signal }),
+      });
+      const air = toAirQuality(data);
+      const today = localDate(now(), air.utcOffsetSeconds);
+      return {
+        air: {
+          ...air,
+          daily: air.daily.filter(day => day.date >= today).slice(0, 2),
+        },
+        freshness,
+      };
+    },
+  };
+}

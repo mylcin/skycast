@@ -1,6 +1,6 @@
 import { WINDOW_HOURS } from '../../core/changes.ts';
 import { CancelledError, UsageError } from '../../core/errors.ts';
-import type { Freshness, Location, WeatherReport } from '../../core/models.ts';
+import type { Location, WeatherReport } from '../../core/models.ts';
 import type { ForecastRequest } from '../../providers/types.ts';
 import { renderCompare } from '../../renderers/compare.ts';
 import {
@@ -18,6 +18,8 @@ import { renderWaybar } from '../../renderers/waybar.ts';
 import { describeError, type Failure } from '../errors.ts';
 import { locate, resolvePlace, type PlaceInput } from '../locate.ts';
 import type { Session } from '../session.ts';
+import { staleNotice } from '../stale.ts';
+import { airOrNull } from './air.ts';
 
 export const MAX_COMPARE = 10;
 
@@ -41,31 +43,6 @@ export async function fetchReports(
   }
 }
 
-function staleNotice(
-  session: Session,
-  { fetchedAt, staleBecause }: Freshness
-): void {
-  const { t } = session;
-  const minutes = Math.max(
-    1,
-    Math.round((session.now().getTime() - fetchedAt.getTime()) / 60_000)
-  );
-  const age =
-    minutes < 120
-      ? t.cli.minutesAgo(minutes)
-      : t.cli.hoursAgo(Math.round(minutes / 60));
-  const time = new Intl.DateTimeFormat(t.locale, {
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).format(fetchedAt);
-  session.notice(
-    staleBecause === 'unavailable'
-      ? t.cli.staleService(time, age)
-      : t.cli.staleData(time, age)
-  );
-}
-
 type Fallback = () => Location | undefined;
 
 export async function now(
@@ -81,18 +58,24 @@ export async function now(
   if (input.format && session.json)
     throw new UsageError(session.t.cli.formatWithJson);
   const location = await locate(session, input, fallback);
+  // Air quality goes in the full view, JSON and the Waybar tooltip, asked
+  // for alongside the forecast; a bare status line and --compact skip it.
+  const withAir = input.waybar === true || (!input.format && !session.compact);
   // The current hour, the next ones, yesterday and tomorrow, for what
   // changes next. A status line asks for the same, so it shares the cache.
-  const [report] = await fetchReports(session, [location], {
-    current: true,
-    days: 2,
-    hours: WINDOW_HOURS + 1,
-    yesterday: true,
-  });
+  const [[report], air] = await Promise.all([
+    fetchReports(session, [location], {
+      current: true,
+      days: 2,
+      hours: WINDOW_HOURS + 1,
+      yesterday: true,
+    }),
+    withAir ? airOrNull(session, location) : undefined,
+  ]);
   if (!report) return;
   if (input.waybar) {
     session.out(
-      renderWaybar(report, session.render, session.now(), input.format)
+      renderWaybar(report, session.render, session.now(), input.format, air)
     );
   } else if (input.format) {
     const line = renderStatusLine(
@@ -102,10 +85,11 @@ export async function now(
       session.now()
     );
     session.out(`${line}\n`);
-  } else if (session.json) session.out(renderJson(nowJson(report, session.t)));
+  } else if (session.json)
+    session.out(renderJson(nowJson(report, session.t, air)));
   else if (session.compact)
     session.out(renderCurrentCompact(report, session.render));
-  else session.out(renderCurrent(report, session.render));
+  else session.out(renderCurrent(report, session.render, { air }));
 }
 
 export async function forecast(

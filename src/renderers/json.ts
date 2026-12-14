@@ -1,9 +1,17 @@
 import { nextChanges } from '../core/changes.ts';
 import { conditionGroup } from '../core/conditions.ts';
-import type { DailyForecast, Location, WeatherReport } from '../core/models.ts';
+import type {
+  AirReport,
+  Attribution,
+  DailyForecast,
+  Freshness,
+  Location,
+  WeatherReport,
+} from '../core/models.ts';
 import { moonIllumination, moonPhase } from '../core/moon.ts';
 import { UNIT_LABELS } from '../core/units.ts';
 import type { Messages } from '../i18n/index.ts';
+import { airJson } from './air.ts';
 import { describeChange } from './changes.ts';
 import { conditionText } from './common.ts';
 import { getSymbols } from './symbols.ts';
@@ -67,6 +75,24 @@ function dayJson(day: DailyForecast, t: Messages): JsonObject {
   };
 }
 
+export function metaJson(freshness: Freshness): JsonObject {
+  return {
+    fetchedAt: freshness.fetchedAt.toISOString(),
+    cached: freshness.cached,
+    stale: freshness.stale,
+    // "offline" or "unavailable"; left out for fresh data.
+    staleBecause: freshness.staleBecause,
+  };
+}
+
+export function attributionJson(attribution: readonly Attribution[]): Json[] {
+  return attribution.map(a => ({
+    text: a.text,
+    url: a.url,
+    license: a.license,
+  }));
+}
+
 export function reportJson(
   report: WeatherReport,
   t: Messages
@@ -105,18 +131,8 @@ export function reportJson(
       windSpeed: hour.windSpeed,
       windGusts: hour.windGusts,
     })),
-    meta: {
-      fetchedAt: report.freshness.fetchedAt.toISOString(),
-      cached: report.freshness.cached,
-      stale: report.freshness.stale,
-      // "offline" or "unavailable"; left out for fresh data.
-      staleBecause: report.freshness.staleBecause,
-    },
-    attribution: report.attribution.map(a => ({
-      text: a.text,
-      url: a.url,
-      license: a.license,
-    })),
+    meta: metaJson(report.freshness),
+    attribution: attributionJson(report.attribution),
   };
 }
 
@@ -138,7 +154,8 @@ export function changesJson(report: WeatherReport, t: Messages): Json[] {
  */
 export function nowJson(
   report: WeatherReport,
-  t: Messages
+  t: Messages,
+  air?: AirReport | null
 ): { [key: string]: Json | undefined } {
   return {
     ...reportJson(
@@ -146,6 +163,17 @@ export function nowJson(
       t
     ),
     changes: changesJson(report, t),
+    // Null when the air-quality request failed; the forecast still shows.
+    air: air === undefined ? undefined : air && airReportJson(air, t),
+  };
+}
+
+/** `air --json`, and the `air` field of `now --json`. */
+export function airReportJson(report: AirReport, t: Messages): JsonObject {
+  return {
+    ...airJson(report, t),
+    meta: metaJson(report.freshness),
+    attribution: attributionJson(report.attribution),
   };
 }
 

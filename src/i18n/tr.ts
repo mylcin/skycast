@@ -85,6 +85,8 @@ export const tr: Messages = {
     in: 'inç',
     hPa: 'hPa',
     inHg: 'inHg',
+    microgram: 'µg/m³',
+    grains: 'tane/m³',
   },
 
   weather: {
@@ -170,6 +172,55 @@ export const tr: Messages = {
     today: 'Bugün',
   },
 
+  air: {
+    title: 'Hava kalitesi',
+    label: 'Hava',
+    europeanAqiLevels: {
+      good: 'İyi',
+      fair: 'Makul',
+      moderate: 'Orta',
+      poor: 'Kötü',
+      'very-poor': 'Çok kötü',
+      'extremely-poor': 'Son derece kötü',
+    },
+    usAqiLevels: {
+      good: 'İyi',
+      moderate: 'Orta',
+      sensitive: 'Hassas gruplar için sağlıksız',
+      unhealthy: 'Sağlıksız',
+      'very-unhealthy': 'Çok sağlıksız',
+      hazardous: 'Tehlikeli',
+    },
+    europeanAqi: value => `EAQI ${value}`,
+    usAqi: value => `ABD AQI ${value}`,
+    peak: index => `en yüksek ${index}`,
+    pm25: 'PM2,5',
+    pm10: 'PM10',
+    ozone: 'Ozon',
+    nitrogenDioxide: 'NO₂',
+    dust: 'Toz',
+    pollen: 'Polen',
+    pollenKinds: {
+      alder: 'Kızılağaç',
+      birch: 'Huş',
+      grass: 'Çimen',
+      mugwort: 'Pelin',
+      olive: 'Zeytin',
+      ragweed: 'Ambrosia',
+    },
+    pollenLevels: {
+      none: 'yok',
+      low: 'düşük',
+      moderate: 'orta',
+      high: 'yüksek',
+      'very-high': 'çok yüksek',
+    },
+    pollenLine: (kind, level) => `${kind} poleni ${level}`,
+    noPollen:
+      'Burada polen tahmini yok: CAMS polen tahminini yalnızca Avrupa için, mevsiminde yapıyor.',
+    noData: 'Bu yer için hava kalitesi verisi yok.',
+  },
+
   cli: {
     description:
       'Terminalde hava durumu: ASCII çizimler, renk kodlu tahminler ve şehirleri yan yana karşılaştırma.',
@@ -218,6 +269,7 @@ export const tr: Messages = {
       forecast: 'günlük tahmin',
       hourly: 'grafikli saatlik tahmin',
       compare: 'yerleri yan yana karşılaştır',
+      air: 'hava kalitesi ve polen',
       config: 'ayarları göster ya da değiştir',
       configList: 'tüm ayarları göster',
       configGet: 'bir ayarı göster',

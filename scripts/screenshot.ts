@@ -148,6 +148,7 @@ async function capture(args: string[]): Promise<string> {
         COLUMNS: String(COLUMNS),
         SKYCAST_FORECAST_URL: server.forecastUrl,
         SKYCAST_GEOCODING_URL: server.geocodingUrl,
+        SKYCAST_AIR_QUALITY_URL: server.airQualityUrl,
         SKYCAST_CONFIG_DIR: join(home, 'config'),
         SKYCAST_CACHE_DIR: join(home, 'cache'),
       },

@@ -4,7 +4,8 @@
  * neither depends on the network or on today's weather.
  *
  *   node scripts/fixture-server.ts            # prints the base URL, runs until stopped
- *   SKYCAST_FORECAST_URL=<base>/v1/forecast SKYCAST_GEOCODING_URL=<base>/v1/search skycast now Istanbul
+ *   SKYCAST_FORECAST_URL=<base>/v1/forecast SKYCAST_GEOCODING_URL=<base>/v1/search \
+ *   SKYCAST_AIR_QUALITY_URL=<base>/v1/air-quality skycast now Istanbul
  */
 import { readFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
@@ -79,6 +80,35 @@ export function asIfFetchedAt(point: Json, now: Date): Json {
   };
 }
 
+/**
+ * The same for the air-quality answer: the current hour by whole hours,
+ * the hourly series by whole days, so each day still runs 00:00 to 23:00.
+ */
+export function airAsIfFetchedAt(point: Json, now: Date): Json {
+  const current = point.current as Json | undefined;
+  const offset = Number(point.utc_offset_seconds ?? 0) * 1000;
+  if (typeof current?.time !== 'string') return point;
+  const reference = Date.parse(`${current.time}Z`) - offset;
+  if (Number.isNaN(reference)) return point;
+  const hours = Math.floor((now.getTime() - reference) / HOUR) * HOUR;
+  const localDay = (ms: number): number =>
+    Math.floor((ms + offset) / 86_400_000);
+  const days = (localDay(reference + hours) - localDay(reference)) * 86_400_000;
+  const hourly = point.hourly as Json | undefined;
+  return {
+    ...point,
+    current: { ...current, time: shift(current.time, hours) },
+    ...(hourly && {
+      hourly: {
+        ...hourly,
+        time: Array.isArray(hourly.time)
+          ? hourly.time.map(time => shift(time, days))
+          : hourly.time,
+      },
+    }),
+  };
+}
+
 /** Places whose forecast never arrives, to test Ctrl+C and timeouts. */
 export const HANGING_LATITUDE = '-89.9';
 
@@ -86,6 +116,7 @@ export interface FixtureServer {
   readonly url: string;
   readonly forecastUrl: string;
   readonly geocodingUrl: string;
+  readonly airQualityUrl: string;
   close(): Promise<void>;
 }
 
@@ -120,6 +151,10 @@ export async function startFixtureServer(
       );
       return;
     }
+    if (url.pathname === '/v1/air-quality') {
+      send(200, airAsIfFetchedAt(load('air-istanbul') as Json, now()));
+      return;
+    }
     send(404, { error: true, reason: 'Not Found' });
   });
   await new Promise<void>(resolve => server.listen(port, '127.0.0.1', resolve));
@@ -129,6 +164,7 @@ export async function startFixtureServer(
     url,
     forecastUrl: `${url}/v1/forecast`,
     geocodingUrl: `${url}/v1/search`,
+    airQualityUrl: `${url}/v1/air-quality`,
     close: () =>
       new Promise(resolve => {
         server.closeAllConnections();

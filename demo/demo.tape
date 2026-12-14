@@ -27,7 +27,7 @@ Env SKYCAST_CACHE_DIR "/tmp/skycast-demo/cache"
 
 Hide
 # Day or night by the sun at recording time, so the sky matches the clock.
-Type "PORT=4580 FIXTURE_DAYLIGHT=1 node scripts/fixture-server.ts > /dev/null 2>&1 &"
+Type "PORT=4580 FIXTURE_DAYLIGHT=1 node scripts/fixture-server.ts > /dev/null 2>&1 & server=$!"
 Enter
 # vhs-action runs with CI set, and skycast never animates in CI.
 Type "unset CI; alias skycast='node dist/cli.mjs'"
@@ -92,3 +92,9 @@ Type "skycast now Istanbul --json | jq .current.temperature"
 Sleep 300ms
 Enter
 Sleep 3s
+
+# Off camera: the fixture server would otherwise outlive the recording.
+Hide
+Type "kill $server"
+Enter
+Sleep 300ms

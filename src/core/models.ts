@@ -135,3 +135,50 @@ export interface WeatherReport extends Forecast {
   readonly freshness: Freshness;
   readonly attribution: readonly Attribution[];
 }
+
+/** Pollen that Open-Meteo forecasts (CAMS Europe; nothing elsewhere). */
+export type PollenKind =
+  'alder' | 'birch' | 'grass' | 'mugwort' | 'olive' | 'ragweed';
+
+/** Air quality now. Concentrations are in µg/m³. */
+export interface AirNow {
+  readonly time: LocalDateTime;
+  /** European Air Quality Index, 0 and up (100+ is extremely poor). */
+  readonly europeanAqi: number | null;
+  /** United States AQI, 0 to 500 and beyond. */
+  readonly usAqi: number | null;
+  readonly pm25: number | null;
+  readonly pm10: number | null;
+  readonly ozone: number | null;
+  readonly nitrogenDioxide: number | null;
+  readonly dust: number | null;
+}
+
+/** One day of the air-quality forecast. */
+export interface AirDay {
+  readonly date: LocalDate;
+  /** The day's worst hour. */
+  readonly europeanAqiMax: number | null;
+  readonly usAqiMax: number | null;
+  /**
+   * Daily mean in grains/m³, the figure pollen classes are defined for;
+   * null where there is no pollen forecast.
+   */
+  readonly pollen: Readonly<Record<PollenKind, number | null>>;
+}
+
+/** What an air-quality provider returns for one point. */
+export interface AirQuality {
+  readonly timezone: string;
+  readonly utcOffsetSeconds: number;
+  readonly current: AirNow | null;
+  /** Today first. */
+  readonly daily: readonly AirDay[];
+}
+
+/** Air quality for a resolved location. */
+export interface AirReport extends AirQuality {
+  readonly location: Location;
+  readonly freshness: Freshness;
+  readonly attribution: readonly Attribution[];
+}

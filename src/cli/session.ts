@@ -76,7 +76,11 @@ const isCancel = (error: unknown): boolean =>
 
 /** Overrides for the API endpoints must be plain http(s) URLs. */
 function checkEndpoints(env: Io['env'], t: Messages): void {
-  for (const variable of ['SKYCAST_FORECAST_URL', 'SKYCAST_GEOCODING_URL']) {
+  for (const variable of [
+    'SKYCAST_FORECAST_URL',
+    'SKYCAST_GEOCODING_URL',
+    'SKYCAST_AIR_QUALITY_URL',
+  ]) {
     const value = env[variable];
     if (value === undefined || value === '') continue;
     const url = URL.canParse(value) ? new URL(value) : null;

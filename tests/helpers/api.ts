@@ -1,5 +1,6 @@
 import { http as mock, HttpResponse, type JsonBodyType } from 'msw';
 import {
+  AIR_QUALITY_URL,
   FORECAST_URL,
   GEOCODING_URL,
 } from '../../src/providers/open-meteo/index.ts';
@@ -9,6 +10,7 @@ import { server } from './msw.ts';
 export interface ApiLog {
   geocoding: URLSearchParams[];
   forecast: URLSearchParams[];
+  air: URLSearchParams[];
 }
 
 /** Geocoding fixtures by query and language; anything else finds nothing. */
@@ -29,7 +31,7 @@ const PLACES: Record<string, string> = {
  * from the compare fixture for several points.
  */
 export function mockApi(): ApiLog {
-  const log: ApiLog = { geocoding: [], forecast: [] };
+  const log: ApiLog = { geocoding: [], forecast: [], air: [] };
   server.use(
     mock.get(GEOCODING_URL, ({ request }) => {
       const params = new URL(request.url).searchParams;
@@ -47,6 +49,10 @@ export function mockApi(): ApiLog {
       return HttpResponse.json(
         Array.from({ length: points }, (_, i) => many[i % many.length])
       );
+    }),
+    mock.get(AIR_QUALITY_URL, ({ request }) => {
+      log.air.push(new URL(request.url).searchParams);
+      return HttpResponse.json(fixture('air-istanbul'));
     })
   );
   return log;

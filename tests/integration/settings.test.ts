@@ -307,8 +307,9 @@ describe('cache', () => {
     expect((await me.run(['cache', 'path'])).stdout.trim()).toBe(
       join(me.home, 'cache', 'http')
     );
+    // The place, the forecast and the air quality.
     expect((await me.run(['cache', 'clear'])).stdout).toBe(
-      'Removed 2 cached responses.\n'
+      'Removed 3 cached responses.\n'
     );
     expect((await me.run(['cache', 'clear'])).stdout).toBe(
       'Removed 0 cached responses.\n'

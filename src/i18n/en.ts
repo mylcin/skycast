@@ -81,6 +81,8 @@ export const en: Messages = {
     in: 'in',
     hPa: 'hPa',
     inHg: 'inHg',
+    microgram: 'µg/m³',
+    grains: 'grains/m³',
   },
 
   weather: {
@@ -163,6 +165,55 @@ export const en: Messages = {
     today: 'Today',
   },
 
+  air: {
+    title: 'Air quality',
+    label: 'Air',
+    europeanAqiLevels: {
+      good: 'Good',
+      fair: 'Fair',
+      moderate: 'Moderate',
+      poor: 'Poor',
+      'very-poor': 'Very poor',
+      'extremely-poor': 'Extremely poor',
+    },
+    usAqiLevels: {
+      good: 'Good',
+      moderate: 'Moderate',
+      sensitive: 'Unhealthy for sensitive groups',
+      unhealthy: 'Unhealthy',
+      'very-unhealthy': 'Very unhealthy',
+      hazardous: 'Hazardous',
+    },
+    europeanAqi: value => `EAQI ${value}`,
+    usAqi: value => `US AQI ${value}`,
+    peak: index => `peak ${index}`,
+    pm25: 'PM2.5',
+    pm10: 'PM10',
+    ozone: 'Ozone',
+    nitrogenDioxide: 'NO₂',
+    dust: 'Dust',
+    pollen: 'Pollen',
+    pollenKinds: {
+      alder: 'Alder',
+      birch: 'Birch',
+      grass: 'Grass',
+      mugwort: 'Mugwort',
+      olive: 'Olive',
+      ragweed: 'Ragweed',
+    },
+    pollenLevels: {
+      none: 'none',
+      low: 'low',
+      moderate: 'moderate',
+      high: 'high',
+      'very-high': 'very high',
+    },
+    pollenLine: (kind, level) => `${kind} pollen ${level}`,
+    noPollen:
+      'No pollen forecast here: CAMS forecasts pollen for Europe only, in season.',
+    noData: 'No air-quality data for this place.',
+  },
+
   cli: {
     description:
       'Weather in your terminal: ASCII art, colour-coded forecasts and side-by-side city comparisons.',
@@ -211,6 +262,7 @@ export const en: Messages = {
       forecast: 'daily forecast',
       hourly: 'hour-by-hour forecast with charts',
       compare: 'compare places side by side',
+      air: 'air quality and pollen',
       config: 'show or change settings',
       configList: 'show all settings',
       configGet: 'show one setting',

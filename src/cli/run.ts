@@ -20,6 +20,7 @@ import { createFileCache } from '../infra/file-cache.ts';
 import { resolvePaths } from '../infra/paths.ts';
 import { type JsonObject, renderJson } from '../renderers/json.ts';
 import { createPaint } from '../renderers/paint.ts';
+import * as airCommand from './commands/air.ts';
 import * as configCommands from './commands/config.ts';
 import * as favorites from './commands/favorites.ts';
 import { home } from './commands/home.ts';
@@ -205,6 +206,8 @@ export async function run(
       weather.forecast(session(command), { words, ...flags }, defaultCity),
     hourly: (words, flags, command) =>
       weather.hourly(session(command), { words, ...flags }, defaultCity),
+    air: (words, flags, command) =>
+      airCommand.air(session(command), { words, ...flags }, defaultCity),
     async compare(places, command) {
       exitCode = await weather.compare(session(command), places);
     },

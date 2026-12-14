@@ -8,6 +8,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { run } from '../src/cli/run.ts';
+import type { SimulatedCondition } from '../src/core/simulate.ts';
 import { startFixtureServer } from './fixture-server.ts';
 
 const COLUMNS = 84;
@@ -167,12 +168,51 @@ ${rows.join('\n')}
 `;
 }
 
-// A fixed clock on both sides keeps the pictures identical between runs.
-const NOW = new Date('2026-09-26T21:30:00Z');
-const server = await startFixtureServer(0, () => NOW);
-const home = mkdtempSync(join(tmpdir(), 'skycast-shots-'));
+interface Shot {
+  readonly name: string;
+  readonly args: readonly string[];
+  /** The moment shown; a fixed clock keeps the pictures identical between runs. */
+  readonly at: Date;
+  /** Istanbul's sky at that moment, as `--simulate` would show it. */
+  readonly condition?: SimulatedCondition;
+}
 
-async function capture(args: string[]): Promise<string> {
+// The tables keep the fixture's own night. The two `now` shots show the sky
+// at its best instead: the saved fixture is an overcast night, a grey blur
+// that says little about what skycast draws.
+const NIGHT = new Date('2026-09-26T21:30:00Z');
+const shots: Shot[] = [
+  {
+    name: 'now',
+    args: ['now', 'Istanbul'],
+    at: new Date('2026-09-27T15:30:00Z'), // 18:30, the sun going down
+    condition: 'partly-cloudy',
+  },
+  { name: 'forecast', args: ['forecast', 'Istanbul'], at: NIGHT },
+  {
+    name: 'hourly',
+    args: ['hourly', 'Istanbul', '--hours', '24', '--compact'],
+    at: NIGHT,
+  },
+  {
+    name: 'compare',
+    args: ['compare', 'Istanbul', 'Paris, France', 'New York'],
+    at: NIGHT,
+  },
+  {
+    name: 'now-tr',
+    args: ['now', 'İstanbul', '--lang', 'tr'],
+    at: new Date('2026-09-27T18:30:00Z'), // 21:30, a full moon
+    condition: 'clear',
+  },
+];
+
+async function capture({ args, at, condition }: Shot): Promise<string> {
+  const server = await startFixtureServer(0, () => at, {
+    daylight: true,
+    condition,
+  });
+  const home = mkdtempSync(join(tmpdir(), 'skycast-shots-'));
   let stdout = '';
   const stream = {
     write: (text: string) => ((stdout += text), true),
@@ -180,43 +220,39 @@ async function capture(args: string[]): Promise<string> {
     columns: COLUMNS,
     getColorDepth: () => 24,
   };
-  await run(
-    args,
-    {
-      stdout: stream,
-      stderr: { write: () => true, isTTY: false },
-      stdin: { isTTY: false },
-      env: {
-        LANG: 'en_US.UTF-8',
-        TZ: 'Europe/Istanbul',
-        COLUMNS: String(COLUMNS),
-        SKYCAST_FORECAST_URL: server.forecastUrl,
-        SKYCAST_GEOCODING_URL: server.geocodingUrl,
-        SKYCAST_AIR_QUALITY_URL: server.airQualityUrl,
-        SKYCAST_CONFIG_DIR: join(home, 'config'),
-        SKYCAST_CACHE_DIR: join(home, 'cache'),
+  try {
+    await run(
+      args,
+      {
+        stdout: stream,
+        stderr: { write: () => true, isTTY: false },
+        stdin: { isTTY: false },
+        env: {
+          LANG: 'en_US.UTF-8',
+          TZ: 'Europe/Istanbul',
+          COLUMNS: String(COLUMNS),
+          SKYCAST_FORECAST_URL: server.forecastUrl,
+          SKYCAST_GEOCODING_URL: server.geocodingUrl,
+          SKYCAST_AIR_QUALITY_URL: server.airQualityUrl,
+          SKYCAST_CONFIG_DIR: join(home, 'config'),
+          SKYCAST_CACHE_DIR: join(home, 'cache'),
+        },
+        platform: 'darwin',
       },
-      platform: 'darwin',
-    },
-    { now: () => NOW }
-  );
+      { now: () => at }
+    );
+  } finally {
+    await server.close();
+  }
   return stdout;
 }
 
-const shots: [string, string[]][] = [
-  ['now', ['now', 'Istanbul']],
-  ['forecast', ['forecast', 'Istanbul']],
-  ['hourly', ['hourly', 'Istanbul', '--hours', '24', '--compact']],
-  ['compare', ['compare', 'Istanbul', 'Paris, France', 'New York']],
-  ['now-tr', ['now', 'İstanbul', '--lang', 'tr']],
-];
 mkdirSync(new URL('../docs/', import.meta.url), { recursive: true });
-for (const [name, args] of shots) {
-  const command = `skycast ${args.map(a => (a.includes(' ') ? `"${a}"` : a)).join(' ')}`;
+for (const shot of shots) {
+  const command = `skycast ${shot.args.map(a => (a.includes(' ') ? `"${a}"` : a)).join(' ')}`;
   writeFileSync(
-    new URL(`../docs/${name}.svg`, import.meta.url),
-    toSvg(command, await capture(args))
+    new URL(`../docs/${shot.name}.svg`, import.meta.url),
+    toSvg(command, await capture(shot))
   );
-  process.stdout.write(`docs/${name}.svg\n`);
+  process.stdout.write(`docs/${shot.name}.svg\n`);
 }
-await server.close();

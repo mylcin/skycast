@@ -80,3 +80,10 @@ export function isInteractive(io: Io): boolean {
     io.env.TERM !== 'dumb'
   );
 }
+
+/** stdout is a terminal that can show frames: not a pipe, CI or TERM=dumb. */
+export function canAnimate(io: Io): boolean {
+  return (
+    Boolean(io.stdout.isTTY) && !truthy(io.env.CI) && io.env.TERM !== 'dumb'
+  );
+}

@@ -507,25 +507,26 @@ No second test framework is needed.
 
 ## 10. Prioritised roadmap
 
-| Order | ID          | Priority | Effort | What                                                        | Status (§12)   |
-| ----- | ----------- | -------- | ------ | ----------------------------------------------------------- | -------------- |
-| 1     | B1          | P0       | S      | Keep unknown settings keys when writing                     | Done           |
-| 2     | B2          | P0       | XS     | No `Infinity°` without temperatures                         | Done           |
-| 3     | U1, B4, B5  | P1       | M      | Visual system, redrawn and new pictures, code-aware mapping | Done           |
-| 4     | F2          | P1       | XS     | `npm run art` showcase                                      | Done           |
-| 5     | U2, B3      | P1       | S      | Honest sparkline scale                                      | Done           |
-| 6     | –           | P1       | XS     | Regenerate README screenshots                               | Done           |
-| 7     | F1          | P1       | M      | "What changes next" line                                    | Done           |
-| 8     | B7, F7      | P2       | XS     | `meta.staleBecause` in JSON                                 | Done           |
-| 9     | F6, R1      | P2       | S      | Faster stale fallback                                       | Done (#11)     |
-| 10    | B6, U3      | P2       | S      | Condition-aware precipitation words in English              | Done           |
-| 11    | F3          | P2       | S      | `--format` for status lines                                 | Done           |
-| 12    | F5          | P2       | S      | Snowfall and gusts in the daily view                        | Done           |
-| 13    | R2          | P2       | S      | Race-free stale-lock takeover                               | Done (#11)     |
-| 14    | U4, F8      | P2       | S      | Light palette setting                                       | Proposed       |
-| 15    | F9          | P2       | S      | `cache info`                                                | Proposed       |
-| 16    | B8, R4      | P3       | XS     | Remove dead strings, type the JSON printers                 | Done           |
-| 17    | F10–F12, F4 | P3       | S–M    | Sunrise scenes, animation, notes, 15-minute timing          | Validate first |
+| Order | ID         | Priority | Effort | What                                                        | Status (§12)   |
+| ----- | ---------- | -------- | ------ | ----------------------------------------------------------- | -------------- |
+| 1     | B1         | P0       | S      | Keep unknown settings keys when writing                     | Done           |
+| 2     | B2         | P0       | XS     | No `Infinity°` without temperatures                         | Done           |
+| 3     | U1, B4, B5 | P1       | M      | Visual system, redrawn and new pictures, code-aware mapping | Done           |
+| 4     | F2         | P1       | XS     | `npm run art` showcase                                      | Done           |
+| 5     | U2, B3     | P1       | S      | Honest sparkline scale                                      | Done           |
+| 6     | –          | P1       | XS     | Regenerate README screenshots                               | Done           |
+| 7     | F1         | P1       | M      | "What changes next" line                                    | Done           |
+| 8     | B7, F7     | P2       | XS     | `meta.staleBecause` in JSON                                 | Done           |
+| 9     | F6, R1     | P2       | S      | Faster stale fallback                                       | Done (#11)     |
+| 10    | B6, U3     | P2       | S      | Condition-aware precipitation words in English              | Done           |
+| 11    | F3         | P2       | S      | `--format` for status lines                                 | Done           |
+| 12    | F5         | P2       | S      | Snowfall and gusts in the daily view                        | Done           |
+| 13    | R2         | P2       | S      | Race-free stale-lock takeover                               | Done (#11)     |
+| 14    | U4, F8     | P2       | S      | Light palette setting                                       | Proposed       |
+| 15    | F9         | P2       | S      | `cache info`                                                | Proposed       |
+| 16    | B8, R4     | P3       | XS     | Remove dead strings, type the JSON printers                 | Done           |
+| 17    | F11, F12   | P3       | M      | Animation and `live`; tips and unofficial advisories        | Done           |
+| 18    | F10, F4    | P3       | S–M    | Sunrise scenes, 15-minute timing                            | Validate first |
 
 ## 11. Acceptance criteria and verification commands
 
@@ -735,6 +736,48 @@ together; this one makes the package and its release process sturdier).
   row is snow. Turkish already says "yağış".
 - The README explains Open-Meteo's weighted call count (37 variables,
   about four calls a request, at most some 550 a day from a status bar).
+
+**Step 12 — Air quality and pollen.**
+
+- A second provider, `providers/open-meteo/air-quality.ts`, on Open-Meteo's
+  CAMS endpoint (`SKYCAST_AIR_QUALITY_URL` for tests and self-hosting),
+  cached for an hour. `now` asks for it alongside the forecast and leaves
+  its line out when it fails; `--format` and `--compact` don't ask.
+- `core/air.ts` holds the bands: EEA's European AQI, the US EPA's AQI, and
+  pollen classes per kind from MeteoSwiss (olive from the Spanish
+  Aerobiology Network), all listed with sources in `docs/thresholds.md`.
+- `skycast air` shows the band, both indices, pollutants, today's and
+  tomorrow's peaks, and pollen by kind; JSON gains `air` (null on failure).
+- Fixture: one live request, `air-istanbul.json`.
+
+**Step 13 — F12, tips and unofficial advisories.** Only from data skycast
+already has: an umbrella when rain is likely within the next hours, sun
+cream from UV 6, a jacket at 10° feels-like (50 °F); frost, ice, 35° heat
+and desert dust over the WHO PM10 guideline today or tomorrow, each marked
+"not an official warning", with MGM's warnings page for places in Turkey.
+One tip at most, never in `--format`, `--compact` or the Waybar tooltip.
+
+**Step 14 — F11, animation, `live`, and R3.**
+
+- `src/cli/screen.ts` owns every terminal change that must be undone
+  (hidden cursor, alternate screen, raw mode) and writes frames inside
+  DECSET 2026 markers. `restoreTerminal()` undoes what is still in effect;
+  `src/cli.ts` calls it on a second Ctrl+C, SIGTERM and exit. The spinner
+  registers its hidden cursor there: R3 is fixed.
+- `src/renderers/animation.ts` animates the 13 × 5 pictures and
+  `src/renderers/live.ts` draws a sky of any size (rain leaning with the
+  wind, drifting snow and fog, flashes, stars). Both are pure and seeded,
+  so frames are snapshot tested.
+- `now --animate` (or `config set animation on`, `SKYCAST_ANIMATION`)
+  prints the static report, replays the picture in place for 2.5 seconds
+  and ends on the still picture. It only runs on a terminal and when the
+  whole view fits on screen. `skycast live` is full screen until q, Esc or
+  Ctrl+C. Both are separate chunks, so the entry stays under budget.
+- `--simulate <condition>` and `--night` change the condition shown, for
+  demos and screenshots.
+- `tests/e2e/terminal.test.ts` runs the built CLI in a real
+  pseudo-terminal through script(1) and checks that Ctrl+C, q and the
+  spinner leave the cursor, screen and line mode as they were.
 
 **Not done, on purpose:** the P2 and P3 items are proposals with
 acceptance criteria above.

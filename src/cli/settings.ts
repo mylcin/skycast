@@ -85,3 +85,26 @@ export function resolveUnits({
   }
   return saved ?? unitsForLocale(systemLocale(env), systemTimeZone(env));
 }
+
+/** SKYCAST_ANIMATION as on or off: 1, on, true, yes; 0, off, false, no. */
+export function animationEnv(env: Io['env']): 'on' | 'off' | undefined {
+  const value = env.SKYCAST_ANIMATION?.trim().toLowerCase();
+  if (value === undefined || value === '') return undefined;
+  if (['1', 'on', 'true', 'yes'].includes(value)) return 'on';
+  if (['0', 'off', 'false', 'no'].includes(value)) return 'off';
+  return undefined;
+}
+
+/** --animate or --no-animate, then SKYCAST_ANIMATION, then the setting; off by default. */
+export function resolveAnimation({
+  flag,
+  env,
+  saved,
+}: {
+  readonly flag?: boolean | undefined;
+  readonly env: Io['env'];
+  readonly saved?: 'on' | 'off' | undefined;
+}): boolean {
+  if (flag !== undefined) return flag;
+  return (animationEnv(env) ?? saved ?? 'off') === 'on';
+}

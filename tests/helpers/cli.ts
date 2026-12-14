@@ -15,7 +15,13 @@ export interface CliOptions {
   /** Pretend stdout/stderr/stdin are terminals. */
   readonly tty?: boolean;
   readonly columns?: number;
+  /** Terminal height; unset like a pipe, so nothing animates by default. */
+  readonly rows?: number;
   readonly colorDepth?: number;
+  /** Keys and raw mode for `live` (see fakeKeyboard). */
+  readonly stdin?: Io['stdin'];
+  /** Ctrl+C, as src/cli.ts wires it. */
+  readonly signal?: AbortSignal;
   /** Reuse settings and cache between runs (see tempHome). */
   readonly home?: string;
   /** Stands in for the detached background refresh (see Io.refresh). */
@@ -42,12 +48,13 @@ export async function runCli(
     },
     isTTY: options.tty ?? false,
     columns: options.columns ?? 80,
+    ...(options.rows !== undefined && { rows: options.rows }),
     getColorDepth: () => options.colorDepth ?? 24,
   });
   const io: Io = {
     stdout: stream(text => (stdout += text)),
     stderr: stream(text => (stderr += text)),
-    stdin: { isTTY: options.tty ?? false },
+    stdin: options.stdin ?? { isTTY: options.tty ?? false },
     env: {
       LANG: 'en_US.UTF-8',
       SKYCAST_CONFIG_DIR: join(home, 'config'),
@@ -59,6 +66,7 @@ export async function runCli(
     // The real platform: paths like C:\\… are only absolute on Windows.
     platform: process.platform,
     ...(options.refresh && { refresh: options.refresh }),
+    ...(options.signal && { signal: options.signal }),
   };
   const code = await run(argv, io, {
     now: () => new Date('2026-09-26T21:30:00Z'),
@@ -66,4 +74,28 @@ export async function runCli(
     ...options.hooks,
   });
   return { code, stdout, stderr };
+}
+
+/** A terminal keyboard: raw mode, and keys pressed from the test. */
+export function fakeKeyboard() {
+  const listeners = new Set<(chunk: string) => void>();
+  const modes: boolean[] = [];
+  return {
+    stdin: {
+      isTTY: true,
+      setRawMode: (mode: boolean) => modes.push(mode),
+      on: (_event: 'data', listener: (chunk: string) => void) =>
+        listeners.add(listener),
+      off: (_event: 'data', listener: (chunk: string) => void) =>
+        listeners.delete(listener),
+      resume: () => undefined,
+      pause: () => undefined,
+    },
+    press(key: string) {
+      for (const listener of listeners) listener(key);
+    },
+    /** Raw mode as it was set, in order. */
+    modes,
+    listening: () => listeners.size,
+  };
 }

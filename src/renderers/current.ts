@@ -4,7 +4,12 @@ import type { AirReport, Attribution, WeatherReport } from '../core/models.ts';
 import type { Messages } from '../i18n/index.ts';
 import { moonIllumination, moonPhase } from '../core/moon.ts';
 import { airLine } from './air.ts';
-import { ART_WIDTH, drawPicture, pictureFor } from './ascii-art.ts';
+import {
+  ART_WIDTH,
+  drawPicture,
+  pictureFor,
+  type PictureName,
+} from './ascii-art.ts';
 import { renderChanges } from './changes.ts';
 import { conditionText, footer, header, localToday } from './common.ts';
 import type { RenderContext } from './context.ts';
@@ -54,9 +59,26 @@ export function renderCurrent(
   ctx: RenderContext,
   options: CurrentOptions = {}
 ): string {
+  return currentView(report, ctx, options).text;
+}
+
+export interface CurrentView {
+  readonly text: string;
+  /** Lines in `text`, which ends with a newline. */
+  readonly height: number;
+  /** The picture and the line it starts on; null when it didn't fit. */
+  readonly picture: { readonly name: PictureName; readonly row: number } | null;
+}
+
+/** The `now` view and where its picture is, for `now --animate`. */
+export function currentView(
+  report: WeatherReport,
+  ctx: RenderContext,
+  options: CurrentOptions = {}
+): CurrentView {
   const { t, paint, symbols } = ctx;
   const current = report.current;
-  if (!current) return '';
+  if (!current) return { text: '', height: 0, picture: null };
   const units = report.units;
   const temp = (value: number, unit = false): string =>
     paint.temperature(
@@ -216,28 +238,27 @@ export function renderCurrent(
     }
   }
 
+  const name = pictureFor(current.weatherCode, current.isDay);
   const body = withPicture
-    ? sideBySide(
-        drawPicture(pictureFor(current.weatherCode, current.isDay), paint),
-        details,
-        ART_WIDTH,
-        2
-      )
+    ? sideBySide(drawPicture(name, paint), details, ART_WIDTH, 2)
     : details;
 
   const notes =
     options.notes === false ? [] : renderNotes(report, ctx, options.air);
-  return (
-    [
-      ...header(report, ctx),
-      '',
-      ...body,
-      ...(notes.length > 0 ? ['', ...notes] : []),
-      ...(options.credits === false
-        ? []
-        : ['', ...footer([...report.attribution, ...airCredits], ctx)]),
-    ].join('\n') + '\n'
-  );
+  const top = [...header(report, ctx), ''];
+  const lines = [
+    ...top,
+    ...body,
+    ...(notes.length > 0 ? ['', ...notes] : []),
+    ...(options.credits === false
+      ? []
+      : ['', ...footer([...report.attribution, ...airCredits], ctx)]),
+  ];
+  return {
+    text: `${lines.join('\n')}\n`,
+    height: lines.length,
+    picture: withPicture ? { name, row: top.length } : null,
+  };
 }
 
 /** One line per place, for `--compact` and status bars. */

@@ -13,10 +13,15 @@ import { CONFIG_KEYS, type ConfigKey } from './commands/config.ts';
 import { SHELLS, type Shell } from './completion.ts';
 import type { StatusFormat } from '../renderers/status-line.ts';
 import {
+  SIMULATED_CONDITIONS,
+  type SimulatedCondition,
+} from '../core/simulate.ts';
+import {
   countryCode,
   integer,
   latitude,
   longitude,
+  simulatedCondition,
   statusFormat,
 } from './parsers.ts';
 
@@ -26,15 +31,27 @@ export interface LocationFlags {
   readonly country?: string | undefined;
 }
 
+export interface SimulateFlags {
+  readonly simulate?: SimulatedCondition | undefined;
+  readonly night?: true | undefined;
+}
+
 /** What each command does; kept apart so the tree can be built on its own. */
 export interface Actions {
   home(words: string[], command: CommandUnknownOpts): void | Promise<void>;
   now(
     words: string[],
-    flags: LocationFlags & {
-      format?: StatusFormat | undefined;
-      waybar?: true | undefined;
-    },
+    flags: LocationFlags &
+      SimulateFlags & {
+        format?: StatusFormat | undefined;
+        waybar?: true | undefined;
+        animate?: boolean | undefined;
+      },
+    command: CommandUnknownOpts
+  ): void | Promise<void>;
+  live(
+    words: string[],
+    flags: LocationFlags & SimulateFlags,
     command: CommandUnknownOpts
   ): void | Promise<void>;
   forecast(
@@ -91,6 +108,7 @@ const EXAMPLES = [
   'skycast now --lat 41.01 --lon 28.95 --json',
   "skycast now Istanbul --format '%c %t %w'",
   'skycast now Istanbul --waybar',
+  'skycast live Istanbul',
   'skycast now Berlin --units imperial --lang tr',
   'skycast config set city Istanbul',
   'skycast fav add "Paris, France"',
@@ -172,6 +190,12 @@ export function buildProgram({
     new Option('--lon <degrees>', o.lon).argParser(longitude(t));
   const country = () =>
     new Option('--country <code>', o.country).argParser(countryCode(t));
+  // choices() feeds completion; the parser gives the error in the language.
+  const simulate = () =>
+    new Option('--simulate <condition>', o.simulate)
+      .choices(SIMULATED_CONDITIONS)
+      .argParser(simulatedCondition(t));
+  const night = () => new Option('--night', o.night);
 
   program
     .command('now')
@@ -185,6 +209,10 @@ export function buildProgram({
       new Option('--format <format>', o.format).argParser(statusFormat(t))
     )
     .addOption(new Option('--waybar', o.waybar))
+    .addOption(new Option('--animate', o.animate))
+    .addOption(new Option('--no-animate', o.noAnimate))
+    .addOption(simulate())
+    .addOption(night())
     .action((words, flags, command) => actions.now(words, flags, command));
 
   program
@@ -229,6 +257,17 @@ export function buildProgram({
     .addOption(lon())
     .addOption(country())
     .action((words, flags, command) => actions.air(words, flags, command));
+
+  program
+    .command('live')
+    .description(c.live)
+    .argument('[place...]', a.city)
+    .addOption(lat())
+    .addOption(lon())
+    .addOption(country())
+    .addOption(simulate())
+    .addOption(night())
+    .action((words, flags, command) => actions.live(words, flags, command));
 
   const key = () => new Argument('<key>', a.key).choices(CONFIG_KEYS);
   // `config` and `fav` alone list. Anything else after them is a mistyped

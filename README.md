@@ -33,6 +33,11 @@ API key.
   and the day's worst pollen; `skycast air` shows the index, pollutants,
   today and tomorrow, and pollen by kind. The classes come from the EEA,
   the US EPA and MeteoSwiss, listed in [docs/thresholds.md](docs/thresholds.md).
+- **Moving weather.** `now --animate` plays the picture for a couple of
+  seconds (rain leaning with the wind, drifting snow and fog, lightning,
+  twinkling stars) and then leaves the ordinary report. `skycast live`
+  fills the terminal with the sky and the readings until you press `q`.
+  Both are opt-in, and only ever run in a terminal.
 - **Compare places.** One row per place, all fetched in a single request.
 - **Made for terminals and scripts.** Adapts to narrow windows, turns colour
   off for pipes and `NO_COLOR`, prints versioned JSON with `--json`, returns
@@ -125,6 +130,32 @@ Pollen is forecast for Europe only, in season. `now` asks for air quality
 alongside the forecast and leaves the line out if that request fails
 (`--verbose` says why); `--format` and `--compact` don't ask for it.
 
+### Animation
+
+```sh
+skycast now Istanbul --animate      # once
+skycast config set animation on     # every time `now` runs in a terminal
+skycast live Istanbul               # full screen; q, Esc or Ctrl+C quits
+```
+
+The animated view prints the whole static report first and redraws only
+the picture, in place, then stops on the still picture, so what stays on
+screen is the same as without it. It never runs in a pipe, in CI, with
+`TERM=dumb`, or with `--json`, `--compact`, `--format` or `--waybar`, and
+skips itself when the report is taller than the window. `--no-animate` or
+`SKYCAST_ANIMATION=0` turns it off for one run.
+
+`skycast live` draws on the terminal's alternate screen, so your shell
+comes back as it was. It follows the window when you resize it and fetches
+the readings again every 10 minutes through the cache. The cursor, the
+screen and the keyboard mode are restored on every way out, Ctrl+C twice
+included.
+
+To see a condition that isn't in the sky today, for a demo or a
+screenshot, both take `--simulate <condition>` (`rain`, `snow`,
+`thunderstorm`, `fog`… `--help` lists them) and `--night`. The readings
+stay real; only the condition changes.
+
 ### In Turkish
 
 ```sh
@@ -143,7 +174,8 @@ skycast now İstanbul --lang tr
 | `skycast hourly [place] --hours <1-168>`              | Hourly forecast with sparklines, 24 hours by default               |
 | `skycast compare <place> <place>…`                    | Up to 10 places side by side                                       |
 | `skycast air [place]`                                 | Air quality now, today and tomorrow, and pollen                    |
-| `skycast config [list\|get\|set\|unset\|reset\|path]` | Default place, units and language                                  |
+| `skycast live [place]`                                | Full-screen animated weather until you press `q`                   |
+| `skycast config [list\|get\|set\|unset\|reset\|path]` | Default place, units, language and animation                       |
 | `skycast fav [add\|remove\|list]`                     | Favourite places                                                   |
 | `skycast cache [clear\|path]`                         | Cached answers                                                     |
 | `skycast completion <bash\|zsh\|fish>`                | Shell completion script                                            |
@@ -180,6 +212,7 @@ Every command has `--help` with examples.
 skycast config set city Istanbul
 skycast config set units imperial
 skycast config set lang tr
+skycast config set animation on
 skycast fav add "Paris, France"
 skycast fav add Tokyo
 
@@ -207,6 +240,7 @@ and the time zone are American, because many people elsewhere keep an
 | Variable                                                                   | Effect                                            |
 | -------------------------------------------------------------------------- | ------------------------------------------------- |
 | `SKYCAST_LANG`, `SKYCAST_UNITS`                                            | Language and units, below the flags               |
+| `SKYCAST_ANIMATION`                                                        | `1` or `0`: animation on or off, below the flags  |
 | `SKYCAST_CONFIG_DIR`, `SKYCAST_CACHE_DIR`                                  | Where settings and cache live                     |
 | `SKYCAST_FORECAST_URL`, `SKYCAST_GEOCODING_URL`, `SKYCAST_AIR_QUALITY_URL` | Another Open-Meteo server, e.g. a self-hosted one |
 | `NO_COLOR`, `FORCE_COLOR`                                                  | Turn colour off, or force it on for pipes         |

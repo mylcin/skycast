@@ -31,7 +31,10 @@ export interface Actions {
   home(words: string[], command: CommandUnknownOpts): void | Promise<void>;
   now(
     words: string[],
-    flags: LocationFlags & { format?: StatusFormat | undefined },
+    flags: LocationFlags & {
+      format?: StatusFormat | undefined;
+      waybar?: true | undefined;
+    },
     command: CommandUnknownOpts
   ): void | Promise<void>;
   forecast(
@@ -81,6 +84,7 @@ const EXAMPLES = [
   'skycast compare Istanbul Ankara Izmir',
   'skycast now --lat 41.01 --lon 28.95 --json',
   "skycast now Istanbul --format '%c %t %w'",
+  'skycast now Istanbul --waybar',
   'skycast now Berlin --units imperial --lang tr',
   'skycast config set city Istanbul',
   'skycast fav add "Paris, France"',
@@ -174,6 +178,7 @@ export function buildProgram({
     .addOption(
       new Option('--format <format>', o.format).argParser(statusFormat(t))
     )
+    .addOption(new Option('--waybar', o.waybar))
     .action((words, flags, command) => actions.now(words, flags, command));
 
   program

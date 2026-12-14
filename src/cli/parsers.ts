@@ -87,12 +87,10 @@ export function statusFormat(t: Messages) {
     } catch (error) {
       if (!(error instanceof StatusFormatError)) throw error;
       throw new InvalidArgumentError(
-        error.kind === 'planned'
-          ? t.cli.formatPlanned(error.code)
-          : t.cli.formatUnknown(
-              error.code,
-              STATUS_CODES.map(code => `%${code}`).join(' ')
-            )
+        t.cli.formatUnknown(
+          error.code,
+          STATUS_CODES.map(code => `%${code}`).join(' ')
+        )
       );
     }
   };

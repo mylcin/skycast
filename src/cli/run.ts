@@ -117,7 +117,7 @@ export async function run(
   let exitCode: number = ExitCode.ok;
 
   /**
-   * Status bars poll and can't wait, so --format answers from an expired
+   * Status bars poll and can't wait, so --format and --waybar answer from an expired
    * cache entry at once and a detached copy of the command refreshes it.
    * One copy per run, and one per entry every two minutes (see claim). The
    * copy itself fetches: it runs with REFRESH_ENV set.
@@ -196,7 +196,7 @@ export async function run(
     now: (words, flags, command) =>
       weather.now(
         session(command, settings(), {
-          cacheFirst: flags.format !== undefined,
+          cacheFirst: flags.format !== undefined || flags.waybar === true,
         }),
         { words, ...flags },
         defaultCity

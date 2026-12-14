@@ -243,6 +243,26 @@ describe('daily snow and gusts', () => {
     expect(renderForecast(report, context({ width: 120 }))).toContain('3.3 mm');
   });
 
+  it('calls the chance "snow" on a snow day, and the column "Precip."', async () => {
+    const report = await decemberReport();
+    const [first, ...rest] = report.daily;
+    const snowy: WeatherReport = {
+      ...report,
+      daily: [{ ...first!, weatherCode: 75 }, ...rest],
+    };
+    expect(renderCurrent(snowy, context({ width: 100 }))).toContain(
+      'snow 100%'
+    );
+    expect(renderCurrent(report, context({ width: 100 }))).toContain(
+      'rain 100%'
+    );
+    expect(renderForecast(snowy, context({ width: 120 }))).toContain('Precip.');
+    // Turkish says "yağış" either way.
+    expect(renderCurrent(snowy, context({ width: 100, lang: 'tr' }))).toContain(
+      'yağış %100'
+    );
+  });
+
   it('adds a gusts column when there is room, and drops it first', async () => {
     const report = await decemberReport();
     const wide = renderForecast(report, context({ width: 120 }));

@@ -56,14 +56,8 @@ describe('parseStatusFormat', () => {
   });
 
   it('rejects codes it does not know, and a % with no code', () => {
-    expect(failure('%t %q')).toMatchObject({ kind: 'unknown', code: 'q' });
-    expect(failure('100%')).toMatchObject({ kind: 'unknown', code: '' });
-  });
-
-  it('says which wttr.in codes are not supported yet', () => {
-    for (const code of ['D', 'z', 'd']) {
-      expect(failure(`%${code}`)).toMatchObject({ kind: 'planned', code });
-    }
+    expect(failure('%t %q')).toMatchObject({ code: 'q' });
+    expect(failure('100%')).toMatchObject({ code: '' });
   });
 });
 
@@ -97,8 +91,12 @@ describe('renderStatusLine', () => {
       P: '1018 hPa',
       e: '–',
       u: '0',
+      // Computed: civil dawn, solar noon and civil dusk.
+      D: '06:30',
       S: '06:56',
+      z: '12:56',
       s: '18:53',
+      d: '19:23',
       // The place's clock, not the machine's.
       T: '00:30',
       Z: 'Europe/Istanbul',

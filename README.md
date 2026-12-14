@@ -305,8 +305,8 @@ With `--json`, errors are one JSON line on stderr:
 `now --format` prints one line for tmux, Waybar, polybar, i3blocks or
 starship. It speaks
 [wttr.in's one-line format](https://github.com/chubin/wttr.in#one-line-output),
-so a line you already have keeps working: the presets `1` to `4` and the
-`%` codes below.
+so a line you already have keeps working: the presets `1` to `4` and all of
+its `%` codes.
 
 ```sh
 skycast now Istanbul --format 3            # Istanbul: ☁️ 19°C
@@ -331,21 +331,23 @@ skycast now --format '%C, %h' --lang tr    # Kapalı, %78 (your default place)
 | `%e`       | Dew point                                                                 |
 | `%u`       | UV index                                                                  |
 | `%S`, `%s` | Sunrise, sunset                                                           |
+| `%D`, `%d` | Dawn and dusk (civil twilight, computed)                                  |
+| `%z`       | Solar noon (computed)                                                     |
 | `%T`, `%Z` | The time at the place, its time zone                                      |
 | `%%`       | A percent sign                                                            |
 
 Presets: `1` is `%c %t`, `3` is `%l: %c %t`, and `2` and `4` add the wind,
 with wttr.in's 🌡️ and 🌬️ where there is Unicode. Units and language
-follow your settings. wttr.in's twilight codes (`%D`, `%z`, `%d`) aren't
-supported yet; they and unknown codes are usage errors (exit code 2). The line ends with one newline, and
+follow your settings. Every code in wttr.in's list works; an unknown code is
+a usage error (exit code 2). The line ends with one newline, and
 a trailing `\n` from a wttr.in example is ignored. A status bar isn't a
 terminal, so it gets plain text unless `FORCE_COLOR` is set.
 
 **Status bars never wait.** They poll, and some give up quickly (starship
-after 500 ms). So with `--format`, skycast answers from the cache even
-after the 10-minute TTL, up to a day, and a detached copy of the command
-refreshes it in the background, at most once every two minutes. Only the
-first run, or one after more than a day, waits for the network.
+after 500 ms). So with `--format` or `--waybar`, skycast answers from the
+cache even after the 10-minute TTL, up to a day, and a detached copy of the
+command refreshes it in the background, at most once every two minutes.
+Only the first run, or one after more than a day, waits for the network.
 `--no-cache` turns this off. Install skycast globally
 (`npm install --global skycast`) for status bars: `npx` checks the
 registry on every run.
@@ -357,12 +359,28 @@ set -g status-interval 60
 set -g status-right '#(skycast now Istanbul --format "%%c %%t") %H:%M'
 ```
 
-Waybar, in `~/.config/waybar/config`:
+Waybar, in `~/.config/waybar/config`. `--waybar` prints the JSON a custom
+module reads: the `--format` line (`%c %t` by default), the `now` view as
+the tooltip, and classes to style in `style.css`: the weather (`clear`,
+`partly-cloudy`, `cloudy`, `fog`, `rain`, `snow`, `storm`), `night`, and
+`stale` when the service couldn't be reached. `alt` is the condition, with
+`-night` after dark, for `format-icons`.
 
 ```json
 "custom/weather": {
-  "exec": "skycast now Istanbul --format '%c %t'",
+  "exec": "skycast now Istanbul --waybar",
+  "return-type": "json",
   "interval": 300
+}
+```
+
+```css
+#custom-weather.rain,
+#custom-weather.storm {
+  color: #7aa2f7;
+}
+#custom-weather.stale {
+  opacity: 0.6;
 }
 ```
 
@@ -508,8 +526,11 @@ them under every result, and in the `attribution` field of JSON output.
 line out.
 
 The Open-Meteo API is free for non-commercial use, within fair limits of
-fewer than 10,000 requests a day. skycast caches answers, and `compare`
-asks for all places in one request, so everyday use stays far below that.
+fewer than 10,000 calls a day. A request for more than 10 variables counts
+as a fraction more than one call: skycast asks for about 37, so a request
+counts as about four. It caches answers for 10 minutes, so even a status
+bar that polls every minute makes at most 144 requests, some 550 calls, a
+day; `compare` asks for all places in one request.
 You can also [run your own Open-Meteo server](https://github.com/open-meteo/open-meteo)
 and point skycast at it with `SKYCAST_FORECAST_URL` and
 `SKYCAST_GEOCODING_URL`.

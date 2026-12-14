@@ -69,7 +69,10 @@ export interface Messages {
     /** The lit part of the moon: "16% lit". */
     moonLit(percent: string): string;
     readonly noData: string;
+    /** Today's precipitation chance: "rain 80%". */
     chanceOfRain(value: string): string;
+    /** The same on a snow day: "snow 80%". */
+    chanceOfSnow(value: string): string;
   };
 
   /** What changes next, one sentence each (see core/changes.ts). */
@@ -94,6 +97,8 @@ export interface Messages {
     readonly low: string;
     readonly high: string;
     readonly rain: string;
+    /** The chance column when some rows are snow: "Precip.". */
+    readonly precip: string;
     readonly precipitation: string;
     readonly wind: string;
     readonly gusts: string;
@@ -105,6 +110,8 @@ export interface Messages {
     readonly time: string;
     readonly temperature: string;
     readonly rain: string;
+    /** The chance column when some rows are snow: "Precip.". */
+    readonly precip: string;
     readonly condition: string;
     readonly wind: string;
     rainPeak(value: string): string;
@@ -157,6 +164,7 @@ export interface CliMessages {
     readonly days: string;
     readonly hours: string;
     readonly format: string;
+    readonly waybar: string;
   };
   readonly arguments: {
     readonly city: string;
@@ -209,8 +217,8 @@ export interface CliMessages {
   /** A `%` code in --format that skycast doesn't know; `codes` lists them. */
   formatUnknown(code: string, codes: string): string;
   /** A wttr.in code for data skycast doesn't have yet (moon, dew point). */
-  formatPlanned(code: string): string;
   readonly formatWithJson: string;
+  readonly waybarWithJson: string;
   readonly compareNeedsTwo: string;
   compareTooMany(max: number): string;
   compareFailed(query: string, reason: string): string;

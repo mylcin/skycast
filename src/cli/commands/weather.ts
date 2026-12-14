@@ -14,6 +14,7 @@ import {
   renderStatusLine,
   type StatusFormat,
 } from '../../renderers/status-line.ts';
+import { renderWaybar } from '../../renderers/waybar.ts';
 import { describeError, type Failure } from '../errors.ts';
 import { locate, resolvePlace, type PlaceInput } from '../locate.ts';
 import type { Session } from '../session.ts';
@@ -69,9 +70,14 @@ type Fallback = () => Location | undefined;
 
 export async function now(
   session: Session,
-  input: PlaceInput & { format?: StatusFormat | undefined },
+  input: PlaceInput & {
+    format?: StatusFormat | undefined;
+    waybar?: true | undefined;
+  },
   fallback?: Fallback
 ): Promise<void> {
+  if (input.waybar && session.json)
+    throw new UsageError(session.t.cli.waybarWithJson);
   if (input.format && session.json)
     throw new UsageError(session.t.cli.formatWithJson);
   const location = await locate(session, input, fallback);
@@ -84,7 +90,11 @@ export async function now(
     yesterday: true,
   });
   if (!report) return;
-  if (input.format) {
+  if (input.waybar) {
+    session.out(
+      renderWaybar(report, session.render, session.now(), input.format)
+    );
+  } else if (input.format) {
     const line = renderStatusLine(
       input.format,
       report,

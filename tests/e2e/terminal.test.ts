@@ -77,8 +77,11 @@ async function inTerminal(args: string[], keys: Key[]): Promise<Session> {
   const fifo = join(home, 'keys');
   spawnSync('mkfifo', [fifo]);
   // The exit code and terminal mode are printed after skycast exits, in the
-  // same terminal.
+  // same terminal. The shell ignores Ctrl+C, as the one a person types in
+  // does: otherwise a second Ctrl+C landing just after skycast has exited
+  // would end it before it prints them, and the run would hang.
   const command = [
+    "trap '' INT",
     'stty rows 40 cols 100',
     `"${process.execPath}" "${CLI}" ${args.join(' ')}`,
     'echo "EXIT=$?"',

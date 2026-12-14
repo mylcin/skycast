@@ -166,6 +166,11 @@ describe('skyScene', () => {
     expect(cover(SIMULATED.cloudy, 50)).toBe(0.95);
     expect(cover(SIMULATED.rain, 80)).toBe(0.8);
     expect(cover(SIMULATED.clear, null)).toBe(0.05);
+    // Showers leave gaps between their clouds; rain doesn't.
+    expect(cover(SIMULATED.showers, 100)).toBe(0.65);
+    expect(cover(SIMULATED.showers, 70)).toBe(0.7);
+    expect(cover(SIMULATED['snow-showers'], 90)).toBe(0.8);
+    expect(cover(SIMULATED.rain, 100)).toBe(1);
   });
 
   it('takes what falls from the condition and how much from the reading', async () => {

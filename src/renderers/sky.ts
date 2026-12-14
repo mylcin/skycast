@@ -105,6 +105,13 @@ const FALLS: Partial<
   thunderstorm: { kind: 'rain', amount: 6 },
 };
 
+/**
+ * Showers fall from heaped clouds with sky between them, so they get a
+ * cover of their own rather than their rain or snow group's.
+ */
+const SHOWERS = new Set([80, 81, 82, 85, 86]);
+const SHOWER_COVER = [0.4, 0.8, 0.65] as const;
+
 const HAIL = new Set([96, 99]);
 /** A new moon, 6 January 2000 18:14 UTC, for when the report has no phase. */
 const NEW_MOON = Date.UTC(2000, 0, 6, 18, 14);
@@ -159,7 +166,9 @@ export function skyScene(report: WeatherReport): SkyScene | null {
 
   // A reading a little outside the condition's range is pulled in; one
   // far outside it (a simulated condition, say) gives way to the typical.
-  const [least, most, typical] = COVER[group];
+  const [least, most, typical] = SHOWERS.has(current.weatherCode)
+    ? SHOWER_COVER
+    : COVER[group];
   const measured =
     current.cloudCover === null ? typical : current.cloudCover / 100;
   const cover =

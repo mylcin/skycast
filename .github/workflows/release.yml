@@ -35,8 +35,9 @@ jobs:
       - uses: changesets/action@v2
         with:
           # `changeset version` bumps package.json only; the npm script also
-          # writes the new version into package-lock.json. A script, because
-          # the action runs this command without a shell, so `&&` wouldn't work.
+          # writes the new version into server.json (the MCP Registry entry)
+          # and package-lock.json. A script, because the action runs this
+          # command without a shell, so `&&` wouldn't work.
           version-script: npm run version-packages
           publish-script: npm run release
           commit-message: 'chore: version packages'

@@ -7,7 +7,12 @@ import { renderCompare } from '../../renderers/compare.ts';
 import { currentView, renderCurrentCompact } from '../../renderers/current.ts';
 import { renderForecast } from '../../renderers/forecast.ts';
 import { renderHourly } from '../../renderers/hourly.ts';
-import { nowJson, renderJson, reportJson } from '../../renderers/json.ts';
+import {
+  type JsonObject,
+  nowJson,
+  renderJson,
+  reportJson,
+} from '../../renderers/json.ts';
 import {
   renderStatusLine,
   type StatusFormat,
@@ -43,6 +48,18 @@ export async function fetchReports(
 
 type Fallback = () => Location | undefined;
 
+/**
+ * What `now` asks for: the current hour, the next ones, yesterday and
+ * tomorrow, for what changes next. Status lines and MCP ask for the same,
+ * so they share the cache.
+ */
+export const NOW_REQUEST: ForecastRequest = {
+  current: true,
+  days: 2,
+  hours: WINDOW_HOURS + 1,
+  yesterday: true,
+};
+
 export async function now(
   session: Session,
   input: PlaceInput &
@@ -62,15 +79,8 @@ export async function now(
   // Air quality goes in the full view, JSON and the Waybar tooltip, asked
   // for alongside the forecast; a bare status line and --compact skip it.
   const withAir = input.waybar === true || (!input.format && !session.compact);
-  // The current hour, the next ones, yesterday and tomorrow, for what
-  // changes next. A status line asks for the same, so it shares the cache.
   const [[fetched], air] = await Promise.all([
-    fetchReports(session, [location], {
-      current: true,
-      days: 2,
-      hours: WINDOW_HOURS + 1,
-      yesterday: true,
-    }),
+    fetchReports(session, [location], NOW_REQUEST),
     withAir ? airOrNull(session, location) : undefined,
   ]);
   if (!fetched) return;
@@ -146,16 +156,25 @@ interface CompareOutcome {
   readonly failure?: Failure;
 }
 
+export interface Comparison {
+  /** One per query, in order: a report or why there is none. */
+  readonly outcomes: readonly (CompareOutcome & {
+    readonly report?: WeatherReport;
+  })[];
+  /** The reports that came back, in query order. */
+  readonly reports: readonly WeatherReport[];
+  /** The worst exit code among the places that failed; 0 when none did. */
+  readonly exitCode: number;
+}
+
 /**
- * Resolves every place in parallel (prompts still come one at a time),
- * fetches them in one request, and reports places that failed without
- * hiding the ones that worked.
- * @returns the exit code: 0, or the most severe failure's.
+ * Resolves each place on its own, so one unknown name doesn't sink the
+ * rest, then fetches the ones found in one request.
  */
-export async function compare(
+export async function comparePlaces(
   session: Session,
   queries: readonly string[]
-): Promise<number> {
+): Promise<Comparison> {
   const { t } = session;
   const places = queries.map(query => query.trim()).filter(Boolean);
   if (places.length < 2) throw new UsageError(t.cli.compareNeedsTwo);
@@ -193,34 +212,68 @@ export async function compare(
   const byQuery = new Map(
     found.map((outcome, i) => [outcome.query, reports[i]])
   );
+  return {
+    outcomes: outcomes.map(outcome => {
+      const report = byQuery.get(outcome.query);
+      return report ? { ...outcome, report } : outcome;
+    }),
+    reports,
+    exitCode: Math.max(
+      0,
+      ...failed.map(outcome => outcome.failure?.exitCode ?? 0)
+    ),
+  };
+}
 
-  if (session.json) {
-    session.out(
-      renderJson({
-        results: outcomes.map(outcome => {
-          const report = byQuery.get(outcome.query);
-          return report
-            ? { query: outcome.query, ok: true, report: reportJson(report, t) }
-            : {
-                query: outcome.query,
-                ok: false,
-                error: {
-                  code: outcome.failure?.code ?? 'INTERNAL',
-                  message: outcome.failure?.message ?? '',
-                },
-              };
-        }),
-      })
-    );
-  } else {
-    for (const outcome of failed) {
-      session.notice(
-        t.cli.compareFailed(outcome.query, outcome.failure?.message ?? '')
-      );
+/** `compare --json`: every query with its report or its error. */
+export function compareJson(
+  { outcomes }: Comparison,
+  session: Session
+): JsonObject {
+  return {
+    results: outcomes.map(outcome =>
+      outcome.report
+        ? {
+            query: outcome.query,
+            ok: true,
+            report: reportJson(outcome.report, session.t),
+          }
+        : {
+            query: outcome.query,
+            ok: false,
+            error: {
+              code: outcome.failure?.code ?? 'INTERNAL',
+              message: outcome.failure?.message ?? '',
+            },
+          }
+    ),
+  };
+}
+
+/**
+ * Resolves every place in parallel (prompts still come one at a time),
+ * fetches them in one request, and reports places that failed without
+ * hiding the ones that worked.
+ * @returns the exit code: 0, or the most severe failure's.
+ */
+export async function compare(
+  session: Session,
+  queries: readonly string[]
+): Promise<number> {
+  const comparison = await comparePlaces(session, queries);
+  if (session.json) session.out(renderJson(compareJson(comparison, session)));
+  else {
+    for (const outcome of comparison.outcomes) {
+      if (outcome.failure)
+        session.notice(
+          session.t.cli.compareFailed(outcome.query, outcome.failure.message)
+        );
     }
     session.out(
-      renderCompare(reports, session.render, { compact: session.compact })
+      renderCompare(comparison.reports, session.render, {
+        compact: session.compact,
+      })
     );
   }
-  return Math.max(0, ...failed.map(outcome => outcome.failure?.exitCode ?? 0));
+  return comparison.exitCode;
 }

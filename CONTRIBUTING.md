@@ -140,11 +140,13 @@ Releases are automated with [Changesets](https://github.com/changesets/changeset
 
 1. When pull requests with changesets land on `main`, the Release workflow
    opens or updates a "chore: version packages" pull request. It bumps the
-   version in `package.json` and `package-lock.json` and updates
-   `CHANGELOG.md` (`npm run version-packages`).
+   version in `package.json`, `package-lock.json` and `server.json` and
+   updates `CHANGELOG.md` (`npm run version-packages`).
 2. Merging that pull request publishes to npm from GitHub Actions, through
    npm trusted publishing. No npm token is stored, and each release gets a
    provenance statement.
+3. After npm has the release, the MCP Registry entry is updated from
+   `server.json` with `mcp-publisher publish`, signed in with GitHub.
 
 Trusted publishing is set up on a package that already exists, so the
 very first release is manual:

@@ -20,6 +20,9 @@ export interface InputStream {
   off?(event: 'data', listener: (chunk: Buffer | string) => void): unknown;
   resume?(): unknown;
   pause?(): unknown;
+  /** Lines of JSON-RPC for `skycast mcp`. */
+  [Symbol.asyncIterator]?(): AsyncIterator<Buffer | string>;
+  destroy?(): unknown;
 }
 
 /** Everything the CLI takes from the process, so tests can run it in memory. */

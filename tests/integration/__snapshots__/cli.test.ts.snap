@@ -15,7 +15,7 @@ _skycast() {
       *)
         next="\${path:+$path }$word"
         case "$next" in
-          now|current|forecast|hourly|compare|air|live|config|config\\ list|config\\ ls|config\\ get|config\\ set|config\\ unset|config\\ reset|config\\ path|fav|fav\\ add|fav\\ remove|fav\\ rm|fav\\ list|fav\\ ls|favorites|favorites\\ add|favorites\\ remove|favorites\\ rm|favorites\\ list|favorites\\ ls|cache|cache\\ clear|cache\\ path|completion) path="$next" args=0 ;;
+          now|current|forecast|hourly|compare|air|live|config|config\\ list|config\\ ls|config\\ get|config\\ set|config\\ unset|config\\ reset|config\\ path|fav|fav\\ add|fav\\ remove|fav\\ rm|fav\\ list|fav\\ ls|favorites|favorites\\ add|favorites\\ remove|favorites\\ rm|favorites\\ list|favorites\\ ls|cache|cache\\ clear|cache\\ path|completion|mcp) path="$next" args=0 ;;
           *) args=$((args + 1)) ;;
         esac
         ;;
@@ -28,7 +28,7 @@ _skycast() {
     --units|-u|--lang|-l|--lat|--lon|--country|--format|--simulate|--days|-d|--hours|-H) COMPREPLY=(); return ;;
   esac
   case "$path" in
-    "") words="now current forecast hourly compare air live config fav favorites cache completion --units -u --lang -l --json --compact -c --no-color --ascii --no-cache --verbose --help -h" ;;
+    "") words="now current forecast hourly compare air live config fav favorites cache completion mcp --units -u --lang -l --json --compact -c --no-color --ascii --no-cache --verbose --help -h" ;;
     "now") words="--lat --lon --country --format --waybar --animate --no-animate --simulate --night --help -h --units -u --lang -l --json --compact -c --no-color --ascii --no-cache --verbose" ;;
     "current") words="--lat --lon --country --format --waybar --animate --no-animate --simulate --night --help -h --units -u --lang -l --json --compact -c --no-color --ascii --no-cache --verbose" ;;
     "forecast") words="--days -d --lat --lon --country --help -h --units -u --lang -l --json --compact -c --no-color --ascii --no-cache --verbose" ;;
@@ -60,6 +60,7 @@ _skycast() {
     "cache clear") words="--help -h --units -u --lang -l --json --compact -c --no-color --ascii --no-cache --verbose" ;;
     "cache path") words="--help -h --units -u --lang -l --json --compact -c --no-color --ascii --no-cache --verbose" ;;
     "completion") words="--help -h --units -u --lang -l --json --compact -c --no-color --ascii --no-cache --verbose" choices="bash zsh fish" ;;
+    "mcp") words="--help -h --units -u --lang -l --json --compact -c --no-color --ascii --no-cache --verbose" ;;
   esac
   if ((args == 0)); then words="$words $choices"; fi
   COMPREPLY=($(compgen -W "$words" -- "$cur"))
@@ -93,6 +94,7 @@ complete -c skycast -n '__fish_use_subcommand' -a fav -d 'manage favourite place
 complete -c skycast -n '__fish_use_subcommand' -a favorites -d 'manage favourite places'
 complete -c skycast -n '__fish_use_subcommand' -a cache -d 'manage cached responses'
 complete -c skycast -n '__fish_use_subcommand' -a completion -d 'print a shell completion script'
+complete -c skycast -n '__fish_use_subcommand' -a mcp -d 'serve weather tools to AI assistants (Model Context Protocol, stdio)'
 complete -c skycast -n '__fish_seen_subcommand_from now' -l lat -x -d 'latitude, instead of a city'
 complete -c skycast -n '__fish_seen_subcommand_from now' -l lon -x -d 'longitude, instead of a city'
 complete -c skycast -n '__fish_seen_subcommand_from now' -l country -x -d 'only places in this country (ISO code, e.g. TR)'
@@ -184,6 +186,7 @@ complete -c skycast -n '__fish_seen_subcommand_from clear' -s h -l help -d 'show
 complete -c skycast -n '__fish_seen_subcommand_from path' -s h -l help -d 'show help'
 complete -c skycast -n '__fish_seen_subcommand_from completion' -s h -l help -d 'show help'
 complete -c skycast -n '__fish_seen_subcommand_from completion; and test (count (commandline -opc)) -eq 2' -a 'bash zsh fish'
+complete -c skycast -n '__fish_seen_subcommand_from mcp' -s h -l help -d 'show help'
 "
 `;
 
@@ -195,7 +198,7 @@ exports[`shell completion > zsh: prints a script that knows the commands 1`] = `
 _skycast() {
   local curcontext="$curcontext" state line
   typeset -A opt_args
-  local -a commands=('now:current weather' 'current:current weather' 'forecast:daily forecast' 'hourly:hour-by-hour forecast with charts' 'compare:compare places side by side' 'air:air quality and pollen' 'live:full-screen animated weather; q quits' 'config:show or change settings' 'fav:manage favourite places' 'favorites:manage favourite places' 'cache:manage cached responses' 'completion:print a shell completion script')
+  local -a commands=('now:current weather' 'current:current weather' 'forecast:daily forecast' 'hourly:hour-by-hour forecast with charts' 'compare:compare places side by side' 'air:air quality and pollen' 'live:full-screen animated weather; q quits' 'config:show or change settings' 'fav:manage favourite places' 'favorites:manage favourite places' 'cache:manage cached responses' 'completion:print a shell completion script' 'mcp:serve weather tools to AI assistants (Model Context Protocol, stdio)')
   _arguments -C '(-u --units)'{-u,--units}'[unit system]:units:(metric imperial)' '(-l --lang)'{-l,--lang}'[language]:lang:(en tr)' '--json[print JSON, for scripts]' '(-c --compact)'{-c,--compact}'[shorter output]' '--no-color[plain text without colours]' '--ascii[ASCII only, no Unicode symbols]' '--no-cache[always fetch fresh data]' '--verbose[explain what happens, on stderr]' '(-h --help)'{-h,--help}'[show help]' '1: :->command' '*:: :->args'
   case $state in
     command) _describe -t commands command commands ;;
@@ -287,6 +290,9 @@ _skycast() {
           ;;
         completion)
           _arguments '(-h --help)'{-h,--help}'[show help]' '(-u --units)'{-u,--units}'[unit system]:units:(metric imperial)' '(-l --lang)'{-l,--lang}'[language]:lang:(en tr)' '--json[print JSON, for scripts]' '(-c --compact)'{-c,--compact}'[shorter output]' '--no-color[plain text without colours]' '--ascii[ASCII only, no Unicode symbols]' '--no-cache[always fetch fresh data]' '--verbose[explain what happens, on stderr]' '(-h --help)'{-h,--help}'[show help]' '1: :(bash zsh fish)'
+          ;;
+        mcp)
+          _arguments '(-h --help)'{-h,--help}'[show help]' '(-u --units)'{-u,--units}'[unit system]:units:(metric imperial)' '(-l --lang)'{-l,--lang}'[language]:lang:(en tr)' '--json[print JSON, for scripts]' '(-c --compact)'{-c,--compact}'[shorter output]' '--no-color[plain text without colours]' '--ascii[ASCII only, no Unicode symbols]' '--no-cache[always fetch fresh data]' '--verbose[explain what happens, on stderr]' '(-h --help)'{-h,--help}'[show help]' '*: : '
           ;;
       esac
       ;;

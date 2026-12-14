@@ -288,6 +288,7 @@ export const en: Messages = {
       compare: 'compare places side by side',
       air: 'air quality and pollen',
       live: 'full-screen animated weather; q quits',
+      mcp: 'serve weather tools to AI assistants (Model Context Protocol, stdio)',
       config: 'show or change settings',
       configList: 'show all settings',
       configGet: 'show one setting',

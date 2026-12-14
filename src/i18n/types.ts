@@ -239,6 +239,7 @@ export interface CliMessages {
     readonly compare: string;
     readonly air: string;
     readonly live: string;
+    readonly mcp: string;
     readonly config: string;
     readonly configList: string;
     readonly configGet: string;

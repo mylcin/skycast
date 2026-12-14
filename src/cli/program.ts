@@ -71,6 +71,7 @@ export interface Actions {
     command: CommandUnknownOpts
   ): void | Promise<void>;
   completion(shell: Shell, command: CommandUnknownOpts): void | Promise<void>;
+  mcp(command: CommandUnknownOpts): void | Promise<void>;
   config: {
     list(command: CommandUnknownOpts): void | Promise<void>;
     get(key: ConfigKey, command: CommandUnknownOpts): void | Promise<void>;
@@ -109,6 +110,7 @@ const EXAMPLES = [
   "skycast now Istanbul --format '%c %t %w'",
   'skycast now Istanbul --waybar',
   'skycast live Istanbul',
+  'skycast mcp',
   'skycast now Berlin --units imperial --lang tr',
   'skycast config set city Istanbul',
   'skycast fav add "Paris, France"',
@@ -375,6 +377,11 @@ export function buildProgram({
     .description(c.completion)
     .addArgument(new Argument('<shell>', a.shell).choices(SHELLS))
     .action((shell, _options, command) => actions.completion(shell, command));
+
+  program
+    .command('mcp')
+    .description(c.mcp)
+    .action((_options, command) => actions.mcp(command));
 
   return program;
 }

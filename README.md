@@ -17,7 +17,7 @@ npx skycast Istanbul
 ```
 
 <p align="center">
-  <img src="docs/demo.gif" alt="A terminal session: skycast now with rain falling in the ASCII picture, a five-day forecast, air quality, three cities compared, status-bar lines, a Turkish one-liner and JSON piped to jq" width="740">
+  <img src="docs/demo.gif" alt="A terminal session: skycast now with rain falling from a small pixel sky beside the readings, a five-day forecast, air quality, three cities compared, status-bar lines, a Turkish one-liner and JSON piped to jq" width="740">
 </p>
 
 [Türkçe README](README.tr.md)
@@ -27,9 +27,11 @@ npx skycast Istanbul
 - **Any place on Earth.** Cities, towns and villages in any language, with
   "City, Country" or "City, Region" to be precise. When a name is ambiguous
   (Paris, London, Springfield) you pick from a list.
-- **Now, daily and hourly.** An ASCII picture of the sky, temperatures on a
-  colour scale, wind arrows, UV, sunrise and sunset. Up to 16 days and 168
-  hours, with range bars and sparklines.
+- **Now, daily and hourly.** A picture of the sky drawn from the readings
+  (the sun or the moon where they are, the moon in its phase, the reported
+  cloud, rain or snow), temperatures on a colour scale, wind arrows, UV,
+  sunrise and sunset. Up to 16 days and 168 hours, with range bars and
+  sparklines.
 - **What changes next.** `now` adds one line when the next 12 hours or
   tomorrow bring a change: rain or snow starting or easing, strong gusts, a
   much warmer or colder day. Fixed thresholds, and the forecast's own
@@ -42,11 +44,11 @@ npx skycast Istanbul
   and the day's worst pollen; `skycast air` shows the index, pollutants,
   today and tomorrow, and pollen by kind. The classes come from the EEA,
   the US EPA and MeteoSwiss, listed in [docs/thresholds.md](docs/thresholds.md).
-- **Moving weather.** `now --animate` plays the picture for a couple of
-  seconds (rain leaning with the wind, drifting snow and fog, lightning,
-  twinkling stars) and then leaves the ordinary report. `skycast live`
-  fills the terminal with the sky and the readings until you press `q`.
-  Both are opt-in, and only ever run in a terminal.
+- **Moving weather.** `now --animate` lets that sky move for four seconds
+  (rain and sleet leaning with the wind, snow settling, fog drifting,
+  lightning) and stops on the still picture. `skycast live` fills the
+  terminal with the sky and the readings until you press `q`. Both are
+  opt-in, and only ever run in a terminal.
 - **For AI assistants.** `skycast mcp` is a Model Context Protocol server
   with six read-only tools (current weather, daily and hourly forecasts,
   comparisons, air quality, place search) for Claude, Cursor, VS Code and
@@ -170,12 +172,22 @@ skycast config set animation on     # every time `now` runs in a terminal
 skycast live Istanbul               # full screen; q, Esc or Ctrl+C quits
 ```
 
-The animated view prints the whole static report first and redraws only
-the picture, in place, then stops on the still picture, so what stays on
-screen is the same as without it. It never runs in a pipe, in CI, with
-`TERM=dumb`, or with `--json`, `--compact`, `--format` or `--waybar`, and
-skips itself when the report is taller than the window. `--no-animate` or
-`SKYCAST_ANIMATION=0` turns it off for one run.
+In a terminal with 256 colours or more and Unicode, the picture is a
+30 × 8 sky in half-block pixels, two to a character. It is drawn from the
+report, not picked from a set: the sun or the moon at its real height for
+that hour and place (facing the equator, so the sun rises on the left in
+the north and on the right in the south), the moon in its phase, the cloud
+cover, how hard it rains or snows, hail, fog and lying snow. With fewer
+colours, `--ascii`, `NO_COLOR` or under 73 columns you get the ASCII
+picture instead.
+
+The animated view prints the whole static report first, then changes only
+the cells of the picture that move, in place, 20 times a second, and stops
+on its last frame, so what stays on screen is the same as without it. It
+never runs in a pipe, in CI, with `TERM=dumb`, or with `--json`,
+`--compact`, `--format` or `--waybar`, and skips itself when the report is
+taller than the window. `--no-animate` or `SKYCAST_ANIMATION=0` turns it
+off for one run.
 
 `skycast live` draws on the terminal's alternate screen, so your shell
 comes back as it was. It follows the window when you resize it and fetches
@@ -210,20 +222,20 @@ skycast now İstanbul --lang tr
 
 ### Commands
 
-| Command                                               | What it does                                                       |
-| ----------------------------------------------------- | ------------------------------------------------------------------ |
-| `skycast [place]`                                     | Current weather; with no place, your default place and favourites  |
-| `skycast now [place]`                                 | Current conditions with an ASCII picture; one line with `--format` |
-| `skycast forecast [place] --days <1-16>`              | Daily forecast, 7 days by default                                  |
-| `skycast hourly [place] --hours <1-168>`              | Hourly forecast with sparklines, 24 hours by default               |
-| `skycast compare <place> <place>…`                    | Up to 10 places side by side                                       |
-| `skycast air [place]`                                 | Air quality now, today and tomorrow, and pollen                    |
-| `skycast live [place]`                                | Full-screen animated weather until you press `q`                   |
-| `skycast mcp`                                         | Weather tools for AI assistants, over MCP on stdio                 |
-| `skycast config [list\|get\|set\|unset\|reset\|path]` | Default place, units, language and animation                       |
-| `skycast fav [add\|remove\|list]`                     | Favourite places                                                   |
-| `skycast cache [clear\|path]`                         | Cached answers                                                     |
-| `skycast completion <bash\|zsh\|fish>`                | Shell completion script                                            |
+| Command                                               | What it does                                                           |
+| ----------------------------------------------------- | ---------------------------------------------------------------------- |
+| `skycast [place]`                                     | Current weather; with no place, your default place and favourites      |
+| `skycast now [place]`                                 | Current conditions with a picture of the sky; one line with `--format` |
+| `skycast forecast [place] --days <1-16>`              | Daily forecast, 7 days by default                                      |
+| `skycast hourly [place] --hours <1-168>`              | Hourly forecast with sparklines, 24 hours by default                   |
+| `skycast compare <place> <place>…`                    | Up to 10 places side by side                                           |
+| `skycast air [place]`                                 | Air quality now, today and tomorrow, and pollen                        |
+| `skycast live [place]`                                | Full-screen animated weather until you press `q`                       |
+| `skycast mcp`                                         | Weather tools for AI assistants, over MCP on stdio                     |
+| `skycast config [list\|get\|set\|unset\|reset\|path]` | Default place, units, language and animation                           |
+| `skycast fav [add\|remove\|list]`                     | Favourite places                                                       |
+| `skycast cache [clear\|path]`                         | Cached answers                                                         |
+| `skycast completion <bash\|zsh\|fish>`                | Shell completion script                                                |
 
 Every command has `--help` with examples.
 

@@ -291,6 +291,24 @@ export function paintPicture(picture: Picture, paint: Paint): string[] {
   return paintGrid(picture, paint, ART_WIDTH);
 }
 
+/**
+ * Each character of lines of any width, coloured by its mask: for drawing
+ * only the cells that change from one frame to the next.
+ */
+export function paintCells(
+  { lines, mask }: Picture,
+  paint: Paint,
+  width: number
+): string[][] {
+  return lines.map((line, row) =>
+    Array.from({ length: width }, (_, col) => {
+      const char = line[col] ?? ' ';
+      const role = ROLES[mask[row]?.[col] ?? ' '];
+      return role && char !== ' ' ? paint.art(role, char) : char;
+    })
+  );
+}
+
 /** Colours lines of any width by their mask, each exactly `width` columns. */
 export function paintGrid(
   { lines, mask }: Picture,

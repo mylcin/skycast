@@ -28,8 +28,9 @@ belgeleri (durum çubuğu kodları, JSON alanları, MCP araçları) İngilizce.
 - **Dünyanın her yeri.** Şehir, ilçe ve köyleri her dilde arar; kesin olmak
   için "Şehir, Ülke" ya da "Şehir, Bölge" yazabilirsiniz. Ad birden çok
   yere uyuyorsa (Paris, Londra) listeden seçersiniz.
-- **Şimdi, günlük ve saatlik.** Gökyüzünün ASCII resmi, renk ölçeğinde
-  sıcaklıklar, rüzgâr okları, UV, gün doğumu ve batımı. 16 güne ve 168
+- **Şimdi, günlük ve saatlik.** Ölçümlerden çizilen bir gökyüzü (güneş ya
+  da ay olduğu yerde, ay evresiyle, bildirilen bulut, yağmur ya da kar),
+  renk ölçeğinde sıcaklıklar, rüzgâr okları, UV, gün doğumu ve batımı. 16 güne ve 168
   saate kadar, aralık çubukları ve küçük grafiklerle.
 - **Sırada ne değişiyor.** `now`, önümüzdeki 12 saatte ya da yarın bir
   değişiklik varsa tek satır ekler: yağmurun ya da karın başlaması veya
@@ -43,9 +44,9 @@ belgeleri (durum çubuğu kodları, JSON alanları, MCP araçları) İngilizce.
   kirleticileri, bugünü, yarını ve türlere göre poleni gösterir. Eşikler
   EEA, ABD EPA ve MeteoSwiss'ten gelir:
   [docs/thresholds.md](docs/thresholds.md).
-- **Hareketli hava.** `now --animate` resmi birkaç saniye oynatır (rüzgârla
-  eğilen yağmur, savrulan kar ve sis, şimşek, yanıp sönen yıldızlar), sonra
-  normal raporu bırakır. `skycast live`, `q`'ya basana kadar terminali
+- **Hareketli hava.** `now --animate` bu gökyüzünü dört saniye hareket
+  ettirir (rüzgârla eğilen yağmur ve sulu sepken, yere biriken kar, akan
+  sis, şimşek) ve durağan resimde durur. `skycast live`, `q`'ya basana kadar terminali
   gökyüzü ve ölçümlerle doldurur. İkisi de isteğe bağlıdır ve yalnızca
   terminalde çalışır.
 - **Yapay zekâ asistanları için.** `skycast mcp`, Claude, Cursor, VS Code ve
@@ -138,7 +139,7 @@ tahminle aynı anda ister; bu istek başarısız olursa satırı atlar
 
 ### Animasyon
 
-<img src="docs/demo.gif" alt="Bir terminal oturumu: ASCII resimde yağmurun yağdığı skycast now, beş günlük tahmin, hava kalitesi, üç şehrin karşılaştırması, durum çubuğu satırları, Türkçe tek satır ve jq'ya aktarılan JSON" width="740">
+<img src="docs/demo.gif" alt="Bir terminal oturumu: ölçümlerin yanındaki küçük piksel gökyüzünden yağmurun yağdığı skycast now, beş günlük tahmin, hava kalitesi, üç şehrin karşılaştırması, durum çubuğu satırları, Türkçe tek satır ve jq'ya aktarılan JSON" width="740">
 
 ```sh
 skycast now İstanbul --animate      # bir kez
@@ -146,11 +147,20 @@ skycast config set animation on     # `now` terminalde her çalıştığında
 skycast live İstanbul               # tam ekran; q, Esc ya da Ctrl+C ile çıkılır
 ```
 
-Animasyon önce raporun tamamını yazar, yalnızca resmi yerinde yeniden
-çizer ve durağan resimde durur; ekranda kalan, animasyonsuz hâliyle
-aynıdır. Boruda, CI'da, `TERM=dumb` ile ya da `--json`, `--compact`,
-`--format`, `--waybar` ile hiç çalışmaz. Tek seferlik kapatmak için
-`--no-animate` ya da `SKYCAST_ANIMATION=0`.
+256 ya da daha fazla renk ve Unicode destekleyen bir terminalde resim,
+yarım blok piksellerle (karakter başına iki piksel) çizilmiş 30 × 8'lik
+bir gökyüzüdür. Hazır resimlerden seçilmez, rapordan çizilir: güneş ya da
+ay o saatte ve o yerde gerçekten bulunduğu yükseklikte (manzara ekvatora
+bakar; kuzey yarımkürede güneş soldan, güneyde sağdan doğar), ay
+evresiyle, bulut örtüsü, yağmurun ya da karın şiddeti, dolu, sis ve
+yerdeki kar. Daha az renkte, `--ascii` ya da `NO_COLOR` ile veya 73
+sütundan dar pencerede ASCII resim gelir.
+
+Animasyon önce raporun tamamını yazar, sonra resmin yalnızca değişen
+hücrelerini yerinde, saniyede 20 kez çizer ve son karede durur; ekranda
+kalan, animasyonsuz hâliyle aynıdır. Boruda, CI'da, `TERM=dumb` ile ya da
+`--json`, `--compact`, `--format`, `--waybar` ile hiç çalışmaz. Tek
+seferlik kapatmak için `--no-animate` ya da `SKYCAST_ANIMATION=0`.
 
 Bugün gökyüzünde olmayan bir durumu görmek için (demo ya da ekran
 görüntüsü) ikisi de `--simulate <durum>` (`rain`, `snow`, `thunderstorm`,
@@ -173,7 +183,7 @@ VS Code ayarları [docs/mcp.md](docs/mcp.md)'de.
 | Komut                                                 | Ne yapar                                                       |
 | ----------------------------------------------------- | -------------------------------------------------------------- |
 | `skycast [yer]`                                       | Anlık hava; yer verilmezse varsayılan yeriniz ve favorileriniz |
-| `skycast now [yer]`                                   | ASCII resimli anlık durum; `--format` ile tek satır            |
+| `skycast now [yer]`                                   | Gökyüzü resimli anlık durum; `--format` ile tek satır          |
 | `skycast forecast [yer] --days <1-16>`                | Günlük tahmin, varsayılan 7 gün                                |
 | `skycast hourly [yer] --hours <1-168>`                | Grafikli saatlik tahmin, varsayılan 24 saat                    |
 | `skycast compare <yer> <yer>…`                        | 10 yere kadar yan yana                                         |

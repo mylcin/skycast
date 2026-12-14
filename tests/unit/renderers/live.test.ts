@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { SIMULATED, SIMULATED_CONDITIONS } from '../../../src/core/simulate.ts';
 import { simulate } from '../../../src/core/simulate.ts';
 import {
+  liveCells,
   liveScene,
   livePanel,
-  liveScreen,
   PANEL_HEIGHT,
   windLean,
   type SceneOptions,
@@ -95,7 +95,13 @@ describe('liveScene', () => {
   });
 });
 
-describe('liveScreen', () => {
+/** The screen's lines, the sky's cells joined. */
+const liveScreen = (...args: Parameters<typeof liveCells>): string[] => {
+  const { sky, panel } = liveCells(...args);
+  return [...sky.map(row => row.join('')), ...panel];
+};
+
+describe('liveCells', () => {
   it('stacks the sky over the panel, every line inside the width', async () => {
     const report = await istanbulReport();
     const ctx = context({ width: 60 });

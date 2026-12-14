@@ -1,6 +1,13 @@
 import { drawFrame } from '../renderers/animation.ts';
 import { drawPicture } from '../renderers/ascii-art.ts';
 import type { CurrentView } from '../renderers/current.ts';
+import {
+  cellStyle,
+  SKY_FPS,
+  type Sky,
+  type SkyCell,
+} from '../renderers/sky.ts';
+import { paintRows, type ScreenRow } from './painter.ts';
 import { createScreen, cursorUp } from './screen.ts';
 import type { Session } from './session.ts';
 
@@ -50,6 +57,68 @@ export async function playPicture(
     await session.sleep(1000 / FPS, session.signal);
   } finally {
     if (!resized()) draw(drawPicture(picture.name, paint));
+    screen.restore();
+  }
+}
+
+/** About four seconds of sky. */
+export const SKY_FRAMES = 80;
+
+/**
+ * `now --animate` with the sky picture: it moves on from the still picture
+ * already printed, changing only the cells that change, and stops on its
+ * last frame. The text beside it is never written to.
+ */
+export async function playSky(
+  session: Session,
+  view: CurrentView,
+  sky: Sky,
+  frames = SKY_FRAMES
+): Promise<void> {
+  const { picture } = view;
+  const { stdout } = session;
+  if (!picture || stdout.rows === undefined || view.height >= stdout.rows)
+    return;
+  const columns = stdout.columns;
+  const level = session.render.paint.level;
+  const toRows = (cells: readonly (readonly SkyCell[])[]): ScreenRow[] =>
+    cells.map(row => ({
+      cells: row.map(cell => ({ style: cellStyle(cell, level), ch: cell.ch })),
+    }));
+  // The cursor waits on the line under the view; the picture's first row
+  // is `up` lines above it. Moves are relative: the view may have scrolled.
+  const up = view.height - picture.row;
+  let line = 0;
+  const moveTo = (row: number, column: number): string => {
+    const target = row - up;
+    const by = target - line;
+    line = target;
+    return `${by < 0 ? `${ESC}${-by}A` : by > 0 ? `${ESC}${by}B` : ''}${ESC}${column + 1}G`;
+  };
+  const home = (): string => {
+    const by = -line;
+    line = 0;
+    return `${by > 0 ? `${ESC}${by}B` : ''}\r`;
+  };
+
+  let shown = toRows(sky.draw());
+  const screen = createScreen(stdout);
+  screen.hideCursor();
+  try {
+    for (let frame = 1; frame < frames; frame++) {
+      await session.sleep(1000 / SKY_FPS, session.signal);
+      if (stdout.columns !== columns) return;
+      sky.advance(1 / SKY_FPS);
+      const next = toRows(sky.draw());
+      const text = paintRows(shown, next, {
+        full: false,
+        moveTo,
+        lines: false,
+      });
+      shown = next;
+      if (text) screen.frame(`${text}${home()}`);
+    }
+  } finally {
     screen.restore();
   }
 }

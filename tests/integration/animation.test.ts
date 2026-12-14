@@ -2,14 +2,31 @@ import { describe, expect, it } from 'vitest';
 import { CancelledError } from '../../src/core/errors.ts';
 import { mockApi } from '../helpers/api.ts';
 import { fakeKeyboard, runCli, tempHome } from '../helpers/cli.ts';
+import { VirtualTerminal } from '../helpers/terminal.ts';
 
 const HIDE = '\u001b[?25l';
 const SHOW = '\u001b[?25h';
 const ALT = '\u001b[?1049h';
 const MAIN = '\u001b[?1049l';
 const FRAME = '\u001b[?2026h';
+const FRAME_END = '\u001b[?2026l';
 const terminal = { tty: true, rows: 40, colorDepth: 1 } as const;
 const frames = (stdout: string): number => stdout.split(FRAME).length - 1;
+
+/** The screen after the first `count` frames of `stdout`, replayed. */
+function screenAfter(
+  stdout: string,
+  count: number,
+  cols = 80,
+  rows = 20
+): VirtualTerminal {
+  const term = new VirtualTerminal(cols, rows);
+  let end = 0;
+  for (let i = 0; i < count; i++)
+    end = stdout.indexOf(FRAME_END, end) + FRAME_END.length;
+  term.write(stdout.slice(0, end));
+  return term;
+}
 
 describe('now --simulate', () => {
   it('shows the condition instead of the real one, by day or night', async () => {
@@ -169,12 +186,18 @@ describe('live', () => {
     expect(stdout.endsWith(`${SHOW}${MAIN}`)).toBe(true);
     expect(keyboard.modes).toEqual([true, false]);
     expect(keyboard.listening()).toBe(0);
-    const first = stdout.split(FRAME)[1] ?? '';
-    // 20 rows, none touching the last column.
-    expect(first.split('\r\n')).toHaveLength(20);
-    expect(first).toContain('Istanbul, TR');
-    expect(first).toContain('Thunderstorm');
-    expect(first).toContain('q quit');
+    // The first frame fills the 20 rows, never touching the last column.
+    const first = screenAfter(stdout, 1);
+    const screen = first.text().join('\n');
+    expect(screen).toContain('Istanbul, TR');
+    expect(screen).toContain('Thunderstorm');
+    expect(screen).toContain('q quit');
+    expect(first.text().at(-1)?.trim()).not.toBe('');
+    expect(first.lastColumnWrites).toBe(0);
+    expect(first.problems).toEqual([]);
+    // Later frames write only what moved: far less than the first.
+    const [, one = '', two = ''] = stdout.split(FRAME);
+    expect(two.length).toBeLessThan(one.length / 2);
   });
 
   it('quits on Esc and Ctrl+C, not on arrow keys', async () => {
@@ -203,28 +226,59 @@ describe('live', () => {
     }
   });
 
-  it('fetches again every ten minutes, through the cache', async () => {
-    const log = mockApi();
-    const keyboard = fakeKeyboard();
-    let clock = Date.parse('2026-09-26T21:30:00Z');
-    let waits = 0;
-    await runCli(['live', 'Istanbul'], {
-      ...terminal,
-      stdin: keyboard.stdin,
-      hooks: {
-        now: () => new Date(clock),
-        sleep: async () => {
-          clock += 4 * 60_000;
-          // Let a refresh in the background finish.
-          await new Promise(resolve => setTimeout(resolve, 5));
-          if (++waits === 9) keyboard.press('q');
+  it.each([1, 24] as const)(
+    'fetches again every ten minutes, through the cache (colour depth %i)',
+    async colorDepth => {
+      const log = mockApi();
+      const keyboard = fakeKeyboard();
+      let clock = Date.parse('2026-09-26T21:30:00Z');
+      let waits = 0;
+      await runCli(['live', 'Istanbul'], {
+        ...terminal,
+        colorDepth,
+        stdin: keyboard.stdin,
+        hooks: {
+          now: () => new Date(clock),
+          sleep: async () => {
+            clock += 4 * 60_000;
+            // Let a refresh in the background finish.
+            await new Promise(resolve => setTimeout(resolve, 5));
+            if (++waits === 9) keyboard.press('q');
+          },
         },
-      },
-    });
-    // At the start, then 12 and 24 minutes in: frames every 4 minutes here,
-    // and the forecast cache keeps answers for 10.
-    expect(log.forecast.length).toBe(3);
-  });
+      });
+      // At the start, then 12 and 24 minutes in: frames every 4 minutes here,
+      // and the forecast cache keeps answers for 10.
+      expect(log.forecast.length).toBe(3);
+    }
+  );
+
+  it.each([1, 24] as const)(
+    'says when the terminal is too small (colour depth %i)',
+    async colorDepth => {
+      mockApi();
+      const keyboard = fakeKeyboard();
+      let waits = 0;
+      const { code, stdout } = await runCli(['live', 'Istanbul'], {
+        ...terminal,
+        colorDepth,
+        // One row short of the panel and a row of sky.
+        rows: 5,
+        stdin: keyboard.stdin,
+        hooks: {
+          sleep: () => {
+            if (++waits === 2) keyboard.press('q');
+            return Promise.resolve();
+          },
+        },
+      });
+      expect(code).toBe(0);
+      const screen = screenAfter(stdout, 2, 80, 5);
+      expect(screen.text()[0]?.trimEnd()).toBe('Make the window bigger.');
+      expect(screen.text().slice(1).join('').trim()).toBe('');
+      expect(screen.problems).toEqual([]);
+    }
+  );
 
   it('exits as cancelled on a Ctrl+C signal', async () => {
     mockApi();
@@ -246,5 +300,111 @@ describe('live', () => {
     expect(code).toBe(130);
     expect(stdout.endsWith(`${SHOW}${MAIN}`)).toBe(true);
     expect(keyboard.modes).toEqual([true, false]);
+  });
+});
+
+describe('the sky picture', () => {
+  const colour = { tty: true, rows: 40, colorDepth: 24 } as const;
+  const SKY_COLUMNS = 30;
+
+  it('shows the sky beside the readings on a colour terminal', async () => {
+    mockApi();
+    const { code, stdout } = await runCli(['now', 'Istanbul'], colour);
+    expect(code).toBe(0);
+    expect(stdout).toContain('▀');
+    expect(stdout).toContain('\u001b[48;2;');
+    const term = new VirtualTerminal(80, 40);
+    term.write(stdout);
+    expect(term.problems).toEqual([]);
+    const text = term.text();
+    // Under the header and a blank line: 8 rows of sky, readings 3 columns on.
+    const row = text.findIndex(line => line.includes('Overcast'));
+    expect(row).toBe(3);
+    expect(text[row]?.indexOf('Overcast')).toBe(SKY_COLUMNS + 3);
+  });
+
+  it('keeps the ASCII picture without the colours, Unicode or room', async () => {
+    mockApi();
+    const ascii = [
+      runCli(['now', 'Istanbul'], { ...colour, colorDepth: 4 }),
+      runCli(['now', 'Istanbul', '--ascii'], colour),
+      runCli(['now', 'Istanbul', '--no-color'], colour),
+      runCli(['now', 'Istanbul'], { ...colour, columns: 64 }),
+      runCli(['now', 'Istanbul']),
+    ];
+    for (const result of await Promise.all(ascii)) {
+      expect(result.code).toBe(0);
+      expect(result.stdout).not.toContain('▀');
+      expect(result.stdout).toContain('Overcast');
+    }
+    // 256 colours are enough.
+    const eight = await runCli(['now', 'Istanbul'], {
+      ...colour,
+      colorDepth: 8,
+    });
+    expect(eight.stdout).toContain('▀');
+    expect(eight.stdout).toContain('\u001b[48;5;');
+    expect(eight.stdout).not.toContain('\u001b[48;2;');
+  });
+
+  it('moves on from the still picture in place, touching nothing beside it', async () => {
+    mockApi();
+    const { code, stdout } = await runCli(
+      ['now', 'Istanbul', '--animate', '--simulate', 'rain'],
+      colour
+    );
+    expect(code).toBe(0);
+    const [report = '', played = ''] = stdout.split(HIDE);
+    const height = report.split('\n').length - 1;
+    expect(frames(played)).toBeGreaterThan(60);
+    expect(played.endsWith(SHOW)).toBe(true);
+
+    const term = new VirtualTerminal(80, 40);
+    term.write(report);
+    const still = term.text();
+    const beside = (lines: string[]): string[] =>
+      lines.map(line => line.slice(SKY_COLUMNS));
+    term.write(played);
+    expect(term.problems).toEqual([]);
+    expect(term.cursorVisible).toBe(true);
+    // The readings and everything else are exactly as printed; the sky moved.
+    expect(beside(term.text())).toEqual(beside(still));
+    expect(term.text().slice(3, 11)).not.toEqual(still.slice(3, 11));
+    // And the cursor is back under the view.
+    expect(term.cursor()).toEqual({ row: height, col: 0 });
+  });
+
+  it('draws live in colour, writing only what moved', async () => {
+    mockApi();
+    const keyboard = fakeKeyboard();
+    let waits = 0;
+    const { code, stdout } = await runCli(
+      ['live', 'Istanbul', '--simulate', 'snow'],
+      {
+        ...colour,
+        rows: 20,
+        stdin: keyboard.stdin,
+        hooks: {
+          sleep: () => {
+            if (++waits === 6) keyboard.press('q');
+            return Promise.resolve();
+          },
+        },
+      }
+    );
+    expect(code).toBe(0);
+    expect(frames(stdout)).toBe(6);
+    const first = screenAfter(stdout, 1);
+    const screen = first.text();
+    expect(screen.join('\n')).toContain('Snow');
+    expect(screen.join('\n')).toContain('q quit');
+    expect(screen[0]).toContain('▀');
+    expect(first.lastColumnWrites).toBe(0);
+    expect(first.problems).toEqual([]);
+    const [, one = '', two = ''] = stdout.split(FRAME);
+    expect(two.length).toBeLessThan(one.length / 2);
+    // Every later frame leaves what a full repaint would.
+    const all = screenAfter(stdout, 6);
+    expect(all.problems).toEqual([]);
   });
 });

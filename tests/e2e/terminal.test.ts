@@ -152,15 +152,24 @@ describe.skipIf(!hasScript)('in a real terminal', () => {
     expect(lineMode).toBe(true);
   });
 
-  it('plays now --animate to the end on its own', async () => {
-    const { output, code } = await inTerminal(
-      ['now', 'Istanbul', '--animate', '--simulate', 'snow'],
-      []
-    );
-    expect(count(output, FRAME)).toBe(25);
-    expect(cursorBack(output)).toBe(true);
-    expect(code).toBe(0);
-  });
+  it.each([
+    // 256 colours: the sky, 4 seconds at 20 frames a second. The first of
+    // the 80 is the still picture, printed with the report.
+    { flags: [], frames: 79, sky: true },
+    { flags: ['--ascii'], frames: 25, sky: false },
+  ])(
+    'plays now --animate $flags to the end on its own',
+    async ({ flags, frames, sky }) => {
+      const { output, code } = await inTerminal(
+        ['now', 'Istanbul', '--animate', '--simulate', 'snow', ...flags],
+        []
+      );
+      expect(count(output, FRAME)).toBe(frames);
+      expect(output.includes('▀')).toBe(sky);
+      expect(cursorBack(output)).toBe(true);
+      expect(code).toBe(0);
+    }
+  );
 
   it('gives the cursor back when Ctrl+C comes twice during the spinner', async () => {
     const { output, code, lineMode } = await inTerminal(

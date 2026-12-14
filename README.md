@@ -17,7 +17,7 @@ npx skycast Istanbul
 ```
 
 <p align="center">
-  <img src="docs/now.svg" alt="skycast now Istanbul: an ASCII cloud next to the current temperature, wind, humidity, today's range and sun times" width="740">
+  <img src="docs/demo.gif" alt="A terminal session: skycast now with rain falling in the ASCII picture, a five-day forecast, air quality, three cities compared, status-bar lines, a Turkish one-liner and JSON piped to jq" width="740">
 </p>
 
 [Türkçe README](README.tr.md)
@@ -106,6 +106,8 @@ skycast Istanbul                # the same: a place on its own means "now"
 skycast now "Paris, France"
 skycast now --lat 41.01 --lon 28.95
 ```
+
+<img src="docs/now.svg" alt="skycast now Istanbul: an ASCII cloud next to the current temperature, wind, humidity, air quality, today's range and sun times" width="740">
 
 ### Daily forecast
 

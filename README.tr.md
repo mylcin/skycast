@@ -138,6 +138,8 @@ tahminle aynı anda ister; bu istek başarısız olursa satırı atlar
 
 ### Animasyon
 
+<img src="docs/demo.gif" alt="Bir terminal oturumu: ASCII resimde yağmurun yağdığı skycast now, beş günlük tahmin, hava kalitesi, üç şehrin karşılaştırması, durum çubuğu satırları, Türkçe tek satır ve jq'ya aktarılan JSON" width="740">
+
 ```sh
 skycast now İstanbul --animate      # bir kez
 skycast config set animation on     # `now` terminalde her çalıştığında

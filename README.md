@@ -38,6 +38,10 @@ API key.
   twinkling stars) and then leaves the ordinary report. `skycast live`
   fills the terminal with the sky and the readings until you press `q`.
   Both are opt-in, and only ever run in a terminal.
+- **For AI assistants.** `skycast mcp` is a Model Context Protocol server
+  with six read-only tools (current weather, daily and hourly forecasts,
+  comparisons, air quality, place search) for Claude, Cursor, VS Code and
+  others. See [docs/mcp.md](docs/mcp.md).
 - **Compare places.** One row per place, all fetched in a single request.
 - **Made for terminals and scripts.** Adapts to narrow windows, turns colour
   off for pipes and `NO_COLOR`, prints versioned JSON with `--json`, returns
@@ -156,6 +160,18 @@ screenshot, both take `--simulate <condition>` (`rain`, `snow`,
 `thunderstorm`, `fog`… `--help` lists them) and `--night`. The readings
 stay real; only the condition changes.
 
+### AI assistants (MCP)
+
+```sh
+claude mcp add skycast -- npx -y skycast mcp
+```
+
+`skycast mcp` serves the weather to assistants over the Model Context
+Protocol: current conditions, forecasts, comparisons, air quality and
+place search, each returning a short summary and the same JSON as
+`--json`. [docs/mcp.md](docs/mcp.md) has the setup for Claude Desktop,
+Cursor and VS Code, and the tools.
+
 ### In Turkish
 
 ```sh
@@ -175,6 +191,7 @@ skycast now İstanbul --lang tr
 | `skycast compare <place> <place>…`                    | Up to 10 places side by side                                       |
 | `skycast air [place]`                                 | Air quality now, today and tomorrow, and pollen                    |
 | `skycast live [place]`                                | Full-screen animated weather until you press `q`                   |
+| `skycast mcp`                                         | Weather tools for AI assistants, over MCP on stdio                 |
 | `skycast config [list\|get\|set\|unset\|reset\|path]` | Default place, units, language and animation                       |
 | `skycast fav [add\|remove\|list]`                     | Favourite places                                                   |
 | `skycast cache [clear\|path]`                         | Cached answers                                                     |

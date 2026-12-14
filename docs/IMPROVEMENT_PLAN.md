@@ -779,5 +779,22 @@ One tip at most, never in `--format`, `--compact` or the Waybar tooltip.
   pseudo-terminal through script(1) and checks that Ctrl+C, q and the
   spinner leave the cursor, screen and line mode as they were.
 
+**Step 15 — `skycast mcp`.**
+
+- A Model Context Protocol server on stdio, written by hand in
+  `src/cli/mcp/` (JSON-RPC framing, version negotiation from 2024-11-05
+  to 2025-11-25, ping, tools, cancellation) and loaded as its own chunk.
+- Six read-only tools reuse the commands' own steps, so each returns the
+  `--json` payload (`structuredContent`, and as text for older clients)
+  and the `--compact` text. `compare` and `air` gained small helpers for
+  that. A call without a place gets the saved default place.
+- Tool input is parsed with zod; its JSON Schema is written out next to it
+  rather than made with `z.toJSONSchema`, which would have added 7 kB to
+  the entry chunk. A unit test checks that the two agree.
+- `tests/e2e/mcp.test.ts` drives the built CLI with the official SDK
+  client (a devDependency only). `docs/mcp.md` covers Claude Code, Claude
+  Desktop, Cursor and VS Code; `server.json` is the MCP Registry entry,
+  kept at package.json's version by `npm run version-packages`.
+
 **Not done, on purpose:** the P2 and P3 items are proposals with
 acceptance criteria above.

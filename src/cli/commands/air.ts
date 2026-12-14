@@ -2,6 +2,7 @@ import type { AirReport, Location } from '../../core/models.ts';
 import { renderAir, renderAirCompact } from '../../renderers/air.ts';
 import {
   airReportJson,
+  type JsonObject,
   locationJson,
   renderJson,
 } from '../../renderers/json.ts';
@@ -37,6 +38,14 @@ export async function airOrNull(
   }
 }
 
+/** `air --json`: the place, then the readings. */
+export function airPayload(report: AirReport, session: Session): JsonObject {
+  return {
+    location: locationJson(report.location),
+    ...airReportJson(report, session.t),
+  };
+}
+
 export async function air(
   session: Session,
   input: PlaceInput,
@@ -51,13 +60,7 @@ export async function air(
     session.spinner.stop();
   }
   const now = session.now();
-  if (session.json)
-    session.out(
-      renderJson({
-        location: locationJson(report.location),
-        ...airReportJson(report, session.t),
-      })
-    );
+  if (session.json) session.out(renderJson(airPayload(report, session)));
   else if (session.compact)
     session.out(renderAirCompact(report, session.units, session.render, now));
   else session.out(renderAir(report, session.units, session.render, now));

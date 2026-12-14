@@ -235,6 +235,37 @@ export async function run(
       weather.hourly(session(command), { words, ...flags }, defaultCity),
     air: (words, flags, command) =>
       airCommand.air(session(command), { words, ...flags }, defaultCity),
+    async mcp(command) {
+      const { serve } = await import('./mcp/server.ts');
+      const globals = globalsOf(command);
+      const saved = settings();
+      exitCode = await serve({
+        io,
+        lang: resolveLang({
+          flag: globals.lang,
+          env: io.env,
+          saved: saved.lang,
+        }),
+        context: {
+          session: ({ units, lang, signal }) =>
+            createSession({
+              // No prompts (JSON sessions never ask) and no spinner: stdin
+              // carries the protocol.
+              io: { ...io, stdin: { isTTY: false }, signal },
+              hooks,
+              options: {
+                ...globals,
+                units: units ?? globals.units,
+                lang: lang ?? globals.lang,
+                json: true,
+              },
+              saved: { units: saved.units, lang: saved.lang },
+              cache: fileCache,
+            }),
+          defaultCity,
+        },
+      });
+    },
     async compare(places, command) {
       exitCode = await weather.compare(session(command), places);
     },

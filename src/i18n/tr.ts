@@ -295,6 +295,7 @@ export const tr: Messages = {
       compare: 'yerleri yan yana karşılaştır',
       air: 'hava kalitesi ve polen',
       live: 'tam ekran canlı hava durumu; q ile çıkılır',
+      mcp: 'yapay zekâ asistanlarına hava durumu araçları sun (Model Context Protocol, stdio)',
       config: 'ayarları göster ya da değiştir',
       configList: 'tüm ayarları göster',
       configGet: 'bir ayarı göster',

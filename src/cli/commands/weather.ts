@@ -4,7 +4,12 @@ import type { Location, WeatherReport } from '../../core/models.ts';
 import { simulate, type Simulation } from '../../core/simulate.ts';
 import type { ForecastRequest } from '../../providers/types.ts';
 import { renderCompare } from '../../renderers/compare.ts';
-import { currentView, renderCurrentCompact } from '../../renderers/current.ts';
+import {
+  canShowSky,
+  currentView,
+  renderCurrentCompact,
+  SKY_PICTURE,
+} from '../../renderers/current.ts';
 import { renderForecast } from '../../renderers/forecast.ts';
 import { renderHourly } from '../../renderers/hourly.ts';
 import {
@@ -102,11 +107,24 @@ export async function now(
   else if (session.compact)
     session.out(renderCurrentCompact(report, session.render));
   else {
-    const view = currentView(report, session.render, { air });
+    // The sky loads as its own chunk: status bars never pay for it.
+    const painter = canShowSky(session.render)
+      ? await import('../../renderers/sky.ts')
+      : undefined;
+    const sky =
+      painter?.skyFor(report, SKY_PICTURE.width, SKY_PICTURE.height) ?? null;
+    const view = currentView(report, session.render, {
+      air,
+      sky:
+        painter && sky
+          ? painter.skyText(sky.draw(), session.render.paint.level)
+          : null,
+    });
     session.out(view.text);
     if (input.animate && view.picture) {
-      const { playPicture } = await import('../animate.ts');
-      await playPicture(session, view);
+      const { playPicture, playSky } = await import('../animate.ts');
+      if (view.picture.kind === 'sky' && sky) await playSky(session, view, sky);
+      else await playPicture(session, view);
     }
   }
 }

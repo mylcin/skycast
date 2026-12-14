@@ -44,6 +44,21 @@ function signedDuration(seconds: number, t: Messages): string {
 /** Below this width the picture is left out. */
 const PICTURE_MIN_WIDTH = 56;
 
+/**
+ * The sky picture (sky.ts) beside the readings, where the terminal has
+ * the colours and the room for it; narrower views keep the ASCII picture.
+ */
+export const SKY_PICTURE = { width: 30, height: 8, gap: 3 } as const;
+export const SKY_MIN_WIDTH = SKY_PICTURE.width + SKY_PICTURE.gap + 40;
+
+/** Whether a terminal has what the sky needs: 256 colours and Unicode. */
+export const hasSkyColours = (ctx: RenderContext): boolean =>
+  ctx.paint.level >= 2 && ctx.symbols.unicode;
+
+/** Whether the `now` view shows the sky: the colours, and the room. */
+export const canShowSky = (ctx: RenderContext): boolean =>
+  hasSkyColours(ctx) && ctx.width >= SKY_MIN_WIDTH;
+
 export interface CurrentOptions {
   /** Leave out the data credits when another view follows with them. */
   readonly credits?: boolean;
@@ -51,6 +66,11 @@ export interface CurrentOptions {
   readonly air?: AirReport | null | undefined;
   /** Tips and unofficial advisories under the view; on by default. */
   readonly notes?: boolean;
+  /**
+   * The sky picture's lines (sky.ts), SKY_PICTURE.width columns each, to
+   * show instead of the ASCII picture. Used only where canShowSky is true.
+   */
+  readonly sky?: readonly string[] | null | undefined;
 }
 
 /** The `now` view: picture, conditions, today's range and sun times. */
@@ -67,7 +87,12 @@ export interface CurrentView {
   /** Lines in `text`, which ends with a newline. */
   readonly height: number;
   /** The picture and the line it starts on; null when it didn't fit. */
-  readonly picture: { readonly name: PictureName; readonly row: number } | null;
+  readonly picture: {
+    readonly name: PictureName;
+    readonly row: number;
+    /** The sky picture, or the 13 × 5 ASCII one. */
+    readonly kind: 'sky' | 'ascii';
+  } | null;
 }
 
 /** The `now` view and where its picture is, for `now --animate`. */
@@ -89,7 +114,12 @@ export function currentView(
   const sep = paint.dim(` ${symbols.separator} `);
 
   const withPicture = ctx.width >= PICTURE_MIN_WIDTH;
-  const room = withPicture ? ctx.width - ART_WIDTH - 2 : ctx.width;
+  const sky = options.sky && canShowSky(ctx) ? options.sky : null;
+  const room = sky
+    ? ctx.width - SKY_PICTURE.width - SKY_PICTURE.gap
+    : withPicture
+      ? ctx.width - ART_WIDTH - 2
+      : ctx.width;
   const fit = (parts: string[]): string[] => joinFitting(parts, sep, room);
   /** Adds a nice-to-have part to the last line only if it fits there. */
   const extra = (lines: string[], part: string | null): string[] => {
@@ -239,9 +269,11 @@ export function currentView(
   }
 
   const name = pictureFor(current.weatherCode, current.isDay);
-  const body = withPicture
-    ? sideBySide(drawPicture(name, paint), details, ART_WIDTH, 2)
-    : details;
+  const body = sky
+    ? sideBySide(sky, details, SKY_PICTURE.width, SKY_PICTURE.gap)
+    : withPicture
+      ? sideBySide(drawPicture(name, paint), details, ART_WIDTH, 2)
+      : details;
 
   const notes =
     options.notes === false ? [] : renderNotes(report, ctx, options.air);
@@ -257,7 +289,9 @@ export function currentView(
   return {
     text: `${lines.join('\n')}\n`,
     height: lines.length,
-    picture: withPicture ? { name, row: top.length } : null,
+    picture: withPicture
+      ? { name, row: top.length, kind: sky ? 'sky' : 'ascii' }
+      : null,
   };
 }
 

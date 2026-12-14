@@ -2,20 +2,21 @@ import { CancelledError, UsageError } from '../../core/errors.ts';
 import type { Location, WeatherReport } from '../../core/models.ts';
 import { simulate, type Simulation } from '../../core/simulate.ts';
 import type { ForecastRequest } from '../../providers/types.ts';
-import { liveScreen } from '../../renderers/live.ts';
+import { hasSkyColours } from '../../renderers/current.ts';
+import { liveCells, liveFits, livePanel } from '../../renderers/live.ts';
+import type { Sky } from '../../renderers/sky.ts';
+import { truncate } from '../../renderers/text.ts';
 import { locate, type PlaceInput } from '../locate.ts';
-import {
-  CLEAR_DOWN,
-  CLEAR_LINE_END,
-  CLEAR_SCREEN,
-  createScreen,
-  HOME,
-  onRestore,
-} from '../screen.ts';
+import { paintRows, type ScreenRow } from '../painter.ts';
+import { CLEAR_SCREEN, createScreen, HOME, onRestore } from '../screen.ts';
 import type { Session } from '../session.ts';
 import { fetchReports } from './weather.ts';
 
+/** Frames a second for the ASCII sky; the colour sky has its own. */
 const FPS = 10;
+const ESC = '\u001b[';
+const moveTo = (row: number, column: number): string =>
+  `${ESC}${row + 1};${column + 1}H`;
 /** How often the readings are fetched again (through the cache). */
 export const REFRESH_MS = 10 * 60_000;
 /** q, Esc on its own (not an arrow key's escape sequence) and Ctrl+C. */
@@ -73,6 +74,53 @@ export async function live(
     if (next) report = simulate(next, input);
   };
 
+  // The colour sky where the terminal has the colours, as its own chunk.
+  const painter = hasSkyColours(session.render)
+    ? await import('../../renderers/sky.ts')
+    : undefined;
+  const fps = painter?.SKY_FPS ?? FPS;
+  const level = session.render.paint.level;
+  let sky: Sky | null = null;
+  let skyReport = report;
+
+  /** One screen as rows: the sky's cells, then the panel's lines. */
+  const draw = (width: number, height: number, frame: number): ScreenRow[] => {
+    const ctx = { ...session.render, width };
+    const text = (line: string): ScreenRow => ({ cells: [], text: line });
+    if (!painter) {
+      const ascii = liveCells(report, ctx, { frame, seed, height });
+      return [
+        ...ascii.sky.map(row => ({
+          cells: row.map(ch => ({ style: '', ch })),
+        })),
+        ...ascii.panel.map(text),
+      ];
+    }
+    if (!liveFits(width, height))
+      return [text(truncate(t.live.tooSmall, width, ctx.symbols.ellipsis))];
+    const panel = livePanel(report, ctx);
+    const skyHeight = height - panel.length;
+    if (sky && skyReport !== report) {
+      const scene = painter.skyScene(report);
+      if (scene) sky.setScene(scene);
+    }
+    skyReport = report;
+    if (sky) {
+      sky.resize(width, skyHeight);
+      sky.advance(1 / fps);
+    } else sky = painter.skyFor(report, width, skyHeight);
+    const cells = sky?.draw() ?? [];
+    return [
+      ...cells.map(row => ({
+        cells: row.map(cell => ({
+          style: painter.cellStyle(cell, level),
+          ch: cell.ch,
+        })),
+      })),
+      ...panel.map(text),
+    ];
+  };
+
   const screen = createScreen(stdout);
   screen.enterAlternate();
   screen.hideCursor();
@@ -88,18 +136,17 @@ export async function live(
   let fetchedAt = session.now().getTime();
   let refreshing = false;
   const seed = fetchedAt % 997;
+  let shown: ScreenRow[] | undefined;
   try {
     for (let frame = 0; !signal.aborted; frame++) {
       // One column short of the edge: writing the last column can wrap.
       const width = Math.max(1, (stdout.columns ?? 80) - 1);
-      const lines = liveScreen(
-        report,
-        { ...session.render, width },
-        { frame, seed, height: stdout.rows ?? 24 }
-      );
+      const rows = draw(width, stdout.rows ?? 24, frame);
+      // Only what changed is written; a resize repaints everything.
       screen.frame(
-        `${clear ? CLEAR_SCREEN : ''}${HOME}${lines.map(line => line + CLEAR_LINE_END).join('\r\n')}${CLEAR_DOWN}`
+        `${clear ? `${HOME}${CLEAR_SCREEN}` : ''}${paintRows(shown, rows, { full: clear, moveTo })}`
       );
+      shown = rows;
       clear = false;
       if (!refreshing && session.now().getTime() - fetchedAt >= REFRESH_MS) {
         refreshing = true;
@@ -111,7 +158,7 @@ export async function live(
           });
       }
       try {
-        await session.sleep(1000 / FPS, signal);
+        await session.sleep(1000 / fps, signal);
       } catch {
         break;
       }

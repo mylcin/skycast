@@ -1,7 +1,12 @@
 import { conditionGroup, type ConditionGroup } from '../core/conditions.ts';
 import type { WeatherReport } from '../core/models.ts';
 import { animatePicture, isFlash } from './animation.ts';
-import { ART_WIDTH, paintGrid, rawPicture, type Picture } from './ascii-art.ts';
+import {
+  ART_WIDTH,
+  paintCells,
+  rawPicture,
+  type Picture,
+} from './ascii-art.ts';
 import { conditionText, footer } from './common.ts';
 import type { RenderContext } from './context.ts';
 import {
@@ -311,36 +316,63 @@ export function livePanel(report: WeatherReport, ctx: RenderContext): string[] {
   ];
 }
 
-/** Every line of one screen, each at most ctx.width columns. */
-export function liveScreen(
+/** Whether a screen this size has room for the sky and the panel. */
+export const liveFits = (width: number, height: number): boolean =>
+  width >= MIN_SCREEN.width && height >= MIN_SCREEN.height;
+
+/** The ASCII sky for a screen this size, or null without readings. */
+function skyFor(
+  report: WeatherReport,
+  width: number,
+  height: number,
+  frame: number,
+  seed: number
+): Picture | null {
+  const current = report.current;
+  if (!current) return null;
+  const kmh =
+    report.units === 'imperial'
+      ? current.windSpeed * 1.609_344
+      : current.windSpeed;
+  return liveScene({
+    width,
+    height,
+    frame,
+    seed,
+    code: current.weatherCode,
+    isDay: current.isDay,
+    lean: windLean(kmh, current.windDirection),
+  });
+}
+
+/** One screen with the sky as coloured characters, one per cell. */
+export interface LiveCells {
+  readonly sky: readonly (readonly string[])[];
+  readonly panel: readonly string[];
+}
+
+/**
+ * One screen, at most ctx.width columns wide: the sky cell by cell, so a
+ * frame can write only the cells that changed, over the panel's lines.
+ */
+export function liveCells(
   report: WeatherReport,
   ctx: RenderContext,
   { frame, seed, height }: LiveOptions
-): string[] {
+): LiveCells {
   const { width } = ctx;
-  if (width < MIN_SCREEN.width || height < MIN_SCREEN.height)
-    return [truncate(ctx.t.live.tooSmall, width, ctx.symbols.ellipsis)];
+  if (!liveFits(width, height))
+    return {
+      sky: [],
+      panel: [truncate(ctx.t.live.tooSmall, width, ctx.symbols.ellipsis)],
+    };
   const panel = livePanel(report, ctx);
-  const current = report.current;
   const skyHeight = height - panel.length;
-  const kmh =
-    report.units === 'imperial'
-      ? (current?.windSpeed ?? 0) * 1.609_344
-      : (current?.windSpeed ?? 0);
-  const sky = current
-    ? paintGrid(
-        liveScene({
-          width,
-          height: skyHeight,
-          frame,
-          seed,
-          code: current.weatherCode,
-          isDay: current.isDay,
-          lean: windLean(kmh, current.windDirection),
-        }),
-        ctx.paint,
-        width
-      )
-    : Array<string>(skyHeight).fill('');
-  return [...sky, ...panel];
+  const scene = skyFor(report, width, skyHeight, frame, seed);
+  return {
+    sky: scene
+      ? paintCells(scene, ctx.paint, width)
+      : Array.from({ length: skyHeight }, () => []),
+    panel,
+  };
 }

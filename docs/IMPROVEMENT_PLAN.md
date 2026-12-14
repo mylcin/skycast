@@ -818,5 +818,37 @@ One tip at most, never in `--format`, `--compact` or the Waybar tooltip.
   README; the `now` screenshot moved to the usage section. The SVG
   screenshots were regenerated and now show the air-quality line.
 
+**Step 17 — a sky drawn from the data.**
+
+The 2.5-second animation of step 14 read as quick and stiff next to the
+rest, and the 13 × 5 pictures looked like wttr.in's. So `now`, `--animate`
+and `live` got a picture of their own, in terminals that can show it.
+
+- `src/renderers/sky.ts` draws a sky in half-block pixels, two to a
+  character cell, from a scene made of the report: the sun and the moon at
+  their real elevation and azimuth (`sunPosition` and `moonPosition` in
+  `src/core/sun.ts`, SunCalc's formulas), facing the equator; the moon in
+  the reported phase; cloud cover kept within what the condition allows;
+  rain, drizzle, freezing rain, hail and snow by the measured amount and
+  leaning with the wind; fog; snow lying on the ground. It is seeded and
+  pure, 20 frames a second, and loaded as its own chunk only when the
+  terminal has 256 colours, Unicode and 73 columns.
+- `src/cli/painter.ts` turns one frame into the next by writing only the
+  cells that changed, inside DECSET 2026, and never the last column.
+  `now --animate` moves the cursor relative to the line under the view, so
+  it works after scrolling and never touches the readings beside the sky;
+  `live` uses the same painter for both its skies.
+- Glitches found and fixed on the way: a character on a cell whose halves
+  differ a lot flickers as drops pass, so such cells keep their half block;
+  colours are quantised so slow drifts don't rewrite cells every frame;
+  rain starts inside the cloud rather than at its edge; the first
+  lightning comes after the still picture; splashes from a wider window
+  no longer land outside a narrower one.
+- `tests/helpers/terminal.ts` is a small virtual terminal. Tests replay
+  `now --animate`, `live` and long runs of the painter through it and check
+  the screen against a full repaint, with no wraps and no writes to the
+  last column. `scripts/screenshot.ts` draws half blocks as rectangles, and
+  `docs/demo.gif` and the SVGs were made again.
+
 **Not done, on purpose:** the P2 and P3 items are proposals with
 acceptance criteria above.

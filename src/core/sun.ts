@@ -137,3 +137,71 @@ export function sunTimesOn(
 export function localClock(ms: number, utcOffsetSeconds: number): string {
   return new Date(ms + utcOffsetSeconds * 1000).toISOString().slice(11, 16);
 }
+
+/** Where a body is in the sky, in degrees. */
+export interface SkyPosition {
+  /** Above the horizon; negative below it. */
+  readonly elevation: number;
+  /** Compass bearing: 0 north, 90 east, 180 south, 270 west. */
+  readonly azimuth: number;
+}
+
+const siderealTime = (days: number, lw: number): number =>
+  RAD * (280.16 + 360.9856235 * days) - lw;
+const rightAscension = (l: number, b: number): number =>
+  Math.atan2(
+    Math.sin(l) * Math.cos(OBLIQUITY) - Math.tan(b) * Math.sin(OBLIQUITY),
+    Math.cos(l)
+  );
+const declinationOf = (l: number, b: number): number =>
+  Math.asin(
+    Math.sin(b) * Math.cos(OBLIQUITY) +
+      Math.cos(b) * Math.sin(OBLIQUITY) * Math.sin(l)
+  );
+
+/** Elevation and bearing for a body at right ascension `ra`, declination `dec`. */
+function horizontal(
+  days: number,
+  place: Coordinates,
+  ra: number,
+  dec: number
+): SkyPosition {
+  const phi = RAD * place.latitude;
+  const hourAngle = siderealTime(days, RAD * -place.longitude) - ra;
+  const altitude = Math.asin(
+    Math.sin(phi) * Math.sin(dec) +
+      Math.cos(phi) * Math.cos(dec) * Math.cos(hourAngle)
+  );
+  // SunCalc measures azimuth from the south, westwards.
+  const fromSouth = Math.atan2(
+    Math.sin(hourAngle),
+    Math.cos(hourAngle) * Math.sin(phi) - Math.tan(dec) * Math.cos(phi)
+  );
+  return {
+    elevation: altitude / RAD,
+    azimuth: (((fromSouth / RAD + 180) % 360) + 360) % 360,
+  };
+}
+
+/** The sun's position at `at` (a UTC instant in ms). */
+export function sunPosition(at: number, place: Coordinates): SkyPosition {
+  const days = toDays(at);
+  const longitude = eclipticLongitude(meanAnomaly(days));
+  return horizontal(
+    days,
+    place,
+    rightAscension(longitude, 0),
+    declination(longitude)
+  );
+}
+
+/** The moon's position at `at`, to about a degree: plenty for a picture. */
+export function moonPosition(at: number, place: Coordinates): SkyPosition {
+  const days = toDays(at);
+  const longitude = RAD * (218.316 + 13.176396 * days);
+  const anomaly = RAD * (134.963 + 13.064993 * days);
+  const distance = RAD * (93.272 + 13.22935 * days);
+  const l = longitude + RAD * 6.289 * Math.sin(anomaly);
+  const b = RAD * 5.128 * Math.sin(distance);
+  return horizontal(days, place, rightAscension(l, b), declinationOf(l, b));
+}

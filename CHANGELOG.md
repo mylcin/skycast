@@ -1,5 +1,15 @@
 # skycast
 
+## 0.4.1
+
+### Patch Changes
+
+- [#27](https://github.com/mylcin/skycast/pull/27) [`2ab187e`](https://github.com/mylcin/skycast/commit/2ab187ef9db654ed41c2dcb6aa6be9f72c69384c) Thanks [@mylcin](https://github.com/mylcin)! - While CAMS data for an hour is missing, Open-Meteo sends zeros instead of nothing, and `now` showed that as the cleanest air there is ("Air Good · EAQI 0"). An index of exactly 0 now counts as no reading, along with the zero concentrations that come with it: `now` leaves the air line out, `skycast air` says "No reading for this hour yet." above the day's peaks, and `--json` has `null` instead of 0.
+
+- [#27](https://github.com/mylcin/skycast/pull/27) [`8033edb`](https://github.com/mylcin/skycast/commit/8033edb4fd6d0015fd8a536f78e96a51a792c49f) Thanks [@mylcin](https://github.com/mylcin)! - The credit line under each view is one short line, naming each source once: "Data: Open-Meteo.com · GeoNames.org · CAMS (Copernicus) · CC BY 4.0" ("Veri: …" in Turkish). It breaks between sources on narrow terminals. `--json` keeps the full credits in `attribution`.
+
+- [#27](https://github.com/mylcin/skycast/pull/27) [`5d50db3`](https://github.com/mylcin/skycast/commit/5d50db38a971b6bf59a32caa71aba24c36cdac96) Thanks [@mylcin](https://github.com/mylcin)! - The sky draws in full colour in Terminal.app on macOS 26. That Terminal draws 24-bit colour and says so in `COLORTERM`, but Node answers 256 colours for it without reading `COLORTERM`, so the sky broke into coarse grey blocks. skycast now believes `COLORTERM=truecolor` (or `24bit`) first, as most colour libraries do.
+
 ## 0.4.0
 
 ### Minor Changes

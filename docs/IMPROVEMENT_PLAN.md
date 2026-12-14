@@ -507,25 +507,25 @@ No second test framework is needed.
 
 ## 10. Prioritised roadmap
 
-| Order | ID          | Priority | Effort | What                                                        | Status (§12)     |
-| ----- | ----------- | -------- | ------ | ----------------------------------------------------------- | ---------------- |
-| 1     | B1          | P0       | S      | Keep unknown settings keys when writing                     | Done             |
-| 2     | B2          | P0       | XS     | No `Infinity°` without temperatures                         | Done             |
-| 3     | U1, B4, B5  | P1       | M      | Visual system, redrawn and new pictures, code-aware mapping | Done             |
-| 4     | F2          | P1       | XS     | `npm run art` showcase                                      | Done             |
-| 5     | U2, B3      | P1       | S      | Honest sparkline scale                                      | Done             |
-| 6     | –           | P1       | XS     | Regenerate README screenshots                               | Done             |
-| 7     | F1          | P1       | M      | "What changes next" line                                    | Done             |
-| 8     | B7, F7      | P2       | XS     | `meta.staleBecause` in JSON                                 | Done             |
-| 9     | F6, R1      | P2       | S      | Faster stale fallback                                       | Done (#11)       |
-| 10    | B6, U3      | P2       | S      | Condition-aware precipitation words in English              | Needs a decision |
-| 11    | F3          | P2       | S      | `--format` for status lines                                 | Done             |
-| 12    | F5          | P2       | S      | Snowfall and gusts in the daily view                        | Proposed         |
-| 13    | R2          | P2       | S      | Race-free stale-lock takeover                               | Done (#11)       |
-| 14    | U4, F8      | P2       | S      | Light palette setting                                       | Proposed         |
-| 15    | F9          | P2       | S      | `cache info`                                                | Proposed         |
-| 16    | B8, R4      | P3       | XS     | Remove dead strings, type the JSON printers                 | Done             |
-| 17    | F10–F12, F4 | P3       | S–M    | Sunrise scenes, animation, notes, 15-minute timing          | Validate first   |
+| Order | ID          | Priority | Effort | What                                                        | Status (§12)   |
+| ----- | ----------- | -------- | ------ | ----------------------------------------------------------- | -------------- |
+| 1     | B1          | P0       | S      | Keep unknown settings keys when writing                     | Done           |
+| 2     | B2          | P0       | XS     | No `Infinity°` without temperatures                         | Done           |
+| 3     | U1, B4, B5  | P1       | M      | Visual system, redrawn and new pictures, code-aware mapping | Done           |
+| 4     | F2          | P1       | XS     | `npm run art` showcase                                      | Done           |
+| 5     | U2, B3      | P1       | S      | Honest sparkline scale                                      | Done           |
+| 6     | –           | P1       | XS     | Regenerate README screenshots                               | Done           |
+| 7     | F1          | P1       | M      | "What changes next" line                                    | Done           |
+| 8     | B7, F7      | P2       | XS     | `meta.staleBecause` in JSON                                 | Done           |
+| 9     | F6, R1      | P2       | S      | Faster stale fallback                                       | Done (#11)     |
+| 10    | B6, U3      | P2       | S      | Condition-aware precipitation words in English              | Done           |
+| 11    | F3          | P2       | S      | `--format` for status lines                                 | Done           |
+| 12    | F5          | P2       | S      | Snowfall and gusts in the daily view                        | Done           |
+| 13    | R2          | P2       | S      | Race-free stale-lock takeover                               | Done (#11)     |
+| 14    | U4, F8      | P2       | S      | Light palette setting                                       | Proposed       |
+| 15    | F9          | P2       | S      | `cache info`                                                | Proposed       |
+| 16    | B8, R4      | P3       | XS     | Remove dead strings, type the JSON printers                 | Done           |
+| 17    | F10–F12, F4 | P3       | S–M    | Sunrise scenes, animation, notes, 15-minute timing          | Validate first |
 
 ## 11. Acceptance criteria and verification commands
 
@@ -701,6 +701,40 @@ together; this one makes the package and its release process sturdier).
 - B8 and R4: the unused message keys are gone, and `renderJson` takes a
   typed `JsonObject` instead of `as never`.
 
-**Not done, on purpose:** B6 changes what every English user reads and
-needs a wording decision; the P2 and P3 items are proposals with
+**Step 10 — Yesterday, the moon, daylight and richer daily data.**
+
+- `now` asks for yesterday in the same request (`past_days=1`, which
+  adds a day to `daily` and nothing to `hourly` when `forecast_hours` is
+  set) and says "6° colder than yesterday" when the highs differ by 2° or
+  more (4 °F). The sun line adds the day length and how much daylight it
+  gained or lost; on a solstice, `changes` says that the days turn.
+- Open-Meteo's `moon_phase` (0 new, 0.5 full) gives the phase name and how
+  much is lit, `(1 − cos 2πp) / 2`. Moonrise and moonset are kept in JSON.
+- F5: daily `snowfall_sum` and `wind_gusts_10m_max`, current
+  `dew_point_2m`. Snow days show centimetres (inches) instead of
+  millimetres of water; a gusts column is the first to go when narrow.
+- Status lines gain `%m`, `%M` and `%e`. JSON gains `yesterday`,
+  `dewPoint`, `snowfallSum`, `windGustsMax` and `moon` without a schema
+  bump. The new variables are optional in the schema, so 0.3's cache
+  still parses.
+- Optional parts (yesterday, daylight) join a line only when they fit, so
+  narrow terminals keep the same number of lines.
+- Fixture: one live request, `forecast-istanbul-past-day.json`.
+
+**Step 11 — Waybar, twilight codes and B6.**
+
+- `now --waybar`: one line of JSON for a Waybar custom module (`text`,
+  `tooltip`, `class`, `alt`), escaped for Pango markup, never coloured,
+  cache first like `--format`, and a usage error with `--json`.
+- `src/core/sun.ts` ports SunCalc's sun position formulas (BSD-2-Clause,
+  notice kept) for `%D`, `%z` and `%d`. They agree with Open-Meteo's
+  sunrise and sunset within two minutes, and give twilight without a
+  sunrise in polar night. Every wttr.in code now works, so the "not
+  supported yet" error and its message are gone.
+- B6: "snow 80%" on snow days, and "Precip." for a table column when any
+  row is snow. Turkish already says "yağış".
+- The README explains Open-Meteo's weighted call count (37 variables,
+  about four calls a request, at most some 550 a day from a status bar).
+
+**Not done, on purpose:** the P2 and P3 items are proposals with
 acceptance criteria above.

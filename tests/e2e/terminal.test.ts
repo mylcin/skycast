@@ -165,17 +165,22 @@ describe.skipIf(!hasScript)('in a real terminal', () => {
 
   it.each([
     // 256 colours: the sky, 4 seconds at 20 frames a second. The first of
-    // the 80 is the still picture, printed with the report.
-    { flags: [], frames: 79, sky: true },
-    { flags: ['--ascii'], frames: 25, sky: false },
+    // the 80 is the still picture, printed with the report. A frame in
+    // which no cell changes isn't written, and under a calm overcast night
+    // one can come round (at some hours of the evening, as the scene
+    // follows the clock), so up to 79 are.
+    { flags: [], least: 75, most: 79, sky: true },
+    { flags: ['--ascii'], least: 25, most: 25, sky: false },
   ])(
     'plays now --animate $flags to the end on its own',
-    async ({ flags, frames, sky }) => {
+    async ({ flags, least, most, sky }) => {
       const { output, code } = await inTerminal(
         ['now', 'Istanbul', '--animate', '--simulate', 'snow', ...flags],
         []
       );
-      expect(count(output, FRAME)).toBe(frames);
+      const written = count(output, FRAME);
+      expect(written).toBeGreaterThanOrEqual(least);
+      expect(written).toBeLessThanOrEqual(most);
       expect(output.includes('▀')).toBe(sky);
       expect(cursorBack(output)).toBe(true);
       expect(code).toBe(0);

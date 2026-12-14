@@ -11,6 +11,7 @@ import { visibleWidth } from '../../../src/renderers/text.ts';
 import {
   compareReports,
   context,
+  decemberReport,
   istanbulReport,
 } from '../../helpers/reports.ts';
 
@@ -19,6 +20,13 @@ const widest = (output: string) =>
 
 describe('snapshots', () => {
   for (const lang of ['en', 'tr'] as const) {
+    it(`now with yesterday and the moon · ${lang}`, async () => {
+      const report = await decemberReport('metric', lang);
+      expect(
+        renderCurrent(report, context({ lang, width: 90 }))
+      ).toMatchSnapshot();
+    });
+
     for (const width of [40, 80, 120]) {
       it(`now · ${lang} · ${width} columns`, async () => {
         const report = await istanbulReport('metric', lang);

@@ -60,6 +60,12 @@ export function conditionGroup(code: number | null): ConditionGroup {
   return code !== null && isWmoCode(code) ? groups[code] : 'unknown';
 }
 
+/** Snow, light or heavy. */
+export function isSnow(code: number | null): boolean {
+  const group = conditionGroup(code);
+  return group === 'snow' || group === 'heavy-snow';
+}
+
 /** Rain, drizzle, snow or storms: the day is "wet". */
 export function isPrecipitation(group: ConditionGroup): boolean {
   return !['clear', 'partly-cloudy', 'cloudy', 'fog', 'unknown'].includes(

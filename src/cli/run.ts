@@ -18,8 +18,9 @@ import {
 } from '../infra/config-store.ts';
 import { createFileCache } from '../infra/file-cache.ts';
 import { resolvePaths } from '../infra/paths.ts';
-import { renderJson } from '../renderers/json.ts';
+import { type JsonObject, renderJson } from '../renderers/json.ts';
 import { createPaint } from '../renderers/paint.ts';
+import * as airCommand from './commands/air.ts';
 import * as configCommands from './commands/config.ts';
 import * as favorites from './commands/favorites.ts';
 import { home } from './commands/home.ts';
@@ -30,8 +31,13 @@ import { describeError, translateCommanderError } from './errors.ts';
 import { REFRESH_ENV, type Hooks, type Io } from './io.ts';
 import { buildProgram, type Actions } from './program.ts';
 import { createSession, type GlobalOptions, type Session } from './session.ts';
-import { optionArgs, resolveLang, scanLang } from './settings.ts';
-import { colorLevel } from './terminal.ts';
+import {
+  optionArgs,
+  resolveAnimation,
+  resolveLang,
+  scanLang,
+} from './settings.ts';
+import { canAnimate, colorLevel } from './terminal.ts';
 
 export type { Hooks, Io } from './io.ts';
 
@@ -117,7 +123,7 @@ export async function run(
   let exitCode: number = ExitCode.ok;
 
   /**
-   * Status bars poll and can't wait, so --format answers from an expired
+   * Status bars poll and can't wait, so --format and --waybar answer from an expired
    * cache entry at once and a detached copy of the command refreshes it.
    * One copy per run, and one per entry every two minutes (see claim). The
    * copy itself fetches: it runs with REFRESH_ENV set.
@@ -150,6 +156,12 @@ export async function run(
     return created;
   };
   const defaultCity = () => config.city;
+  /** The full `now` view animates on a terminal when asked to or set to. */
+  const animates = (current: Session, saved: Config, flag?: boolean): boolean =>
+    !current.json &&
+    !current.compact &&
+    canAnimate(io) &&
+    resolveAnimation({ flag, env: io.env, saved: saved.animation });
   /**
    * Settings commands work from whatever still validates, so a bad value
    * can be fixed with `config set` instead of only by editing the file.
@@ -165,19 +177,23 @@ export async function run(
   };
   const print = (
     command: CommandUnknownOpts,
-    json: object,
+    json: JsonObject,
     text: string
   ): void => {
-    io.stdout.write(
-      globalsOf(command).json ? renderJson(json as never) : `${text}\n`
-    );
+    io.stdout.write(globalsOf(command).json ? renderJson(json) : `${text}\n`);
   };
 
   const actions: Actions = {
     async home(words, command) {
       if (words.length > 0) {
         try {
-          await weather.now(session(command), { words });
+          const saved = settings();
+          const current = session(command, saved);
+          await weather.now(
+            current,
+            { words, animate: animates(current, saved) },
+            defaultCity
+          );
         } catch (error) {
           // Only a word that isn't a place can be a mistyped command.
           if (error instanceof LocationNotFoundError)
@@ -195,18 +211,61 @@ export async function run(
       io.stdout.write(`${t.cli.home.empty}\n\n`);
       command.outputHelp();
     },
-    now: (words, flags, command) =>
-      weather.now(
-        session(command, settings(), {
-          cacheFirst: flags.format !== undefined,
-        }),
-        { words, ...flags },
+    now(words, flags, command) {
+      const saved = settings();
+      const statusLine = flags.format !== undefined || flags.waybar === true;
+      const current = session(command, saved, { cacheFirst: statusLine });
+      return weather.now(
+        current,
+        {
+          words,
+          ...flags,
+          animate: !statusLine && animates(current, saved, flags.animate),
+        },
         defaultCity
-      ),
+      );
+    },
+    async live(words, flags, command) {
+      const { live } = await import('./commands/live.ts');
+      await live(session(command), { words, ...flags }, defaultCity);
+    },
     forecast: (words, flags, command) =>
       weather.forecast(session(command), { words, ...flags }, defaultCity),
     hourly: (words, flags, command) =>
       weather.hourly(session(command), { words, ...flags }, defaultCity),
+    air: (words, flags, command) =>
+      airCommand.air(session(command), { words, ...flags }, defaultCity),
+    async mcp(command) {
+      const { serve } = await import('./mcp/server.ts');
+      const globals = globalsOf(command);
+      const saved = settings();
+      exitCode = await serve({
+        io,
+        lang: resolveLang({
+          flag: globals.lang,
+          env: io.env,
+          saved: saved.lang,
+        }),
+        context: {
+          session: ({ units, lang, signal }) =>
+            createSession({
+              // No prompts (JSON sessions never ask) and no spinner: stdin
+              // carries the protocol.
+              io: { ...io, stdin: { isTTY: false }, signal },
+              hooks,
+              options: {
+                ...globals,
+                units: units ?? globals.units,
+                lang: lang ?? globals.lang,
+                json: true,
+              },
+              saved: { units: saved.units, lang: saved.lang },
+              cache: fileCache,
+            }),
+          defaultCity,
+        },
+      });
+    },
     async compare(places, command) {
       exitCode = await weather.compare(session(command), places);
     },

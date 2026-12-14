@@ -1,5 +1,7 @@
 import { conditionGroup } from '../core/conditions.ts';
 import type { WeatherReport } from '../core/models.ts';
+import { moonAge, moonPhase, type MoonPhase } from '../core/moon.ts';
+import { localClock, sunTimesOn } from '../core/sun.ts';
 import { conditionText, localToday } from './common.ts';
 import type { RenderContext } from './context.ts';
 import {
@@ -32,19 +34,22 @@ export const STATUS_CODES = [
   'L',
   'w',
   'l',
+  'm',
+  'M',
   'p',
   'P',
+  'e',
   'u',
+  'D',
   'S',
+  'z',
   's',
+  'd',
   'T',
   'Z',
 ] as const;
 
 export type StatusCode = (typeof STATUS_CODES)[number];
-
-/** wttr.in codes for data skycast doesn't have yet: moon, dew point, twilight. */
-export const PLANNED_CODES = ['m', 'M', 'e', 'D', 'z', 'd'] as const;
 
 /** A decoration that only makes sense with Unicode: wttr.in's 🌡️ and 🌬️. */
 export type StatusLabel = 'temperature' | 'wind';
@@ -58,14 +63,12 @@ export type StatusFormat = readonly StatusPart[];
 
 /** Thrown by parseStatusFormat; the CLI turns it into a usage error. */
 export class StatusFormatError extends Error {
-  readonly kind: 'unknown' | 'planned';
   /** The character after `%`; empty for a `%` at the end. */
   readonly code: string;
 
-  constructor(kind: 'unknown' | 'planned', code: string) {
-    super(`${kind} format code: %${code}`);
+  constructor(code: string) {
+    super(`unknown format code: %${code}`);
     this.name = 'StatusFormatError';
-    this.kind = kind;
     this.code = code;
   }
 }
@@ -126,10 +129,7 @@ export function parseStatusFormat(spec: string): StatusFormat {
       literal += '%';
       continue;
     }
-    if (!isCode(next)) {
-      const planned = (PLANNED_CODES as readonly string[]).includes(next);
-      throw new StatusFormatError(planned ? 'planned' : 'unknown', next);
-    }
+    if (!isCode(next)) throw new StatusFormatError(next);
     if (literal) parts.push(text(literal));
     literal = '';
     parts.push(code(next));
@@ -200,6 +200,30 @@ function conditionMark(weatherCode: number | null): string {
   }
 }
 
+/** wttr.in's moon glyphs, from new moon on (northern-hemisphere view). */
+const MOON_EMOJI: Readonly<Record<MoonPhase, string>> = {
+  new: '🌑',
+  'waxing-crescent': '🌒',
+  'first-quarter': '🌓',
+  'waxing-gibbous': '🌔',
+  full: '🌕',
+  'waning-gibbous': '🌖',
+  'last-quarter': '🌗',
+  'waning-crescent': '🌘',
+};
+
+/** Short astronomical names where there is no emoji. */
+const MOON_MARK: Readonly<Record<MoonPhase, string>> = {
+  new: 'NM',
+  'waxing-crescent': 'WXC',
+  'first-quarter': 'FQ',
+  'waxing-gibbous': 'WXG',
+  full: 'FM',
+  'waning-gibbous': 'WNG',
+  'last-quarter': 'LQ',
+  'waning-crescent': 'WNC',
+};
+
 const LABELS: Readonly<Record<StatusLabel, string>> = {
   temperature: '🌡️',
   wind: '🌬️',
@@ -247,6 +271,13 @@ export function renderStatusLine(
           formatTemperature(value, units, symbols, true)
         );
 
+  // Dawn, solar noon and dusk aren't in the forecast; they are computed.
+  const date = today?.date ?? localToday(report);
+  const twilight = (which: 'dawn' | 'solarNoon' | 'dusk'): string | null => {
+    const at = sunTimesOn(date, location, report.utcOffsetSeconds)[which];
+    return at === null ? null : localClock(at, report.utcOffsetSeconds);
+  };
+
   const fill = (value: StatusCode): string | null => {
     switch (value) {
       case 'c':
@@ -284,6 +315,15 @@ export function renderStatusLine(
           location.name ??
           formatCoordinates(location.latitude, location.longitude, t, symbols)
         );
+      case 'm':
+        return known(
+          today?.moon?.phase,
+          phase => (unicode ? MOON_EMOJI : MOON_MARK)[moonPhase(phase)]
+        );
+      case 'M':
+        return known(today?.moon?.phase, phase => String(moonAge(phase)));
+      case 'e':
+        return temperature(current?.dewPoint ?? undefined);
       case 'p':
         return known(current?.precipitation, value =>
           formatPrecipitation(value, units, t)
@@ -294,10 +334,16 @@ export function renderStatusLine(
         );
       case 'u':
         return known(current?.uvIndex, value => String(Math.round(value)));
+      case 'D':
+        return twilight('dawn');
       case 'S':
         return today?.sunrise ? formatTime(today.sunrise, today.date) : null;
+      case 'z':
+        return twilight('solarNoon');
       case 's':
         return today?.sunset ? formatTime(today.sunset, today.date) : null;
+      case 'd':
+        return twilight('dusk');
       case 'T':
         return localTime(report, now);
       case 'Z':

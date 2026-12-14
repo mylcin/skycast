@@ -7,7 +7,11 @@ import {
   STATUS_CODES,
   StatusFormatError,
 } from '../../../src/renderers/status-line.ts';
-import { context, istanbulReport } from '../../helpers/reports.ts';
+import {
+  context,
+  decemberReport,
+  istanbulReport,
+} from '../../helpers/reports.ts';
 
 /** The fixture is read at 00:30 on 27 September in Istanbul. */
 const NOW = new Date('2026-09-26T21:30:00Z');
@@ -52,14 +56,8 @@ describe('parseStatusFormat', () => {
   });
 
   it('rejects codes it does not know, and a % with no code', () => {
-    expect(failure('%t %q')).toMatchObject({ kind: 'unknown', code: 'q' });
-    expect(failure('100%')).toMatchObject({ kind: 'unknown', code: '' });
-  });
-
-  it('says which wttr.in codes are not supported yet', () => {
-    for (const code of ['m', 'M', 'e', 'D', 'z', 'd']) {
-      expect(failure(`%${code}`)).toMatchObject({ kind: 'planned', code });
-    }
+    expect(failure('%t %q')).toMatchObject({ code: 'q' });
+    expect(failure('100%')).toMatchObject({ code: '' });
   });
 });
 
@@ -86,15 +84,38 @@ describe('renderStatusLine', () => {
       L: '18°C',
       w: '↙18 km/h',
       l: 'Istanbul',
+      // This answer predates the moon and dew point; see the test below.
+      m: '–',
+      M: '–',
       p: '0.0 mm',
       P: '1018 hPa',
+      e: '–',
       u: '0',
+      // Computed: civil dawn, solar noon and civil dusk.
+      D: '06:30',
       S: '06:56',
+      z: '12:56',
       s: '18:53',
+      d: '19:23',
       // The place's clock, not the machine's.
       T: '00:30',
       Z: 'Europe/Istanbul',
     });
+  });
+
+  it('shows the moon and the dew point', async () => {
+    const december = await decemberReport();
+    const at = new Date('2026-12-13T20:45:00Z');
+    const say = (format: string, unicode = true) =>
+      renderStatusLine(
+        parseStatusFormat(format),
+        december,
+        context({ unicode }),
+        at
+      );
+    // A waxing crescent, three days after new moon; dew point 0.8 °C.
+    expect(say('%m %M %e')).toBe('🌒 3 1°C');
+    expect(say('%m', false)).toBe('WXC');
   });
 
   it('drops emoji and arrows without Unicode', () => {

@@ -10,12 +10,12 @@ _skycast() {
     word="\${COMP_WORDS[i]}"
     if ((skip)); then skip=0; continue; fi
     case "$word" in
-      --units|-u|--lang|-l|--lat|--lon|--country|--format|--days|-d|--hours|-H) skip=1 ;;
+      --units|-u|--lang|-l|--lat|--lon|--country|--format|--simulate|--days|-d|--hours|-H) skip=1 ;;
       -*) ;;
       *)
         next="\${path:+$path }$word"
         case "$next" in
-          now|current|forecast|hourly|compare|config|config\\ list|config\\ ls|config\\ get|config\\ set|config\\ unset|config\\ reset|config\\ path|fav|fav\\ add|fav\\ remove|fav\\ rm|fav\\ list|fav\\ ls|favorites|favorites\\ add|favorites\\ remove|favorites\\ rm|favorites\\ list|favorites\\ ls|cache|cache\\ clear|cache\\ path|completion) path="$next" args=0 ;;
+          now|current|forecast|hourly|compare|air|live|config|config\\ list|config\\ ls|config\\ get|config\\ set|config\\ unset|config\\ reset|config\\ path|fav|fav\\ add|fav\\ remove|fav\\ rm|fav\\ list|fav\\ ls|favorites|favorites\\ add|favorites\\ remove|favorites\\ rm|favorites\\ list|favorites\\ ls|cache|cache\\ clear|cache\\ path|completion|mcp) path="$next" args=0 ;;
           *) args=$((args + 1)) ;;
         esac
         ;;
@@ -24,21 +24,24 @@ _skycast() {
   case "$prev" in
     --units|-u) COMPREPLY=($(compgen -W "metric imperial" -- "$cur")); return ;;
     --lang|-l) COMPREPLY=($(compgen -W "en tr" -- "$cur")); return ;;
-    --units|-u|--lang|-l|--lat|--lon|--country|--format|--days|-d|--hours|-H) COMPREPLY=(); return ;;
+    --simulate) COMPREPLY=($(compgen -W "clear partly-cloudy cloudy fog drizzle rain heavy-rain freezing-rain showers snow heavy-snow snow-showers thunderstorm hail" -- "$cur")); return ;;
+    --units|-u|--lang|-l|--lat|--lon|--country|--format|--simulate|--days|-d|--hours|-H) COMPREPLY=(); return ;;
   esac
   case "$path" in
-    "") words="now current forecast hourly compare config fav favorites cache completion --units -u --lang -l --json --compact -c --no-color --ascii --no-cache --verbose --help -h" ;;
-    "now") words="--lat --lon --country --format --help -h --units -u --lang -l --json --compact -c --no-color --ascii --no-cache --verbose" ;;
-    "current") words="--lat --lon --country --format --help -h --units -u --lang -l --json --compact -c --no-color --ascii --no-cache --verbose" ;;
+    "") words="now current forecast hourly compare air live config fav favorites cache completion mcp --units -u --lang -l --json --compact -c --no-color --ascii --no-cache --verbose --help -h" ;;
+    "now") words="--lat --lon --country --format --waybar --animate --no-animate --simulate --night --help -h --units -u --lang -l --json --compact -c --no-color --ascii --no-cache --verbose" ;;
+    "current") words="--lat --lon --country --format --waybar --animate --no-animate --simulate --night --help -h --units -u --lang -l --json --compact -c --no-color --ascii --no-cache --verbose" ;;
     "forecast") words="--days -d --lat --lon --country --help -h --units -u --lang -l --json --compact -c --no-color --ascii --no-cache --verbose" ;;
     "hourly") words="--hours -H --lat --lon --country --help -h --units -u --lang -l --json --compact -c --no-color --ascii --no-cache --verbose" ;;
     "compare") words="--help -h --units -u --lang -l --json --compact -c --no-color --ascii --no-cache --verbose" ;;
+    "air") words="--lat --lon --country --help -h --units -u --lang -l --json --compact -c --no-color --ascii --no-cache --verbose" ;;
+    "live") words="--lat --lon --country --simulate --night --help -h --units -u --lang -l --json --compact -c --no-color --ascii --no-cache --verbose" ;;
     "config") words="list ls get set unset reset path --help -h --units -u --lang -l --json --compact -c --no-color --ascii --no-cache --verbose" ;;
     "config list") words="--help -h --units -u --lang -l --json --compact -c --no-color --ascii --no-cache --verbose" ;;
     "config ls") words="--help -h --units -u --lang -l --json --compact -c --no-color --ascii --no-cache --verbose" ;;
-    "config get") words="--help -h --units -u --lang -l --json --compact -c --no-color --ascii --no-cache --verbose" choices="city units lang" ;;
-    "config set") words="--country --help -h --units -u --lang -l --json --compact -c --no-color --ascii --no-cache --verbose" choices="city units lang" ;;
-    "config unset") words="--help -h --units -u --lang -l --json --compact -c --no-color --ascii --no-cache --verbose" choices="city units lang" ;;
+    "config get") words="--help -h --units -u --lang -l --json --compact -c --no-color --ascii --no-cache --verbose" choices="city units lang animation" ;;
+    "config set") words="--country --help -h --units -u --lang -l --json --compact -c --no-color --ascii --no-cache --verbose" choices="city units lang animation" ;;
+    "config unset") words="--help -h --units -u --lang -l --json --compact -c --no-color --ascii --no-cache --verbose" choices="city units lang animation" ;;
     "config reset") words="--help -h --units -u --lang -l --json --compact -c --no-color --ascii --no-cache --verbose" ;;
     "config path") words="--help -h --units -u --lang -l --json --compact -c --no-color --ascii --no-cache --verbose" ;;
     "fav") words="add remove rm list ls --help -h --units -u --lang -l --json --compact -c --no-color --ascii --no-cache --verbose" ;;
@@ -57,6 +60,7 @@ _skycast() {
     "cache clear") words="--help -h --units -u --lang -l --json --compact -c --no-color --ascii --no-cache --verbose" ;;
     "cache path") words="--help -h --units -u --lang -l --json --compact -c --no-color --ascii --no-cache --verbose" ;;
     "completion") words="--help -h --units -u --lang -l --json --compact -c --no-color --ascii --no-cache --verbose" choices="bash zsh fish" ;;
+    "mcp") words="--help -h --units -u --lang -l --json --compact -c --no-color --ascii --no-cache --verbose" ;;
   esac
   if ((args == 0)); then words="$words $choices"; fi
   COMPREPLY=($(compgen -W "$words" -- "$cur"))
@@ -83,20 +87,33 @@ complete -c skycast -n '__fish_use_subcommand' -a current -d 'current weather'
 complete -c skycast -n '__fish_use_subcommand' -a forecast -d 'daily forecast'
 complete -c skycast -n '__fish_use_subcommand' -a hourly -d 'hour-by-hour forecast with charts'
 complete -c skycast -n '__fish_use_subcommand' -a compare -d 'compare places side by side'
+complete -c skycast -n '__fish_use_subcommand' -a air -d 'air quality and pollen'
+complete -c skycast -n '__fish_use_subcommand' -a live -d 'full-screen animated weather; q quits'
 complete -c skycast -n '__fish_use_subcommand' -a config -d 'show or change settings'
 complete -c skycast -n '__fish_use_subcommand' -a fav -d 'manage favourite places'
 complete -c skycast -n '__fish_use_subcommand' -a favorites -d 'manage favourite places'
 complete -c skycast -n '__fish_use_subcommand' -a cache -d 'manage cached responses'
 complete -c skycast -n '__fish_use_subcommand' -a completion -d 'print a shell completion script'
+complete -c skycast -n '__fish_use_subcommand' -a mcp -d 'serve weather tools to AI assistants (Model Context Protocol, stdio)'
 complete -c skycast -n '__fish_seen_subcommand_from now' -l lat -x -d 'latitude, instead of a city'
 complete -c skycast -n '__fish_seen_subcommand_from now' -l lon -x -d 'longitude, instead of a city'
 complete -c skycast -n '__fish_seen_subcommand_from now' -l country -x -d 'only places in this country (ISO code, e.g. TR)'
 complete -c skycast -n '__fish_seen_subcommand_from now' -l format -x -d 'one line for status bars: wttr.in’s % codes (%c %t %w …) or its presets 1–4'
+complete -c skycast -n '__fish_seen_subcommand_from now' -l waybar -d 'JSON for a Waybar custom module: the --format line, a tooltip and CSS classes'
+complete -c skycast -n '__fish_seen_subcommand_from now' -l animate -d 'animate the picture, whatever the setting says (terminals only)'
+complete -c skycast -n '__fish_seen_subcommand_from now' -l no-animate -d 'don’t animate, whatever the setting says'
+complete -c skycast -n '__fish_seen_subcommand_from now' -l simulate -x -a 'clear partly-cloudy cloudy fog drizzle rain heavy-rain freezing-rain showers snow heavy-snow snow-showers thunderstorm hail' -d 'show this condition instead of the real one, for demos'
+complete -c skycast -n '__fish_seen_subcommand_from now' -l night -d 'show it as if it were night'
 complete -c skycast -n '__fish_seen_subcommand_from now' -s h -l help -d 'show help'
 complete -c skycast -n '__fish_seen_subcommand_from current' -l lat -x -d 'latitude, instead of a city'
 complete -c skycast -n '__fish_seen_subcommand_from current' -l lon -x -d 'longitude, instead of a city'
 complete -c skycast -n '__fish_seen_subcommand_from current' -l country -x -d 'only places in this country (ISO code, e.g. TR)'
 complete -c skycast -n '__fish_seen_subcommand_from current' -l format -x -d 'one line for status bars: wttr.in’s % codes (%c %t %w …) or its presets 1–4'
+complete -c skycast -n '__fish_seen_subcommand_from current' -l waybar -d 'JSON for a Waybar custom module: the --format line, a tooltip and CSS classes'
+complete -c skycast -n '__fish_seen_subcommand_from current' -l animate -d 'animate the picture, whatever the setting says (terminals only)'
+complete -c skycast -n '__fish_seen_subcommand_from current' -l no-animate -d 'don’t animate, whatever the setting says'
+complete -c skycast -n '__fish_seen_subcommand_from current' -l simulate -x -a 'clear partly-cloudy cloudy fog drizzle rain heavy-rain freezing-rain showers snow heavy-snow snow-showers thunderstorm hail' -d 'show this condition instead of the real one, for demos'
+complete -c skycast -n '__fish_seen_subcommand_from current' -l night -d 'show it as if it were night'
 complete -c skycast -n '__fish_seen_subcommand_from current' -s h -l help -d 'show help'
 complete -c skycast -n '__fish_seen_subcommand_from forecast' -s d -l days -x -d 'number of days, 1–16'
 complete -c skycast -n '__fish_seen_subcommand_from forecast' -l lat -x -d 'latitude, instead of a city'
@@ -109,6 +126,16 @@ complete -c skycast -n '__fish_seen_subcommand_from hourly' -l lon -x -d 'longit
 complete -c skycast -n '__fish_seen_subcommand_from hourly' -l country -x -d 'only places in this country (ISO code, e.g. TR)'
 complete -c skycast -n '__fish_seen_subcommand_from hourly' -s h -l help -d 'show help'
 complete -c skycast -n '__fish_seen_subcommand_from compare' -s h -l help -d 'show help'
+complete -c skycast -n '__fish_seen_subcommand_from air' -l lat -x -d 'latitude, instead of a city'
+complete -c skycast -n '__fish_seen_subcommand_from air' -l lon -x -d 'longitude, instead of a city'
+complete -c skycast -n '__fish_seen_subcommand_from air' -l country -x -d 'only places in this country (ISO code, e.g. TR)'
+complete -c skycast -n '__fish_seen_subcommand_from air' -s h -l help -d 'show help'
+complete -c skycast -n '__fish_seen_subcommand_from live' -l lat -x -d 'latitude, instead of a city'
+complete -c skycast -n '__fish_seen_subcommand_from live' -l lon -x -d 'longitude, instead of a city'
+complete -c skycast -n '__fish_seen_subcommand_from live' -l country -x -d 'only places in this country (ISO code, e.g. TR)'
+complete -c skycast -n '__fish_seen_subcommand_from live' -l simulate -x -a 'clear partly-cloudy cloudy fog drizzle rain heavy-rain freezing-rain showers snow heavy-snow snow-showers thunderstorm hail' -d 'show this condition instead of the real one, for demos'
+complete -c skycast -n '__fish_seen_subcommand_from live' -l night -d 'show it as if it were night'
+complete -c skycast -n '__fish_seen_subcommand_from live' -s h -l help -d 'show help'
 complete -c skycast -n '__fish_seen_subcommand_from config; and not __fish_seen_subcommand_from list ls get set unset reset path' -a list -d 'show all settings'
 complete -c skycast -n '__fish_seen_subcommand_from config; and not __fish_seen_subcommand_from list ls get set unset reset path' -a ls -d 'show all settings'
 complete -c skycast -n '__fish_seen_subcommand_from config; and not __fish_seen_subcommand_from list ls get set unset reset path' -a get -d 'show one setting'
@@ -120,12 +147,12 @@ complete -c skycast -n '__fish_seen_subcommand_from config' -s h -l help -d 'sho
 complete -c skycast -n '__fish_seen_subcommand_from list' -s h -l help -d 'show help'
 complete -c skycast -n '__fish_seen_subcommand_from ls' -s h -l help -d 'show help'
 complete -c skycast -n '__fish_seen_subcommand_from get' -s h -l help -d 'show help'
-complete -c skycast -n '__fish_seen_subcommand_from get; and test (count (commandline -opc)) -eq 3' -a 'city units lang'
+complete -c skycast -n '__fish_seen_subcommand_from get; and test (count (commandline -opc)) -eq 3' -a 'city units lang animation'
 complete -c skycast -n '__fish_seen_subcommand_from set' -l country -x -d 'only places in this country (ISO code, e.g. TR)'
 complete -c skycast -n '__fish_seen_subcommand_from set' -s h -l help -d 'show help'
-complete -c skycast -n '__fish_seen_subcommand_from set; and test (count (commandline -opc)) -eq 3' -a 'city units lang'
+complete -c skycast -n '__fish_seen_subcommand_from set; and test (count (commandline -opc)) -eq 3' -a 'city units lang animation'
 complete -c skycast -n '__fish_seen_subcommand_from unset' -s h -l help -d 'show help'
-complete -c skycast -n '__fish_seen_subcommand_from unset; and test (count (commandline -opc)) -eq 3' -a 'city units lang'
+complete -c skycast -n '__fish_seen_subcommand_from unset; and test (count (commandline -opc)) -eq 3' -a 'city units lang animation'
 complete -c skycast -n '__fish_seen_subcommand_from reset' -s h -l help -d 'show help'
 complete -c skycast -n '__fish_seen_subcommand_from path' -s h -l help -d 'show help'
 complete -c skycast -n '__fish_seen_subcommand_from fav; and not __fish_seen_subcommand_from add remove rm list ls' -a add -d 'add a favourite'
@@ -159,6 +186,7 @@ complete -c skycast -n '__fish_seen_subcommand_from clear' -s h -l help -d 'show
 complete -c skycast -n '__fish_seen_subcommand_from path' -s h -l help -d 'show help'
 complete -c skycast -n '__fish_seen_subcommand_from completion' -s h -l help -d 'show help'
 complete -c skycast -n '__fish_seen_subcommand_from completion; and test (count (commandline -opc)) -eq 2' -a 'bash zsh fish'
+complete -c skycast -n '__fish_seen_subcommand_from mcp' -s h -l help -d 'show help'
 "
 `;
 
@@ -170,14 +198,14 @@ exports[`shell completion > zsh: prints a script that knows the commands 1`] = `
 _skycast() {
   local curcontext="$curcontext" state line
   typeset -A opt_args
-  local -a commands=('now:current weather' 'current:current weather' 'forecast:daily forecast' 'hourly:hour-by-hour forecast with charts' 'compare:compare places side by side' 'config:show or change settings' 'fav:manage favourite places' 'favorites:manage favourite places' 'cache:manage cached responses' 'completion:print a shell completion script')
+  local -a commands=('now:current weather' 'current:current weather' 'forecast:daily forecast' 'hourly:hour-by-hour forecast with charts' 'compare:compare places side by side' 'air:air quality and pollen' 'live:full-screen animated weather; q quits' 'config:show or change settings' 'fav:manage favourite places' 'favorites:manage favourite places' 'cache:manage cached responses' 'completion:print a shell completion script' 'mcp:serve weather tools to AI assistants (Model Context Protocol, stdio)')
   _arguments -C '(-u --units)'{-u,--units}'[unit system]:units:(metric imperial)' '(-l --lang)'{-l,--lang}'[language]:lang:(en tr)' '--json[print JSON, for scripts]' '(-c --compact)'{-c,--compact}'[shorter output]' '--no-color[plain text without colours]' '--ascii[ASCII only, no Unicode symbols]' '--no-cache[always fetch fresh data]' '--verbose[explain what happens, on stderr]' '(-h --help)'{-h,--help}'[show help]' '1: :->command' '*:: :->args'
   case $state in
     command) _describe -t commands command commands ;;
     args)
       case $words[1] in
         now|current)
-          _arguments '--lat[latitude, instead of a city]:lat: ' '--lon[longitude, instead of a city]:lon: ' '--country[only places in this country (ISO code, e.g. TR)]:country: ' '--format[one line for status bars - wttr.in’s % codes (%c %t %w …) or its presets 1–4]:format: ' '(-h --help)'{-h,--help}'[show help]' '(-u --units)'{-u,--units}'[unit system]:units:(metric imperial)' '(-l --lang)'{-l,--lang}'[language]:lang:(en tr)' '--json[print JSON, for scripts]' '(-c --compact)'{-c,--compact}'[shorter output]' '--no-color[plain text without colours]' '--ascii[ASCII only, no Unicode symbols]' '--no-cache[always fetch fresh data]' '--verbose[explain what happens, on stderr]' '(-h --help)'{-h,--help}'[show help]' '*: : '
+          _arguments '--lat[latitude, instead of a city]:lat: ' '--lon[longitude, instead of a city]:lon: ' '--country[only places in this country (ISO code, e.g. TR)]:country: ' '--format[one line for status bars - wttr.in’s % codes (%c %t %w …) or its presets 1–4]:format: ' '--waybar[JSON for a Waybar custom module - the --format line, a tooltip and CSS classes]' '--animate[animate the picture, whatever the setting says (terminals only)]' '--no-animate[don’t animate, whatever the setting says]' '--simulate[show this condition instead of the real one, for demos]:simulate:(clear partly-cloudy cloudy fog drizzle rain heavy-rain freezing-rain showers snow heavy-snow snow-showers thunderstorm hail)' '--night[show it as if it were night]' '(-h --help)'{-h,--help}'[show help]' '(-u --units)'{-u,--units}'[unit system]:units:(metric imperial)' '(-l --lang)'{-l,--lang}'[language]:lang:(en tr)' '--json[print JSON, for scripts]' '(-c --compact)'{-c,--compact}'[shorter output]' '--no-color[plain text without colours]' '--ascii[ASCII only, no Unicode symbols]' '--no-cache[always fetch fresh data]' '--verbose[explain what happens, on stderr]' '(-h --help)'{-h,--help}'[show help]' '*: : '
           ;;
         forecast)
           _arguments '(-d --days)'{-d,--days}'[number of days, 1–16]:days: ' '--lat[latitude, instead of a city]:lat: ' '--lon[longitude, instead of a city]:lon: ' '--country[only places in this country (ISO code, e.g. TR)]:country: ' '(-h --help)'{-h,--help}'[show help]' '(-u --units)'{-u,--units}'[unit system]:units:(metric imperial)' '(-l --lang)'{-l,--lang}'[language]:lang:(en tr)' '--json[print JSON, for scripts]' '(-c --compact)'{-c,--compact}'[shorter output]' '--no-color[plain text without colours]' '--ascii[ASCII only, no Unicode symbols]' '--no-cache[always fetch fresh data]' '--verbose[explain what happens, on stderr]' '(-h --help)'{-h,--help}'[show help]' '*: : '
@@ -187,6 +215,12 @@ _skycast() {
           ;;
         compare)
           _arguments '(-h --help)'{-h,--help}'[show help]' '(-u --units)'{-u,--units}'[unit system]:units:(metric imperial)' '(-l --lang)'{-l,--lang}'[language]:lang:(en tr)' '--json[print JSON, for scripts]' '(-c --compact)'{-c,--compact}'[shorter output]' '--no-color[plain text without colours]' '--ascii[ASCII only, no Unicode symbols]' '--no-cache[always fetch fresh data]' '--verbose[explain what happens, on stderr]' '(-h --help)'{-h,--help}'[show help]' '*: : '
+          ;;
+        air)
+          _arguments '--lat[latitude, instead of a city]:lat: ' '--lon[longitude, instead of a city]:lon: ' '--country[only places in this country (ISO code, e.g. TR)]:country: ' '(-h --help)'{-h,--help}'[show help]' '(-u --units)'{-u,--units}'[unit system]:units:(metric imperial)' '(-l --lang)'{-l,--lang}'[language]:lang:(en tr)' '--json[print JSON, for scripts]' '(-c --compact)'{-c,--compact}'[shorter output]' '--no-color[plain text without colours]' '--ascii[ASCII only, no Unicode symbols]' '--no-cache[always fetch fresh data]' '--verbose[explain what happens, on stderr]' '(-h --help)'{-h,--help}'[show help]' '*: : '
+          ;;
+        live)
+          _arguments '--lat[latitude, instead of a city]:lat: ' '--lon[longitude, instead of a city]:lon: ' '--country[only places in this country (ISO code, e.g. TR)]:country: ' '--simulate[show this condition instead of the real one, for demos]:simulate:(clear partly-cloudy cloudy fog drizzle rain heavy-rain freezing-rain showers snow heavy-snow snow-showers thunderstorm hail)' '--night[show it as if it were night]' '(-h --help)'{-h,--help}'[show help]' '(-u --units)'{-u,--units}'[unit system]:units:(metric imperial)' '(-l --lang)'{-l,--lang}'[language]:lang:(en tr)' '--json[print JSON, for scripts]' '(-c --compact)'{-c,--compact}'[shorter output]' '--no-color[plain text without colours]' '--ascii[ASCII only, no Unicode symbols]' '--no-cache[always fetch fresh data]' '--verbose[explain what happens, on stderr]' '(-h --help)'{-h,--help}'[show help]' '*: : '
           ;;
         config)
           local -a commands=('list:show all settings' 'ls:show all settings' 'get:show one setting' 'set:change a setting' 'unset:go back to the default for a setting' 'reset:go back to the defaults for everything' 'path:show where settings are stored')
@@ -199,13 +233,13 @@ _skycast() {
                   _arguments '(-h --help)'{-h,--help}'[show help]' '(-u --units)'{-u,--units}'[unit system]:units:(metric imperial)' '(-l --lang)'{-l,--lang}'[language]:lang:(en tr)' '--json[print JSON, for scripts]' '(-c --compact)'{-c,--compact}'[shorter output]' '--no-color[plain text without colours]' '--ascii[ASCII only, no Unicode symbols]' '--no-cache[always fetch fresh data]' '--verbose[explain what happens, on stderr]' '(-h --help)'{-h,--help}'[show help]' '*: : '
                   ;;
                 get)
-                  _arguments '(-h --help)'{-h,--help}'[show help]' '(-u --units)'{-u,--units}'[unit system]:units:(metric imperial)' '(-l --lang)'{-l,--lang}'[language]:lang:(en tr)' '--json[print JSON, for scripts]' '(-c --compact)'{-c,--compact}'[shorter output]' '--no-color[plain text without colours]' '--ascii[ASCII only, no Unicode symbols]' '--no-cache[always fetch fresh data]' '--verbose[explain what happens, on stderr]' '(-h --help)'{-h,--help}'[show help]' '1: :(city units lang)'
+                  _arguments '(-h --help)'{-h,--help}'[show help]' '(-u --units)'{-u,--units}'[unit system]:units:(metric imperial)' '(-l --lang)'{-l,--lang}'[language]:lang:(en tr)' '--json[print JSON, for scripts]' '(-c --compact)'{-c,--compact}'[shorter output]' '--no-color[plain text without colours]' '--ascii[ASCII only, no Unicode symbols]' '--no-cache[always fetch fresh data]' '--verbose[explain what happens, on stderr]' '(-h --help)'{-h,--help}'[show help]' '1: :(city units lang animation)'
                   ;;
                 set)
-                  _arguments '--country[only places in this country (ISO code, e.g. TR)]:country: ' '(-h --help)'{-h,--help}'[show help]' '(-u --units)'{-u,--units}'[unit system]:units:(metric imperial)' '(-l --lang)'{-l,--lang}'[language]:lang:(en tr)' '--json[print JSON, for scripts]' '(-c --compact)'{-c,--compact}'[shorter output]' '--no-color[plain text without colours]' '--ascii[ASCII only, no Unicode symbols]' '--no-cache[always fetch fresh data]' '--verbose[explain what happens, on stderr]' '(-h --help)'{-h,--help}'[show help]' '1: :(city units lang)'
+                  _arguments '--country[only places in this country (ISO code, e.g. TR)]:country: ' '(-h --help)'{-h,--help}'[show help]' '(-u --units)'{-u,--units}'[unit system]:units:(metric imperial)' '(-l --lang)'{-l,--lang}'[language]:lang:(en tr)' '--json[print JSON, for scripts]' '(-c --compact)'{-c,--compact}'[shorter output]' '--no-color[plain text without colours]' '--ascii[ASCII only, no Unicode symbols]' '--no-cache[always fetch fresh data]' '--verbose[explain what happens, on stderr]' '(-h --help)'{-h,--help}'[show help]' '1: :(city units lang animation)'
                   ;;
                 unset)
-                  _arguments '(-h --help)'{-h,--help}'[show help]' '(-u --units)'{-u,--units}'[unit system]:units:(metric imperial)' '(-l --lang)'{-l,--lang}'[language]:lang:(en tr)' '--json[print JSON, for scripts]' '(-c --compact)'{-c,--compact}'[shorter output]' '--no-color[plain text without colours]' '--ascii[ASCII only, no Unicode symbols]' '--no-cache[always fetch fresh data]' '--verbose[explain what happens, on stderr]' '(-h --help)'{-h,--help}'[show help]' '1: :(city units lang)'
+                  _arguments '(-h --help)'{-h,--help}'[show help]' '(-u --units)'{-u,--units}'[unit system]:units:(metric imperial)' '(-l --lang)'{-l,--lang}'[language]:lang:(en tr)' '--json[print JSON, for scripts]' '(-c --compact)'{-c,--compact}'[shorter output]' '--no-color[plain text without colours]' '--ascii[ASCII only, no Unicode symbols]' '--no-cache[always fetch fresh data]' '--verbose[explain what happens, on stderr]' '(-h --help)'{-h,--help}'[show help]' '1: :(city units lang animation)'
                   ;;
                 reset)
                   _arguments '(-h --help)'{-h,--help}'[show help]' '(-u --units)'{-u,--units}'[unit system]:units:(metric imperial)' '(-l --lang)'{-l,--lang}'[language]:lang:(en tr)' '--json[print JSON, for scripts]' '(-c --compact)'{-c,--compact}'[shorter output]' '--no-color[plain text without colours]' '--ascii[ASCII only, no Unicode symbols]' '--no-cache[always fetch fresh data]' '--verbose[explain what happens, on stderr]' '(-h --help)'{-h,--help}'[show help]' '*: : '
@@ -256,6 +290,9 @@ _skycast() {
           ;;
         completion)
           _arguments '(-h --help)'{-h,--help}'[show help]' '(-u --units)'{-u,--units}'[unit system]:units:(metric imperial)' '(-l --lang)'{-l,--lang}'[language]:lang:(en tr)' '--json[print JSON, for scripts]' '(-c --compact)'{-c,--compact}'[shorter output]' '--no-color[plain text without colours]' '--ascii[ASCII only, no Unicode symbols]' '--no-cache[always fetch fresh data]' '--verbose[explain what happens, on stderr]' '(-h --help)'{-h,--help}'[show help]' '1: :(bash zsh fish)'
+          ;;
+        mcp)
+          _arguments '(-h --help)'{-h,--help}'[show help]' '(-u --units)'{-u,--units}'[unit system]:units:(metric imperial)' '(-l --lang)'{-l,--lang}'[language]:lang:(en tr)' '--json[print JSON, for scripts]' '(-c --compact)'{-c,--compact}'[shorter output]' '--no-color[plain text without colours]' '--ascii[ASCII only, no Unicode symbols]' '--no-cache[always fetch fresh data]' '--verbose[explain what happens, on stderr]' '(-h --help)'{-h,--help}'[show help]' '*: : '
           ;;
       esac
       ;;

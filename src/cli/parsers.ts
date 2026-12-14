@@ -1,4 +1,9 @@
 import { InvalidArgumentError } from '@commander-js/extra-typings';
+import {
+  isSimulatedCondition,
+  SIMULATED_CONDITIONS,
+  type SimulatedCondition,
+} from '../core/simulate.ts';
 import { isValidCoordinates } from '../core/location.ts';
 import type { Messages } from '../i18n/index.ts';
 import {
@@ -87,13 +92,22 @@ export function statusFormat(t: Messages) {
     } catch (error) {
       if (!(error instanceof StatusFormatError)) throw error;
       throw new InvalidArgumentError(
-        error.kind === 'planned'
-          ? t.cli.formatPlanned(error.code)
-          : t.cli.formatUnknown(
-              error.code,
-              STATUS_CODES.map(code => `%${code}`).join(' ')
-            )
+        t.cli.formatUnknown(
+          error.code,
+          STATUS_CODES.map(code => `%${code}`).join(' ')
+        )
       );
     }
+  };
+}
+
+/** A `--simulate` condition. */
+export function simulatedCondition(t: Messages) {
+  return (value: string): SimulatedCondition => {
+    const name = value.trim().toLowerCase();
+    if (isSimulatedCondition(name)) return name;
+    throw new InvalidArgumentError(
+      t.cli.simulateUnknown(value, SIMULATED_CONDITIONS.join(', '))
+    );
   };
 }

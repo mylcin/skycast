@@ -56,6 +56,16 @@ export const en: Messages = {
   },
   unknownCondition: 'Unknown',
   compass: ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'],
+  moonPhases: {
+    new: 'New moon',
+    'waxing-crescent': 'Waxing crescent',
+    'first-quarter': 'First quarter',
+    'waxing-gibbous': 'Waxing gibbous',
+    full: 'Full moon',
+    'waning-gibbous': 'Waning gibbous',
+    'last-quarter': 'Last quarter',
+    'waning-crescent': 'Waning crescent',
+  },
   uv: {
     low: 'low',
     moderate: 'moderate',
@@ -67,9 +77,12 @@ export const en: Messages = {
     kmh: 'km/h',
     mph: 'mph',
     mm: 'mm',
+    cm: 'cm',
     in: 'in',
     hPa: 'hPa',
     inHg: 'inHg',
+    microgram: 'µg/m³',
+    grains: 'grains/m³',
   },
 
   weather: {
@@ -82,10 +95,18 @@ export const en: Messages = {
     sunset: 'Sunset',
     polarNight: 'Polar night',
     midnightSun: 'Midnight sun',
-    pressure: 'Pressure',
-    clouds: 'Clouds',
     todayRange: (low, high) => `Today ${low} to ${high}`,
+    warmerThanYesterday: difference => `${difference} warmer than yesterday`,
+    colderThanYesterday: difference => `${difference} colder than yesterday`,
+    daylight: 'Daylight',
+    duration: (hours, minutes) =>
+      hours === 0 ? `${minutes}m` : `${hours}h ${minutes}m`,
+    durationChange: (sign, minutes, seconds) =>
+      minutes === 0 ? `${sign}${seconds}s` : `${sign}${minutes}m ${seconds}s`,
+    moon: 'Moon',
+    moonLit: percent => `${percent} lit`,
     chanceOfRain: value => `rain ${value}`,
+    chanceOfSnow: value => `snow ${value}`,
     noData: 'No data for this period yet.',
   },
 
@@ -104,6 +125,8 @@ export const en: Messages = {
     warmer: (high, difference) => `Warmer tomorrow: ${high} (${difference})`,
     colder: (high, difference) => `Colder tomorrow: ${high} (${difference})`,
     tomorrowAt: time => `${time} tomorrow`,
+    shortestDay: 'Shortest day of the year: days get longer from tomorrow',
+    longestDay: 'Longest day of the year: days get shorter from tomorrow',
   },
 
   forecast: {
@@ -112,10 +135,11 @@ export const en: Messages = {
     condition: 'Condition',
     low: 'Low',
     high: 'High',
-    range: 'Range',
     rain: 'Rain',
+    precip: 'Precip.',
     precipitation: 'Amount',
     wind: 'Wind',
+    gusts: 'Gusts',
   },
 
   hourly: {
@@ -124,6 +148,7 @@ export const en: Messages = {
     time: 'Time',
     temperature: 'Temp',
     rain: 'Rain',
+    precip: 'Precip.',
     condition: 'Condition',
     wind: 'Wind',
     rainPeak: value => `peak ${value}`,
@@ -131,7 +156,6 @@ export const en: Messages = {
   },
 
   compare: {
-    title: count => `${count} places`,
     place: 'Place',
     now: 'Now',
     feelsLike: 'Feels',
@@ -139,6 +163,75 @@ export const en: Messages = {
     wind: 'Wind',
     humidity: 'Humidity',
     today: 'Today',
+  },
+
+  notes: {
+    umbrellaNow: 'Take an umbrella.',
+    umbrellaFrom: time => `Take an umbrella if you are out after ${time}.`,
+    sunscreen: uv => `Use sunscreen: UV reaches ${uv} today.`,
+    jacket: value => `Wear a jacket: it feels like ${value}.`,
+    frost: (day, low) => `${day}: frost likely, low ${low}`,
+    ice: day => `${day}: icy roads possible`,
+    heat: (day, high) => `${day}: extremely hot, high ${high}`,
+    dust: value => `Desert dust in the air: ${value}`,
+    unofficial: 'not an official warning',
+    officialWarnings: url => `Official warnings: ${url}`,
+  },
+
+  air: {
+    title: 'Air quality',
+    label: 'Air',
+    europeanAqiLevels: {
+      good: 'Good',
+      fair: 'Fair',
+      moderate: 'Moderate',
+      poor: 'Poor',
+      'very-poor': 'Very poor',
+      'extremely-poor': 'Extremely poor',
+    },
+    usAqiLevels: {
+      good: 'Good',
+      moderate: 'Moderate',
+      sensitive: 'Unhealthy for sensitive groups',
+      unhealthy: 'Unhealthy',
+      'very-unhealthy': 'Very unhealthy',
+      hazardous: 'Hazardous',
+    },
+    europeanAqi: value => `EAQI ${value}`,
+    usAqi: value => `US AQI ${value}`,
+    peak: index => `peak ${index}`,
+    pm25: 'PM2.5',
+    pm10: 'PM10',
+    ozone: 'Ozone',
+    nitrogenDioxide: 'NO₂',
+    dust: 'Dust',
+    pollen: 'Pollen',
+    pollenKinds: {
+      alder: 'Alder',
+      birch: 'Birch',
+      grass: 'Grass',
+      mugwort: 'Mugwort',
+      olive: 'Olive',
+      ragweed: 'Ragweed',
+    },
+    pollenLevels: {
+      none: 'none',
+      low: 'low',
+      moderate: 'moderate',
+      high: 'high',
+      'very-high': 'very high',
+    },
+    pollenLine: (kind, level) => `${kind} pollen ${level}`,
+    noPollen:
+      'No pollen forecast here: CAMS forecasts pollen for Europe only, in season.',
+    noData: 'No air-quality data for this place.',
+  },
+
+  live: {
+    quit: 'q quit',
+    asOf: time => `as of ${time}`,
+    offline: time => `offline · data from ${time}`,
+    tooSmall: 'Make the window bigger.',
   },
 
   cli: {
@@ -173,12 +266,19 @@ export const en: Messages = {
       hours: 'number of hours, 1–168',
       format:
         'one line for status bars: wttr.in’s % codes (%c %t %w …) or its presets 1–4',
+      waybar:
+        'JSON for a Waybar custom module: the --format line, a tooltip and CSS classes',
+      animate:
+        'animate the picture, whatever the setting says (terminals only)',
+      noAnimate: 'don’t animate, whatever the setting says',
+      simulate: 'show this condition instead of the real one, for demos',
+      night: 'show it as if it were night',
     },
     arguments: {
       city: 'place name; add the country to be precise: "Paris, France"',
       cities: 'two or more places; quote names with spaces',
       shell: 'bash, zsh or fish',
-      key: 'city, units or lang',
+      key: 'city, units, lang or animation',
       value: 'the new value',
       favorite: 'name or number from "fav list"',
     },
@@ -187,6 +287,9 @@ export const en: Messages = {
       forecast: 'daily forecast',
       hourly: 'hour-by-hour forecast with charts',
       compare: 'compare places side by side',
+      air: 'air quality and pollen',
+      live: 'full-screen animated weather; q quits',
+      mcp: 'serve weather tools to AI assistants (Model Context Protocol, stdio)',
       config: 'show or change settings',
       configList: 'show all settings',
       configGet: 'show one setting',
@@ -240,9 +343,12 @@ export const en: Messages = {
       `“${value}” is not a two-letter country code (TR, DE, US…).`,
     formatUnknown: (code, codes) =>
       `“%${code}” is not a format code. Codes: ${codes}; %% is a percent sign.`,
-    formatPlanned: code =>
-      `“%${code}” is a wttr.in code skycast does not support yet.`,
+    simulateUnknown: (value, conditions) =>
+      `“${value}” is not a condition to simulate. Conditions: ${conditions}.`,
+    liveNeedsTerminal:
+      'skycast live needs a terminal: run it without a pipe or redirect.',
     formatWithJson: '--format and --json can’t be used together.',
+    waybarWithJson: '--waybar and --json can’t be used together.',
     compareNeedsTwo: 'Compare needs at least two places.',
     compareTooMany: max => `Compare up to ${max} places at a time.`,
     compareFailed: (query, reason) => `${query}: ${reason}`,
@@ -285,7 +391,6 @@ export const en: Messages = {
     },
 
     config: {
-      keys: { city: 'city', units: 'units', lang: 'lang' },
       notSet: 'not set',
       automatic: value => `${value} (automatic)`,
       fromEnv: (value, variable) => `${value} (from ${variable})`,
@@ -297,8 +402,6 @@ export const en: Messages = {
           : `Settings are back to their defaults; ${favorites === 1 ? '1 favourite was' : `${favorites} favourites were`} kept.`,
       resetBackup: path =>
         `Settings are back to their defaults. The old file is at ${path}.`,
-      unknownKey: (key, keys) =>
-        `There is no setting called “${key}”. Settings: ${keys}.`,
       invalidValue: (key, value, allowed) =>
         `“${value}” is not a valid ${key}. Use one of: ${allowed}.`,
     },

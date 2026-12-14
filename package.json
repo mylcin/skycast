@@ -1,7 +1,8 @@
 {
   "name": "skycast",
   "version": "0.3.0",
-  "description": "Weather in your terminal: ASCII art, color-coded temperatures, forecasts and side-by-side city comparisons. No API key needed.",
+  "mcpName": "io.github.mylcin/skycast",
+  "description": "Weather for your terminal, status bar and AI assistant: ASCII skies, wttr.in-style one-line formats, forecasts, air quality and an MCP server. No API key, and it answers from its cache when offline.",
   "keywords": [
     "weather",
     "forecast",
@@ -9,6 +10,17 @@
     "terminal",
     "ascii-art",
     "open-meteo",
+    "wttr",
+    "tmux",
+    "waybar",
+    "polybar",
+    "status-bar",
+    "air-quality",
+    "pollen",
+    "moon-phase",
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
     "sparkline",
     "command-line"
   ],
@@ -36,6 +48,7 @@
   "scripts": {
     "dev": "node src/cli.ts",
     "build": "tsdown --publint",
+    "size": "node scripts/size-budget.ts",
     "typecheck": "tsc",
     "lint": "eslint .",
     "format": "prettier --write .",
@@ -46,7 +59,7 @@
     "coverage": "vitest run --project unit --coverage",
     "check": "npm run lint && npm run typecheck && npm run format:check && npm test",
     "changeset": "changeset",
-    "version-packages": "changeset version && npm install --package-lock-only --ignore-scripts",
+    "version-packages": "changeset version && node scripts/sync-server-json.ts && npm install --package-lock-only --ignore-scripts",
     "release": "npm run build && changeset publish",
     "prepack": "tsdown",
     "prepare": "lefthook install",
@@ -55,7 +68,7 @@
     "fixtures:serve": "node scripts/fixture-server.ts"
   },
   "engines": {
-    "node": "^20.19.0 || >=22.13.0"
+    "node": ">=22.13.0"
   },
   "publishConfig": {
     "access": "public"
@@ -68,7 +81,8 @@
     "@commitlint/config-conventional": "^21.2.3",
     "@eslint/js": "^10.0.1",
     "@inquirer/select": "^5.2.5",
-    "@types/node": "~20.19.43",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@types/node": "~22.19.0",
     "@vitest/coverage-v8": "~4.1.11",
     "ansis": "^4.4.0",
     "commander": "~14.0.3",

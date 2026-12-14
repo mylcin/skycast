@@ -26,11 +26,18 @@ jobs:
           cache: npm
           registry-url: https://registry.npmjs.org
       - run: npm ci
+      # Pull requests opened by this workflow don't start CI on their own, so
+      # the commit that gets published is checked here, before anything ships.
+      - name: Lint, types, format and unit tests
+        run: npm run check
+      - name: Build and run the bundle end to end
+        run: npm run build && npm run test:e2e
       - uses: changesets/action@v2
         with:
           # `changeset version` bumps package.json only; the npm script also
-          # writes the new version into package-lock.json. A script, because
-          # the action runs this command without a shell, so `&&` wouldn't work.
+          # writes the new version into server.json (the MCP Registry entry)
+          # and package-lock.json. A script, because the action runs this
+          # command without a shell, so `&&` wouldn't work.
           version-script: npm run version-packages
           publish-script: npm run release
           commit-message: 'chore: version packages'

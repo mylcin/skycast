@@ -3,6 +3,7 @@ import type {
   UnitSystem,
   WeatherReport,
 } from '../core/models.ts';
+import { isSnow } from '../core/conditions.ts';
 import { conditionText, footer, header, localToday } from './common.ts';
 import type { RenderContext } from './context.ts';
 import {
@@ -43,7 +44,10 @@ function charts(report: WeatherReport, ctx: RenderContext): string[] {
   const { t, paint, symbols } = ctx;
   const units = report.units;
   const hours = report.hourly;
-  const labels = [t.hourly.temperature, t.hourly.rain];
+  const chance = hours.some(h => isSnow(h.weatherCode))
+    ? t.hourly.precip
+    : t.hourly.rain;
+  const labels = [t.hourly.temperature, chance];
   const labelWidth = Math.max(...labels.map(l => l.length)) + 2;
 
   const known = hours
@@ -203,7 +207,9 @@ export function renderHourly(
       cell: h => conditionText(h.weatherCode, t),
     },
     {
-      header: t.hourly.rain,
+      header: report.hourly.some(h => isSnow(h.weatherCode))
+        ? t.hourly.precip
+        : t.hourly.rain,
       align: 'right',
       priority: 3,
       cell: h =>

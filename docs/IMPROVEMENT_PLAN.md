@@ -68,7 +68,7 @@ renderer.
 | JSON, compact, colour, ASCII    | `renderers/json.ts`, `cli/terminal.ts`, `renderers/symbols.ts`                                                 | `schemaVersion: 1`; errors as one JSON line on stderr                                                                 |
 | Shell completion                | `cli/completion.ts`                                                                                            | Generated from the command tree for bash 3.2+, zsh, fish                                                              |
 | Tooling                         | `vitest.config.ts`, `eslint.config.js`, `.github/workflows/*.yml`                                              | Coverage gates 95/95/95/85; CI on Linux/macOS/Windows × Node 20/22/24; tarball install smoke test                     |
-| Screenshots and demo            | `scripts/screenshot.ts` (real CLI → SVG), `demo/demo.tape` (vhs, CI `workflow_dispatch`, GIF is not committed) | The README shows the SVGs, so art changes mean regenerating them with `npm run screenshots`                           |
+| Screenshots and demo            | `scripts/screenshot.ts` (real CLI → SVG), `demo/demo.tape` (vhs, CI `workflow_dispatch`, GIF committed in 0.4) | The README shows the SVGs, so art changes mean regenerating them with `npm run screenshots`                           |
 
 ## 3. Architecture and data flow
 
@@ -507,25 +507,28 @@ No second test framework is needed.
 
 ## 10. Prioritised roadmap
 
-| Order | ID          | Priority | Effort | What                                                        | Status (§12)     |
-| ----- | ----------- | -------- | ------ | ----------------------------------------------------------- | ---------------- |
-| 1     | B1          | P0       | S      | Keep unknown settings keys when writing                     | Done             |
-| 2     | B2          | P0       | XS     | No `Infinity°` without temperatures                         | Done             |
-| 3     | U1, B4, B5  | P1       | M      | Visual system, redrawn and new pictures, code-aware mapping | Done             |
-| 4     | F2          | P1       | XS     | `npm run art` showcase                                      | Done             |
-| 5     | U2, B3      | P1       | S      | Honest sparkline scale                                      | Done             |
-| 6     | –           | P1       | XS     | Regenerate README screenshots                               | Done             |
-| 7     | F1          | P1       | M      | "What changes next" line                                    | Done             |
-| 8     | B7, F7      | P2       | XS     | `meta.staleBecause` in JSON                                 | Done             |
-| 9     | F6, R1      | P2       | S      | Faster stale fallback                                       | Done (#11)       |
-| 10    | B6, U3      | P2       | S      | Condition-aware precipitation words in English              | Needs a decision |
-| 11    | F3          | P2       | S      | `--format` for status lines                                 | Done             |
-| 12    | F5          | P2       | S      | Snowfall and gusts in the daily view                        | Proposed         |
-| 13    | R2          | P2       | S      | Race-free stale-lock takeover                               | Done (#11)       |
-| 14    | U4, F8      | P2       | S      | Light palette setting                                       | Proposed         |
-| 15    | F9          | P2       | S      | `cache info`                                                | Proposed         |
-| 16    | B8, R4      | P3       | XS     | Remove dead strings, type the JSON printers                 | Proposed         |
-| 17    | F10–F12, F4 | P3       | S–M    | Sunrise scenes, animation, notes, 15-minute timing          | Validate first   |
+| Order | ID         | Priority | Effort | What                                                        | Status (§12)   |
+| ----- | ---------- | -------- | ------ | ----------------------------------------------------------- | -------------- |
+| 1     | B1         | P0       | S      | Keep unknown settings keys when writing                     | Done           |
+| 2     | B2         | P0       | XS     | No `Infinity°` without temperatures                         | Done           |
+| 3     | U1, B4, B5 | P1       | M      | Visual system, redrawn and new pictures, code-aware mapping | Done           |
+| 4     | F2         | P1       | XS     | `npm run art` showcase                                      | Done           |
+| 5     | U2, B3     | P1       | S      | Honest sparkline scale                                      | Done           |
+| 6     | –          | P1       | XS     | Regenerate README screenshots                               | Done           |
+| 7     | F1         | P1       | M      | "What changes next" line                                    | Done           |
+| 8     | B7, F7     | P2       | XS     | `meta.staleBecause` in JSON                                 | Done           |
+| 9     | F6, R1     | P2       | S      | Faster stale fallback                                       | Done (#11)     |
+| 10    | B6, U3     | P2       | S      | Condition-aware precipitation words in English              | Done           |
+| 11    | F3         | P2       | S      | `--format` for status lines                                 | Done           |
+| 12    | F5         | P2       | S      | Snowfall and gusts in the daily view                        | Done           |
+| 13    | R2         | P2       | S      | Race-free stale-lock takeover                               | Done (#11)     |
+| 14    | U4, F8     | P2       | S      | Light palette setting                                       | Proposed       |
+| 15    | F9         | P2       | S      | `cache info`                                                | Proposed       |
+| 16    | B8, R4     | P3       | XS     | Remove dead strings, type the JSON printers                 | Done           |
+| 17    | F11, F12   | P3       | M      | Animation and `live`; tips and unofficial advisories        | Done           |
+| 18    | F10, F4    | P3       | S–M    | Sunrise scenes, 15-minute timing                            | Validate first |
+| 19    | –          | P2       | M      | `skycast mcp` for AI assistants                             | Done           |
+| 20    | –          | P1       | S      | README pitch and comparison, Turkish README, docs pages     | Done           |
 
 ## 11. Acceptance criteria and verification commands
 
@@ -679,6 +682,214 @@ gives up after 500 ms.
   cache first, the refresh itself fetching, `--no-cache`, day-old data)
   and one e2e test in which the real detached copy rewrites an aged entry.
 
-**Not done, on purpose:** B6 changes what every English user reads and
-needs a wording decision; the P2 and P3 items are proposals with
+**Step 9 — 0.4 groundwork** (the 0.4 release ships several pieces
+together; this one makes the package and its release process sturdier).
+
+- Node 20 is dropped (end of life 30 April 2026): `engines` is
+  `>=22.13.0`, `@types/node` follows 22, and CI tests Node 22, 24 and 26.
+  Dependabot no longer holds back majors that only dropped Node 20.
+- Development dependencies were updated within their ranges, which
+  cleared all 19 `npm audit` findings, including one in zod, which is
+  bundled into `dist`.
+- `release.yml` runs `npm run check`, the build and the e2e tests before
+  the changesets step, because version pull requests opened by that
+  workflow don't start CI by themselves (they wait for approval).
+- `SECURITY.md` (private reporting through GitHub, scope),
+  `CODE_OF_CONDUCT.md`, a fuller "Adding a language" guide in
+  CONTRIBUTING, and Scorecard and CodeQL workflows.
+- `scripts/size-budget.ts` (`npm run size`, in CI) keeps the entry chunk
+  under 270 kB, since every status-bar refresh parses it.
+- Geocoding text is stripped of C0, DEL and C1 control characters, so an
+  answer can't move the cursor or recolour the terminal.
+- B8 and R4: the unused message keys are gone, and `renderJson` takes a
+  typed `JsonObject` instead of `as never`.
+
+**Step 10 — Yesterday, the moon, daylight and richer daily data.**
+
+- `now` asks for yesterday in the same request (`past_days=1`, which
+  adds a day to `daily` and nothing to `hourly` when `forecast_hours` is
+  set) and says "6° colder than yesterday" when the highs differ by 2° or
+  more (4 °F). The sun line adds the day length and how much daylight it
+  gained or lost; on a solstice, `changes` says that the days turn.
+- Open-Meteo's `moon_phase` (0 new, 0.5 full) gives the phase name and how
+  much is lit, `(1 − cos 2πp) / 2`. Moonrise and moonset are kept in JSON.
+- F5: daily `snowfall_sum` and `wind_gusts_10m_max`, current
+  `dew_point_2m`. Snow days show centimetres (inches) instead of
+  millimetres of water; a gusts column is the first to go when narrow.
+- Status lines gain `%m`, `%M` and `%e`. JSON gains `yesterday`,
+  `dewPoint`, `snowfallSum`, `windGustsMax` and `moon` without a schema
+  bump. The new variables are optional in the schema, so 0.3's cache
+  still parses.
+- Optional parts (yesterday, daylight) join a line only when they fit, so
+  narrow terminals keep the same number of lines.
+- Fixture: one live request, `forecast-istanbul-past-day.json`.
+
+**Step 11 — Waybar, twilight codes and B6.**
+
+- `now --waybar`: one line of JSON for a Waybar custom module (`text`,
+  `tooltip`, `class`, `alt`), escaped for Pango markup, never coloured,
+  cache first like `--format`, and a usage error with `--json`.
+- `src/core/sun.ts` ports SunCalc's sun position formulas (BSD-2-Clause,
+  notice kept) for `%D`, `%z` and `%d`. They agree with Open-Meteo's
+  sunrise and sunset within two minutes, and give twilight without a
+  sunrise in polar night. Every wttr.in code now works, so the "not
+  supported yet" error and its message are gone.
+- B6: "snow 80%" on snow days, and "Precip." for a table column when any
+  row is snow. Turkish already says "yağış".
+- The README explains Open-Meteo's weighted call count (37 variables,
+  about four calls a request, at most some 550 a day from a status bar).
+
+**Step 12 — Air quality and pollen.**
+
+- A second provider, `providers/open-meteo/air-quality.ts`, on Open-Meteo's
+  CAMS endpoint (`SKYCAST_AIR_QUALITY_URL` for tests and self-hosting),
+  cached for an hour. `now` asks for it alongside the forecast and leaves
+  its line out when it fails; `--format` and `--compact` don't ask.
+- `core/air.ts` holds the bands: EEA's European AQI, the US EPA's AQI, and
+  pollen classes per kind from MeteoSwiss (olive from the Spanish
+  Aerobiology Network), all listed with sources in `docs/thresholds.md`.
+- `skycast air` shows the band, both indices, pollutants, today's and
+  tomorrow's peaks, and pollen by kind; JSON gains `air` (null on failure).
+- Fixture: one live request, `air-istanbul.json`.
+
+**Step 13 — F12, tips and unofficial advisories.** Only from data skycast
+already has: an umbrella when rain is likely within the next hours, sun
+cream from UV 6, a jacket at 10° feels-like (50 °F); frost, ice, 35° heat
+and desert dust over the WHO PM10 guideline today or tomorrow, each marked
+"not an official warning", with MGM's warnings page for places in Turkey.
+One tip at most, never in `--format`, `--compact` or the Waybar tooltip.
+
+**Step 14 — F11, animation, `live`, and R3.**
+
+- `src/cli/screen.ts` owns every terminal change that must be undone
+  (hidden cursor, alternate screen, raw mode) and writes frames inside
+  DECSET 2026 markers. `restoreTerminal()` undoes what is still in effect;
+  `src/cli.ts` calls it on a second Ctrl+C, SIGTERM and exit. The spinner
+  registers its hidden cursor there: R3 is fixed.
+- `src/renderers/animation.ts` animates the 13 × 5 pictures and
+  `src/renderers/live.ts` draws a sky of any size (rain leaning with the
+  wind, drifting snow and fog, flashes, stars). Both are pure and seeded,
+  so frames are snapshot tested.
+- `now --animate` (or `config set animation on`, `SKYCAST_ANIMATION`)
+  prints the static report, replays the picture in place for 2.5 seconds
+  and ends on the still picture. It only runs on a terminal and when the
+  whole view fits on screen. `skycast live` is full screen until q, Esc or
+  Ctrl+C. Both are separate chunks, so the entry stays under budget.
+- `--simulate <condition>` and `--night` change the condition shown, for
+  demos and screenshots.
+- `tests/e2e/terminal.test.ts` runs the built CLI in a real
+  pseudo-terminal through script(1) and checks that Ctrl+C, q and the
+  spinner leave the cursor, screen and line mode as they were.
+
+**Step 15 — `skycast mcp`.**
+
+- A Model Context Protocol server on stdio, written by hand in
+  `src/cli/mcp/` (JSON-RPC framing, version negotiation from 2024-11-05
+  to 2025-11-25, ping, tools, cancellation) and loaded as its own chunk.
+- Six read-only tools reuse the commands' own steps, so each returns the
+  `--json` payload (`structuredContent`, and as text for older clients)
+  and the `--compact` text. `compare` and `air` gained small helpers for
+  that. A call without a place gets the saved default place.
+- Tool input is parsed with zod; its JSON Schema is written out next to it
+  rather than made with `z.toJSONSchema`, which would have added 7 kB to
+  the entry chunk. A unit test checks that the two agree.
+- `tests/e2e/mcp.test.ts` drives the built CLI with the official SDK
+  client (a devDependency only). `docs/mcp.md` covers Claude Code, Claude
+  Desktop, Cursor and VS Code; `server.json` is the MCP Registry entry,
+  kept at package.json's version by `npm run version-packages`.
+
+**Step 16 — README and docs.**
+
+- The README opens with one sentence that places skycast next to
+  wttr.in, the OpenSSF Scorecard badge and `npx skycast Istanbul` as the
+  first command, adds "No telemetry" to the features and a comparison with
+  wttr.in, weathr and linecast that says where each is stronger (from
+  their READMEs, December 2026).
+- The long reference sections moved out: `docs/status-bars.md` (codes,
+  tmux, Waybar, polybar, starship, and a Home Assistant command line
+  sensor reading `--json`) and `docs/json.md`. The README keeps a short
+  version of each with a link.
+- `README.tr.md` is a shorter Turkish README with Turkish examples; the
+  reference pages stay in English.
+- `demo/demo.tape` now shows `now --animate --simulate rain`, `air`,
+  `--format` and `--lang tr`, unsets `CI` so vhs-action can animate, and
+  clears the screen off camera so each command stays above its output.
+  `docs/demo.gif` (vhs 2.0, 38 s, 181 kB) is now committed and leads the
+  README; the `now` screenshot moved to the usage section. The SVG
+  screenshots were regenerated and now show the air-quality line.
+
+**Step 17 — a sky drawn from the data.**
+
+The 2.5-second animation of step 14 read as quick and stiff next to the
+rest, and the 13 × 5 pictures looked like wttr.in's. So `now`, `--animate`
+and `live` got a picture of their own, in terminals that can show it.
+
+- `src/renderers/sky.ts` draws a sky in half-block pixels, two to a
+  character cell, from a scene made of the report: the sun and the moon at
+  their real elevation and azimuth (`sunPosition` and `moonPosition` in
+  `src/core/sun.ts`, SunCalc's formulas), facing the equator; the moon in
+  the reported phase; cloud cover kept within what the condition allows;
+  rain, drizzle, freezing rain, hail and snow by the measured amount and
+  leaning with the wind; fog; snow lying on the ground. It is seeded and
+  pure, 20 frames a second, and loaded as its own chunk only when the
+  terminal has 256 colours, Unicode and 73 columns.
+- `src/cli/painter.ts` turns one frame into the next by writing only the
+  cells that changed, inside DECSET 2026, and never the last column.
+  `now --animate` moves the cursor relative to the line under the view, so
+  it works after scrolling and never touches the readings beside the sky;
+  `live` uses the same painter for both its skies.
+- Glitches found and fixed on the way: a character on a cell whose halves
+  differ a lot flickers as drops pass, so such cells keep their half block;
+  colours are quantised so slow drifts don't rewrite cells every frame;
+  rain starts inside the cloud rather than at its edge; the first
+  lightning comes after the still picture; splashes from a wider window
+  no longer land outside a narrower one.
+- `tests/helpers/terminal.ts` is a small virtual terminal. Tests replay
+  `now --animate`, `live` and long runs of the painter through it and check
+  the screen against a full repaint, with no wraps and no writes to the
+  last column. `scripts/screenshot.ts` draws half blocks as rectangles, and
+  `docs/demo.gif` and the SVGs were made again.
+
+**Step 18 — animation on by default, and any key ends it.**
+
+With the sky of step 17 the animation became the part people remember,
+and one most of them would never find behind a flag. So `now` plays it by
+default in a terminal; `--no-animate`, `SKYCAST_ANIMATION=0` and
+`config set animation off` turn it off.
+
+- While it plays, stdin is in raw mode (registered with `screen.ts`, so it
+  is put back on every way out): what is typed is no longer echoed over
+  the picture, where an Enter used to scroll the screen and draw the rest
+  of the frames a line too low. Any key, Ctrl+C included, ends it where it
+  is with exit code 0, since the report is already printed; Ctrl+C as a
+  signal still exits as cancelled.
+- It needs a keyboard to be skipped with: no animation unless stdin is a
+  terminal that can go raw, besides the old rules (stdout a terminal, not
+  CI, not `TERM=dumb`, not `--json`, `--compact`, `--format`, `--waybar`,
+  the whole view on screen).
+- The pseudo-terminal test of a double Ctrl+C during the spinner began to
+  hang, on HEAD as well, and hid a real bug behind it. R3 nested two
+  `process.once('SIGINT')` handlers, the second added after the first
+  had aborted. Between the two Node had no listener and put back the
+  default action, so a quick second Ctrl+C killed skycast outright,
+  cursor hidden (10 of 10 with two signals 2 ms apart). One `process.on`
+  listener now serves both presses. The hang was the test's own shell, a
+  non-interactive `sh` that the same late Ctrl+C ended before it printed
+  the exit code; it now ignores Ctrl+C, as the shell a person types in
+  does, and the test fails instead of hanging when the cursor stays
+  hidden.
+- The demo GIF showed a night sky beside "12:30", because the fixture
+  was saved at night. With `FIXTURE_DAYLIGHT=1` the fixture server sets
+  day or night by the sun at the moved current time; the tests leave it
+  off, so their output doesn't depend on the hour they run at.
+- The GIF now types plain `skycast now Istanbul`, as a reader would, not
+  `--animate --simulate rain`. `FIXTURE_CONDITION=rain` makes the fixture
+  server report rain as Istanbul's current condition, in `compare` too,
+  so every view in the GIF agrees. vhs's terminal draws 24-bit colour but
+  advertises 256, which turned the grey-blue rain sky teal; the tape now
+  sets `COLORTERM=truecolor` (529 kB, up from 279 kB). It also clears its
+  cache first, which would otherwise replay an earlier recording's
+  weather, and stops the fixture server at the end.
+
+**Not done, on purpose:** the P2 and P3 items are proposals with
 acceptance criteria above.

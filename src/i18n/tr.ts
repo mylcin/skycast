@@ -60,6 +60,16 @@ export const tr: Messages = {
   },
   unknownCondition: 'Bilinmiyor',
   compass: ['K', 'KD', 'D', 'GD', 'G', 'GB', 'B', 'KB'],
+  moonPhases: {
+    new: 'Yeni ay',
+    'waxing-crescent': 'Büyüyen hilal',
+    'first-quarter': 'İlk dördün',
+    'waxing-gibbous': 'Büyüyen şişkin ay',
+    full: 'Dolunay',
+    'waning-gibbous': 'Küçülen şişkin ay',
+    'last-quarter': 'Son dördün',
+    'waning-crescent': 'Küçülen hilal',
+  },
   uv: {
     low: 'düşük',
     moderate: 'orta',
@@ -71,9 +81,12 @@ export const tr: Messages = {
     kmh: 'km/sa',
     mph: 'mil/sa',
     mm: 'mm',
+    cm: 'cm',
     in: 'inç',
     hPa: 'hPa',
     inHg: 'inHg',
+    microgram: 'µg/m³',
+    grains: 'tane/m³',
   },
 
   weather: {
@@ -86,10 +99,20 @@ export const tr: Messages = {
     sunset: 'Gün batımı',
     polarNight: 'Kutup gecesi',
     midnightSun: 'Gece yarısı güneşi',
-    pressure: 'Basınç',
-    clouds: 'Bulut',
     todayRange: (low, high) => `Bugün ${low} ile ${high} arası`,
+    warmerThanYesterday: difference => `dünden ${difference} sıcak`,
+    colderThanYesterday: difference => `dünden ${difference} soğuk`,
+    daylight: 'Gün ışığı',
+    duration: (hours, minutes) =>
+      hours === 0 ? `${minutes} dk` : `${hours} sa ${minutes} dk`,
+    durationChange: (sign, minutes, seconds) =>
+      minutes === 0
+        ? `${sign}${seconds} sn`
+        : `${sign}${minutes} dk ${seconds} sn`,
+    moon: 'Ay',
+    moonLit: percent => `${percent} aydınlık`,
     chanceOfRain: value => `yağış ${value}`,
+    chanceOfSnow: value => `yağış ${value}`,
     noData: 'Bu dönem için henüz veri yok.',
   },
 
@@ -109,6 +132,8 @@ export const tr: Messages = {
     warmer: (high, difference) => `Yarın daha sıcak: ${high} (${difference})`,
     colder: (high, difference) => `Yarın daha soğuk: ${high} (${difference})`,
     tomorrowAt: time => `yarın ${time}`,
+    shortestDay: 'Yılın en kısa günü: yarından itibaren günler uzuyor',
+    longestDay: 'Yılın en uzun günü: yarından itibaren günler kısalıyor',
   },
 
   forecast: {
@@ -117,10 +142,11 @@ export const tr: Messages = {
     condition: 'Durum',
     low: 'Min',
     high: 'Maks',
-    range: 'Aralık',
     rain: 'Yağış',
+    precip: 'Yağış',
     precipitation: 'Miktar',
     wind: 'Rüzgâr',
+    gusts: 'Hamle',
   },
 
   hourly: {
@@ -129,6 +155,7 @@ export const tr: Messages = {
     time: 'Saat',
     temperature: 'Sıcaklık',
     rain: 'Yağış',
+    precip: 'Yağış',
     condition: 'Durum',
     wind: 'Rüzgâr',
     rainPeak: value => `en fazla ${value}`,
@@ -136,7 +163,6 @@ export const tr: Messages = {
   },
 
   compare: {
-    title: count => `${count} yer`,
     place: 'Yer',
     now: 'Şimdi',
     feelsLike: 'Hissedilen',
@@ -144,6 +170,75 @@ export const tr: Messages = {
     wind: 'Rüzgâr',
     humidity: 'Nem',
     today: 'Bugün',
+  },
+
+  notes: {
+    umbrellaNow: 'Şemsiye alın.',
+    umbrellaFrom: time => `${time} sonrasında dışarıdaysanız şemsiye alın.`,
+    sunscreen: uv => `Güneş kremi sürün: UV bugün ${uv} seviyesine çıkıyor.`,
+    jacket: value => `Mont giyin: hissedilen ${value}.`,
+    frost: (day, low) => `${day}: don bekleniyor, en düşük ${low}`,
+    ice: day => `${day}: buzlanma olabilir`,
+    heat: (day, high) => `${day}: aşırı sıcak, en yüksek ${high}`,
+    dust: value => `Havada çöl tozu: ${value}`,
+    unofficial: 'resmî uyarı değildir',
+    officialWarnings: url => `Resmî uyarılar: ${url}`,
+  },
+
+  air: {
+    title: 'Hava kalitesi',
+    label: 'Hava',
+    europeanAqiLevels: {
+      good: 'İyi',
+      fair: 'Makul',
+      moderate: 'Orta',
+      poor: 'Kötü',
+      'very-poor': 'Çok kötü',
+      'extremely-poor': 'Son derece kötü',
+    },
+    usAqiLevels: {
+      good: 'İyi',
+      moderate: 'Orta',
+      sensitive: 'Hassas gruplar için sağlıksız',
+      unhealthy: 'Sağlıksız',
+      'very-unhealthy': 'Çok sağlıksız',
+      hazardous: 'Tehlikeli',
+    },
+    europeanAqi: value => `EAQI ${value}`,
+    usAqi: value => `ABD AQI ${value}`,
+    peak: index => `en yüksek ${index}`,
+    pm25: 'PM2,5',
+    pm10: 'PM10',
+    ozone: 'Ozon',
+    nitrogenDioxide: 'NO₂',
+    dust: 'Toz',
+    pollen: 'Polen',
+    pollenKinds: {
+      alder: 'Kızılağaç',
+      birch: 'Huş',
+      grass: 'Çimen',
+      mugwort: 'Pelin',
+      olive: 'Zeytin',
+      ragweed: 'Ambrosia',
+    },
+    pollenLevels: {
+      none: 'yok',
+      low: 'düşük',
+      moderate: 'orta',
+      high: 'yüksek',
+      'very-high': 'çok yüksek',
+    },
+    pollenLine: (kind, level) => `${kind} poleni ${level}`,
+    noPollen:
+      'Burada polen tahmini yok: CAMS polen tahminini yalnızca Avrupa için, mevsiminde yapıyor.',
+    noData: 'Bu yer için hava kalitesi verisi yok.',
+  },
+
+  live: {
+    quit: 'q çıkış',
+    asOf: time => `${time} itibarıyla`,
+    offline: time => `çevrimdışı · ${time} verisi`,
+    tooSmall: 'Pencereyi büyütün.',
   },
 
   cli: {
@@ -178,12 +273,18 @@ export const tr: Messages = {
       hours: 'saat sayısı, 1–168',
       format:
         'durum çubukları için tek satır: wttr.in’in % kodları (%c %t %w …) ya da 1–4 hazır biçimleri',
+      waybar:
+        'Waybar özel modülü için JSON: --format satırı, ipucu metni ve CSS sınıfları',
+      animate: 'ayar ne derse desin resmi canlandır (yalnızca terminalde)',
+      noAnimate: 'ayar ne derse desin canlandırma',
+      simulate: 'gerçek durum yerine bunu göster, demo için',
+      night: 'geceymiş gibi göster',
     },
     arguments: {
       city: 'yer adı; kesin olmak için ülkeyi ekleyin: "Paris, Fransa"',
       cities: 'iki ya da daha fazla yer; boşluk içerenleri tırnak içine alın',
       shell: 'bash, zsh ya da fish',
-      key: 'city, units ya da lang',
+      key: 'city, units, lang ya da animation',
       value: 'yeni değer',
       favorite: '"fav list" çıktısındaki ad ya da numara',
     },
@@ -192,6 +293,9 @@ export const tr: Messages = {
       forecast: 'günlük tahmin',
       hourly: 'grafikli saatlik tahmin',
       compare: 'yerleri yan yana karşılaştır',
+      air: 'hava kalitesi ve polen',
+      live: 'tam ekran canlı hava durumu; q ile çıkılır',
+      mcp: 'yapay zekâ asistanlarına hava durumu araçları sun (Model Context Protocol, stdio)',
       config: 'ayarları göster ya da değiştir',
       configList: 'tüm ayarları göster',
       configGet: 'bir ayarı göster',
@@ -245,9 +349,12 @@ export const tr: Messages = {
       `“${value}” iki harfli bir ülke kodu değil (TR, DE, US…).`,
     formatUnknown: (code, codes) =>
       `“%${code}” bir biçim kodu değil. Kodlar: ${codes}; yüzde işareti için %% yazın.`,
-    formatPlanned: code =>
-      `“%${code}” bir wttr.in kodu, ancak skycast bunu henüz desteklemiyor.`,
+    simulateUnknown: (value, conditions) =>
+      `“${value}”, --simulate için bir durum değil. Durumlar: ${conditions}.`,
+    liveNeedsTerminal:
+      'skycast live bir terminal ister: boru ya da yönlendirme olmadan çalıştırın.',
     formatWithJson: '--format ile --json birlikte kullanılamaz.',
+    waybarWithJson: '--waybar ile --json birlikte kullanılamaz.',
     compareNeedsTwo: 'Karşılaştırma için en az iki yer gerekir.',
     compareTooMany: max =>
       `Tek seferde en fazla ${max} yer karşılaştırılabilir.`,
@@ -293,7 +400,6 @@ export const tr: Messages = {
     },
 
     config: {
-      keys: { city: 'city', units: 'units', lang: 'lang' },
       notSet: 'ayarlanmadı',
       automatic: value => `${value} (otomatik)`,
       fromEnv: (value, variable) => `${value} (${variable} değişkeninden)`,
@@ -304,8 +410,6 @@ export const tr: Messages = {
           ? 'Ayarlar varsayılana döndü.'
           : `Ayarlar varsayılana döndü; ${favorites} favori korundu.`,
       resetBackup: path => `Ayarlar varsayılana döndü. Eski dosya: ${path}`,
-      unknownKey: (key, keys) =>
-        `“${key}” adında bir ayar yok. Ayarlar: ${keys}.`,
       invalidValue: (key, value, allowed) =>
         `“${value}”, ${key} için geçerli değil. Şunlardan birini kullanın: ${allowed}.`,
     },

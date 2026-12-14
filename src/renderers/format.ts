@@ -51,6 +51,15 @@ export function formatPrecipitation(
     : `${formatNumber(value, 2, t, true)} ${t.units.in}`;
 }
 
+/** Fresh snow: "3.2 cm", or inches. */
+export function formatSnowfall(
+  value: number,
+  units: UnitSystem,
+  t: Messages
+): string {
+  return `${formatNumber(value, 1, t, true)} ${units === 'metric' ? t.units.cm : t.units.in}`;
+}
+
 export function formatPressure(
   value: number,
   units: UnitSystem,

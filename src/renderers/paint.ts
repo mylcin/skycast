@@ -52,6 +52,16 @@ const UV: Record<UvLevel, Rgb> = {
   extreme: [190, 110, 230],
 };
 
+/** Good to worst, for air quality and pollen: green, yellow, orange, red, purple. */
+const SEVERITY: readonly Rgb[] = [
+  [90, 200, 110],
+  [170, 200, 80],
+  [215, 190, 60],
+  [240, 145, 60],
+  [235, 80, 80],
+  [190, 110, 230],
+];
+
 const mix = (a: number, b: number, k: number): number =>
   Math.round(a + (b - a) * k);
 
@@ -94,6 +104,8 @@ export interface Paint {
   ) => string;
   readonly art: (role: ArtRole, text: string) => string;
   readonly uv: (level: UvLevel, text: string) => string;
+  /** 0 good to 5 worst, as for air quality bands. */
+  readonly severity: (rank: number, text: string) => string;
   /** Rain probability: stronger blue as it gets likelier. */
   readonly rain: (probability: number, text: string) => string;
 }
@@ -112,6 +124,13 @@ export function createPaint(level: ColorLevel): Paint {
       rgb(temperatureRgb(toCelsius(value, units)), text),
     art: (role, text) => rgb(ART[role], text),
     uv: (uvLevel, text) => rgb(UV[uvLevel], text),
+    severity: (rank, text) =>
+      rgb(
+        SEVERITY[
+          Math.min(Math.max(Math.round(rank), 0), SEVERITY.length - 1)
+        ] ?? UV.low,
+        text
+      ),
     rain: (probability, text) =>
       probability >= 60
         ? rgb(ART.rain, text)

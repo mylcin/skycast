@@ -1,0 +1,161 @@
+import { describe, expect, it } from 'vitest';
+import type { AirQuality } from '../../../src/core/models.ts';
+import {
+  airJson,
+  airLine,
+  renderAir,
+  renderAirCompact,
+} from '../../../src/renderers/air.ts';
+import {
+  AIR_AT,
+  airReport,
+  context,
+  springPollen,
+} from '../../helpers/reports.ts';
+
+const noPollen = (air: AirQuality): AirQuality => ({
+  ...air,
+  daily: air.daily.map(day => ({
+    ...day,
+    pollen: {
+      alder: null,
+      birch: null,
+      grass: null,
+      mugwort: null,
+      olive: null,
+      ragweed: null,
+    },
+  })),
+});
+
+describe('air view', () => {
+  it.each(['en', 'tr'] as const)(
+    'draws the index, the days and pollen · %s',
+    async lang => {
+      const report = await airReport(springPollen, lang);
+      expect(
+        renderAir(report, 'metric', context({ lang }), AIR_AT)
+      ).toMatchSnapshot();
+    }
+  );
+
+  it('leads with the US AQI in imperial units', async () => {
+    const view = renderAir(await airReport(), 'imperial', context(), AIR_AT);
+    expect(view).toContain('Unhealthy for sensitive groups\nUS AQI 119');
+    expect(view).toContain('EAQI 52 Moderate');
+    expect(view).toContain('peak US AQI 155');
+  });
+
+  it('says one line when no pollen is in the air', async () => {
+    const view = renderAir(await airReport(), 'metric', context(), AIR_AT);
+    expect(view).toContain('\nPollen none\n');
+  });
+
+  it('explains places without a pollen forecast', async () => {
+    const view = renderAir(
+      await airReport(noPollen),
+      'metric',
+      context(),
+      AIR_AT
+    );
+    expect(view).toContain('CAMS forecasts pollen for Europe only');
+  });
+
+  it('says so when there is no data at all', async () => {
+    const empty = await airReport(air => ({
+      ...air,
+      current: null,
+      daily: [],
+    }));
+    const view = renderAir(empty, 'metric', context(), AIR_AT);
+    expect(view).toContain('No air-quality data for this place.');
+    expect(renderAirCompact(empty, 'metric', context(), AIR_AT)).toBe(
+      'Istanbul  No air-quality data for this place.\n'
+    );
+  });
+
+  it('fits narrow terminals', async () => {
+    const view = renderAir(
+      await airReport(springPollen),
+      'metric',
+      context({ width: 40 }),
+      AIR_AT
+    );
+    for (const line of view.trimEnd().split('\n'))
+      expect(line.length).toBeLessThanOrEqual(40);
+  });
+});
+
+describe('air line in now', () => {
+  it('names the band and the index, and pollen from moderate up', async () => {
+    const plain = await airReport();
+    expect(airLine(plain, 'metric', context(), '2026-12-14', 80)).toBe(
+      'Air Moderate · EAQI 52'
+    );
+    const spring = await airReport(springPollen);
+    expect(airLine(spring, 'metric', context(), '2026-12-14', 80)).toBe(
+      'Air Moderate · EAQI 52 · birch pollen high'
+    );
+    expect(
+      airLine(spring, 'metric', context({ lang: 'tr' }), '2026-12-14', 80)
+    ).toBe('Hava Orta · EAQI 52 · huş poleni yüksek');
+    // Low pollen alone is not worth a mention.
+    const olive = await airReport(air => {
+      const spring = springPollen(air);
+      return {
+        ...spring,
+        daily: spring.daily.map(d => ({
+          ...d,
+          pollen: { ...d.pollen, birch: 0, grass: 0 },
+        })),
+      };
+    });
+    expect(airLine(olive, 'metric', context(), '2026-12-14', 80)).toBe(
+      'Air Moderate · EAQI 52'
+    );
+  });
+
+  it('is left out without current data, and drops pollen when narrow', async () => {
+    const none = await airReport(air => ({ ...air, current: null }));
+    expect(airLine(none, 'metric', context(), '2026-12-14', 80)).toBeNull();
+    const spring = await airReport(springPollen);
+    expect(airLine(spring, 'metric', context(), '2026-12-14', 26)).toBe(
+      'Air Moderate · EAQI 52'
+    );
+  });
+
+  it('colours the band', async () => {
+    const line = airLine(
+      await airReport(),
+      'metric',
+      context({ color: 3 }),
+      '2026-12-14',
+      80
+    );
+    expect(line).toContain('\u001b[38;2;215;190;60mModerate');
+  });
+});
+
+describe('air JSON', () => {
+  it('has both indices with their bands, and pollen by kind', async () => {
+    const json = airJson(await airReport(springPollen), context().t);
+    expect(json.current).toMatchObject({
+      europeanAqi: { value: 52, level: 'moderate', description: 'Moderate' },
+      usAqi: { value: 119, level: 'sensitive' },
+      pm25: 32,
+    });
+    expect(json.daily).toMatchObject([
+      {
+        date: '2026-12-14',
+        europeanAqiMax: { value: 122, level: 'extremely-poor' },
+        pollen: {
+          birch: { grains: 85, level: 'high' },
+          grass: { grains: 24, level: 'moderate' },
+          olive: { grains: 3, level: 'low' },
+          alder: { grains: 0, level: 'none' },
+        },
+      },
+      { date: '2026-12-15', pollen: { birch: { level: 'very-high' } } },
+    ]);
+  });
+});

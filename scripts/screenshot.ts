@@ -33,9 +33,13 @@ const THEME = {
 
 interface Style {
   color?: string;
+  background?: string;
   bold?: boolean;
   dim?: boolean;
 }
+
+/** The sky's pixels: the top half of a cell in its colour, the bottom in its background. */
+const HALF_BLOCK = '▀';
 
 const ESC = '\u001b';
 const SGR_SPLIT = new RegExp(`(${ESC}\\[[\\d;]*m)`);
@@ -59,9 +63,10 @@ function parse(line: string): { text: string; style: Style }[] {
       else if (code === 2) style.dim = true;
       else if (code === 22) style = { ...style, bold: false, dim: false };
       else if (code === 39) delete style.color;
-      else if (code === 38 && codes[i + 1] === 2) {
+      else if (code === 49) delete style.background;
+      else if ((code === 38 || code === 48) && codes[i + 1] === 2) {
         const [r, g, b] = codes.slice(i + 2, i + 5);
-        style.color = `rgb(${r},${g},${b})`;
+        style[code === 38 ? 'color' : 'background'] = `rgb(${r},${g},${b})`;
         i += 4;
       } else if (THEME.basic[code]) style.color = THEME.basic[code];
     }
@@ -81,6 +86,39 @@ function toSvg(command: string, output: string): string {
   const lines = output.replace(/\n$/, '').split('\n');
   const height = BAR + PAD * 2 + LINE * (lines.length + 2);
   const width = PAD * 2 + CHAR * COLUMNS;
+  /**
+   * Cells with a background as rectangles, half a line each, so the sky
+   * tiles without the gaps a font's block characters leave. Neighbours of
+   * one colour share a rectangle.
+   */
+  const blocks = (
+    row: number,
+    runs: { text: string; style: Style }[]
+  ): string => {
+    const halves: [string | undefined, string | undefined][] = [];
+    for (const { text: chunk, style } of runs)
+      for (const char of chunk)
+        halves.push(
+          char === HALF_BLOCK && style.background
+            ? [style.color, style.background]
+            : [style.background, style.background]
+        );
+    const top = BAR + PAD + LINE * row;
+    const rects: string[] = [];
+    for (const half of [0, 1] as const) {
+      for (let col = 0; col < halves.length;) {
+        const fill = halves[col]?.[half];
+        let end = col + 1;
+        while (end < halves.length && halves[end]?.[half] === fill) end++;
+        if (fill)
+          rects.push(
+            `<rect x="${(PAD + col * CHAR).toFixed(1)}" y="${top + (half * LINE) / 2}" width="${((end - col) * CHAR).toFixed(1)}" height="${LINE / 2}" fill="${fill}"/>`
+          );
+        col = end;
+      }
+    }
+    return rects.join('');
+  };
   const text = (
     row: number,
     runs: { text: string; style: Style }[]
@@ -89,10 +127,14 @@ function toSvg(command: string, output: string): string {
     const spans = runs.flatMap(({ text: chunk, style }) => {
       const chars = Array.from(chunk);
       // One x per visible character keeps columns aligned whatever font
-      // renders it; spaces are left out, since SVG would collapse them.
+      // renders it; spaces are left out, since SVG would collapse them,
+      // and so are the sky's half blocks, drawn as rectangles.
       const visible = chars
         .map((char, i) => ({ char, x: PAD + (col + i) * CHAR }))
-        .filter(({ char }) => char !== ' ');
+        .filter(
+          ({ char }) =>
+            char !== ' ' && !(char === HALF_BLOCK && style.background)
+        );
       col += chars.length;
       if (visible.length === 0) return [];
       const attrs = [
@@ -106,17 +148,19 @@ function toSvg(command: string, output: string): string {
     });
     return `<text y="${BAR + PAD + LINE * row + 14}">${spans.join('')}</text>`;
   };
+  const parsed = lines.map(parse);
   const rows = [
     text(0, [
       { text: '$ ', style: { color: THEME.prompt } },
       { text: command, style: { bold: true } },
     ]),
-    ...lines.map((line, i) => text(i + 2, parse(line))),
+    ...parsed.map((runs, i) => text(i + 2, runs)),
   ];
+  const sky = parsed.map((runs, i) => blocks(i + 2, runs)).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escape(command)}">
 <rect width="100%" height="100%" rx="10" fill="${THEME.background}"/>
 <circle cx="${PAD}" cy="${BAR / 2 + 4}" r="5.5" fill="#f38ba8"/><circle cx="${PAD + 18}" cy="${BAR / 2 + 4}" r="5.5" fill="#f9e2af"/><circle cx="${PAD + 36}" cy="${BAR / 2 + 4}" r="5.5" fill="#a6e3a1"/>
-<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" fill="${THEME.foreground}" xml:space="preserve">
+${sky ? `<g shape-rendering="crispEdges">${sky}</g>\n` : ''}<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" fill="${THEME.foreground}" xml:space="preserve">
 ${rows.join('\n')}
 </g>
 </svg>
@@ -148,6 +192,7 @@ async function capture(args: string[]): Promise<string> {
         COLUMNS: String(COLUMNS),
         SKYCAST_FORECAST_URL: server.forecastUrl,
         SKYCAST_GEOCODING_URL: server.geocodingUrl,
+        SKYCAST_AIR_QUALITY_URL: server.airQualityUrl,
         SKYCAST_CONFIG_DIR: join(home, 'config'),
         SKYCAST_CACHE_DIR: join(home, 'cache'),
       },

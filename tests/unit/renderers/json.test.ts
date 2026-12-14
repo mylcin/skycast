@@ -29,6 +29,7 @@ describe('JSON output', () => {
       temperature: '°C',
       speed: 'km/h',
       precipitation: 'mm',
+      snowfall: 'cm',
       pressure: 'hPa',
     });
     expect(json.current).toMatchObject({

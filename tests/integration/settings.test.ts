@@ -26,12 +26,24 @@ describe('config', () => {
     mockApi();
     const me = user();
     expect((await me.run(['config'])).stdout).toBe(
-      'city   not set\nunits  metric (automatic)\nlang   en (automatic)\n'
+      [
+        'city       not set',
+        'units      metric (automatic)',
+        'lang       en (automatic)',
+        'animation  on (automatic)',
+        '',
+      ].join('\n')
     );
     await me.run(['config', 'set', 'city', 'Istanbul']);
     await me.run(['config', 'set', 'units', 'imperial']);
     expect((await me.run(['config', 'list'])).stdout).toBe(
-      'city   Istanbul, Türkiye\nunits  imperial\nlang   en (automatic)\n'
+      [
+        'city       Istanbul, Türkiye',
+        'units      imperial',
+        'lang       en (automatic)',
+        'animation  on (automatic)',
+        '',
+      ].join('\n')
     );
     expect(
       JSON.parse((await me.run(['config', '--json'])).stdout)
@@ -39,7 +51,25 @@ describe('config', () => {
       city: { value: { name: 'Istanbul', countryCode: 'TR' }, source: 'saved' },
       units: { value: 'imperial', source: 'saved' },
       lang: { value: 'en', source: 'automatic' },
+      animation: { value: 'on', source: 'automatic' },
     });
+  });
+
+  it('turns animation off and on, below SKYCAST_ANIMATION', async () => {
+    const me = user();
+    expect((await me.run(['config', 'set', 'animation', 'off'])).code).toBe(0);
+    expect((await me.run(['config', 'get', 'animation'])).stdout).toBe('off\n');
+    expect(
+      (await me.run(['config', 'get', 'animation'], { SKYCAST_ANIMATION: '1' }))
+        .stdout
+    ).toBe('on (from SKYCAST_ANIMATION)\n');
+    const bad = await me.run(['config', 'set', 'animation', 'maybe']);
+    expect(bad.code).toBe(2);
+    expect(bad.stderr).toContain('on, off');
+    await me.run(['config', 'unset', 'animation']);
+    expect((await me.run(['config', 'get', 'animation'])).stdout).toBe(
+      'on (automatic)\n'
+    );
   });
 
   it('uses the saved place and units when none are given', async () => {
@@ -307,8 +337,9 @@ describe('cache', () => {
     expect((await me.run(['cache', 'path'])).stdout.trim()).toBe(
       join(me.home, 'cache', 'http')
     );
+    // The place, the forecast and the air quality.
     expect((await me.run(['cache', 'clear'])).stdout).toBe(
-      'Removed 2 cached responses.\n'
+      'Removed 3 cached responses.\n'
     );
     expect((await me.run(['cache', 'clear'])).stdout).toBe(
       'Removed 0 cached responses.\n'

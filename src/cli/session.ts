@@ -7,7 +7,8 @@ import type { RenderContext } from '../renderers/context.ts';
 import { createPaint, type Paint } from '../renderers/paint.ts';
 import { getSymbols } from '../renderers/symbols.ts';
 import { createServices, type Services } from './container.ts';
-import type { Hooks, Io } from './io.ts';
+import { abortableSleep } from '../infra/http.ts';
+import type { Hooks, InputStream, Io, OutputStream } from './io.ts';
 import { choosePlace } from './prompt.ts';
 import { resolveLang, resolveUnits } from './settings.ts';
 import { createSpinner, type Spinner } from './spinner.ts';
@@ -53,6 +54,11 @@ export interface Session {
   readonly signal?: AbortSignal;
   /** Set when someone can answer a prompt. */
   readonly choose?: ChooseLocation;
+  /** The terminal itself, for animations and `skycast live`. */
+  readonly stdout: OutputStream;
+  readonly stdin: InputStream;
+  /** Waits between frames; rejects with CancelledError when aborted. */
+  sleep(ms: number, signal?: AbortSignal): Promise<void>;
   now(): Date;
   out(text: string): void;
   notice(text: string): void;
@@ -76,7 +82,11 @@ const isCancel = (error: unknown): boolean =>
 
 /** Overrides for the API endpoints must be plain http(s) URLs. */
 function checkEndpoints(env: Io['env'], t: Messages): void {
-  for (const variable of ['SKYCAST_FORECAST_URL', 'SKYCAST_GEOCODING_URL']) {
+  for (const variable of [
+    'SKYCAST_FORECAST_URL',
+    'SKYCAST_GEOCODING_URL',
+    'SKYCAST_AIR_QUALITY_URL',
+  ]) {
     const value = env[variable];
     if (value === undefined || value === '') continue;
     const url = URL.canParse(value) ? new URL(value) : null;
@@ -178,6 +188,9 @@ export function createSession({
     spinner,
     ...(io.signal && { signal: io.signal }),
     ...(interactive && !json && { choose }),
+    stdout: io.stdout,
+    stdin: io.stdin,
+    sleep: hooks.sleep ?? abortableSleep,
     now: hooks.now ?? (() => new Date()),
     out: text => {
       io.stdout.write(text);

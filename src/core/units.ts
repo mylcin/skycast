@@ -1,9 +1,10 @@
-import type { Forecast, UnitSystem } from './models.ts';
+import type { DailyForecast, Forecast, UnitSystem } from './models.ts';
 
 export interface UnitLabels {
   readonly temperature: string;
   readonly speed: string;
   readonly precipitation: string;
+  readonly snowfall: string;
   readonly pressure: string;
 }
 
@@ -12,12 +13,14 @@ export const UNIT_LABELS: Record<UnitSystem, UnitLabels> = {
     temperature: '°C',
     speed: 'km/h',
     precipitation: 'mm',
+    snowfall: 'cm',
     pressure: 'hPa',
   },
   imperial: {
     temperature: '°F',
     speed: 'mph',
     precipitation: 'in',
+    snowfall: 'in',
     pressure: 'inHg',
   },
 };
@@ -35,6 +38,8 @@ export const convert = {
     units === 'metric' ? kmh : round(kmh / 1.609344, 1),
   precipitation: (mm: number, units: UnitSystem): number =>
     units === 'metric' ? mm : round(mm / 25.4, 2),
+  snowfall: (cm: number, units: UnitSystem): number =>
+    units === 'metric' ? cm : round(cm / 2.54, 1),
   pressure: (hPa: number, units: UnitSystem): number =>
     units === 'metric' ? hPa : round(hPa * 0.0295299830714, 2),
 };
@@ -55,6 +60,15 @@ export function convertForecast(
   const t = (v: number): number => convert.temperature(v, units);
   const s = (v: number): number => convert.speed(v, units);
   const p = (v: number): number => convert.precipitation(v, units);
+  const day = (entry: DailyForecast): DailyForecast => ({
+    ...entry,
+    temperatureMax: t(entry.temperatureMax),
+    temperatureMin: t(entry.temperatureMin),
+    precipitationSum: maybe(entry.precipitationSum, p),
+    snowfallSum: maybe(entry.snowfallSum, v => convert.snowfall(v, units)),
+    windSpeedMax: maybe(entry.windSpeedMax, s),
+    windGustsMax: maybe(entry.windGustsMax, s),
+  });
   const current = forecast.current;
   return {
     ...forecast,
@@ -66,14 +80,10 @@ export function convertForecast(
       windGusts: maybe(current.windGusts, s),
       precipitation: maybe(current.precipitation, p),
       pressure: maybe(current.pressure, v => convert.pressure(v, units)),
+      dewPoint: maybe(current.dewPoint, t),
     },
-    daily: forecast.daily.map(day => ({
-      ...day,
-      temperatureMax: t(day.temperatureMax),
-      temperatureMin: t(day.temperatureMin),
-      precipitationSum: maybe(day.precipitationSum, p),
-      windSpeedMax: maybe(day.windSpeedMax, s),
-    })),
+    daily: forecast.daily.map(day),
+    ...(forecast.yesterday && { yesterday: day(forecast.yesterday) }),
     hourly: forecast.hourly.map(hour => ({
       ...hour,
       temperature: maybe(hour.temperature, t),

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Io, OutputStream } from '../../../src/cli/io.ts';
 import {
   colorLevel,
+  canAnimate,
   isInteractive,
   supportsUnicode,
   terminalWidth,
@@ -92,5 +93,36 @@ describe('isInteractive', () => {
     expect(isInteractive(io({ env: { CI: 'false' } }))).toBe(true);
     // stdout may be piped: `skycast now Paris > file` can still ask.
     expect(isInteractive(io({ stdout: pipe }))).toBe(true);
+  });
+});
+
+describe('canAnimate', () => {
+  const keyboard = {
+    isTTY: true,
+    setRawMode: () => undefined,
+    on: () => undefined,
+    off: () => undefined,
+  };
+  const io = (overrides: Partial<Io>): Io => ({
+    stdout: tty(),
+    stderr: tty(),
+    stdin: keyboard,
+    env: {},
+    platform: 'linux',
+    ...overrides,
+  });
+
+  it('needs frames on stdout and a keyboard to skip them, outside CI', () => {
+    expect(canAnimate(io({}))).toBe(true);
+    expect(canAnimate(io({ stdout: pipe }))).toBe(false);
+    // Without raw mode, keys would be echoed over the picture.
+    expect(canAnimate(io({ stdin: { isTTY: true } }))).toBe(false);
+    expect(canAnimate(io({ stdin: { ...keyboard, isTTY: false } }))).toBe(
+      false
+    );
+    expect(canAnimate(io({ env: { CI: '1' } }))).toBe(false);
+    expect(canAnimate(io({ env: { TERM: 'dumb' } }))).toBe(false);
+    // stderr doesn't matter: frames go to stdout.
+    expect(canAnimate(io({ stderr: pipe }))).toBe(true);
   });
 });

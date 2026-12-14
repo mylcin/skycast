@@ -81,9 +81,21 @@ export function isInteractive(io: Io): boolean {
   );
 }
 
-/** stdout is a terminal that can show frames: not a pipe, CI or TERM=dumb. */
+/**
+ * stdout is a terminal that can show frames (not a pipe, CI or TERM=dumb),
+ * and stdin a keyboard whose keys can skip them, without being echoed over
+ * the picture.
+ */
 export function canAnimate(io: Io): boolean {
+  const keyboard =
+    io.stdin.isTTY === true &&
+    typeof io.stdin.setRawMode === 'function' &&
+    typeof io.stdin.on === 'function' &&
+    typeof io.stdin.off === 'function';
   return (
-    Boolean(io.stdout.isTTY) && !truthy(io.env.CI) && io.env.TERM !== 'dumb'
+    Boolean(io.stdout.isTTY) &&
+    keyboard &&
+    !truthy(io.env.CI) &&
+    io.env.TERM !== 'dumb'
   );
 }

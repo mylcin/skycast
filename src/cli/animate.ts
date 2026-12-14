@@ -8,8 +8,61 @@ import {
   type SkyCell,
 } from '../renderers/sky.ts';
 import { paintRows, type ScreenRow } from './painter.ts';
-import { createScreen, cursorUp } from './screen.ts';
+import { createScreen, cursorUp, onRestore } from './screen.ts';
 import type { Session } from './session.ts';
+
+interface Keys {
+  /** Aborted by a key, or by Ctrl+C as a signal. */
+  readonly signal: AbortSignal;
+  readonly skipped: () => boolean;
+  /** Stops listening and puts the keyboard back. */
+  readonly stop: () => void;
+}
+
+/**
+ * Any key ends the animation where it is: the report is already on screen,
+ * so the command has done its work, and Ctrl+C (a key in raw mode) is no
+ * error either. Raw mode also keeps what is typed off the screen, where it
+ * would move the cursor the frames are drawn from.
+ */
+function skipOnKey(session: Session): Keys {
+  const { stdin } = session;
+  const skip = new AbortController();
+  const onKey = (): void => {
+    skip.abort();
+  };
+  stdin.setRawMode?.(true);
+  const cooked = onRestore(() => {
+    stdin.setRawMode?.(false);
+    stdin.pause?.();
+  });
+  stdin.on?.('data', onKey);
+  stdin.resume?.();
+  return {
+    signal: session.signal
+      ? AbortSignal.any([session.signal, skip.signal])
+      : skip.signal,
+    skipped: () => skip.signal.aborted,
+    stop: () => {
+      stdin.off?.('data', onKey);
+      cooked();
+    },
+  };
+}
+
+/** Waits for the next frame; false once a key has ended the animation. */
+async function nextFrame(
+  session: Session,
+  ms: number,
+  keys: Keys
+): Promise<boolean> {
+  try {
+    await session.sleep(ms, keys.signal);
+  } catch (error) {
+    if (!keys.skipped()) throw error;
+  }
+  return !keys.skipped();
+}
 
 /** About 2.5 seconds at 10 frames a second. */
 export const FPS = 10;
@@ -22,6 +75,7 @@ const ESC = '\u001b[';
  * already printed, then leaves the still picture so the terminal ends up
  * showing exactly the static report. Only the picture's 13 columns are
  * rewritten; the text beside it stays put for screen readers and copying.
+ * Any key stops it early.
  *
  * Nothing happens unless the whole view is on screen: moving the cursor up
  * past the top of the terminal would draw over the wrong lines. A resize
@@ -48,14 +102,15 @@ export async function playPicture(
   };
 
   screen.hideCursor();
+  const keys = skipOnKey(session);
   try {
     for (let frame = 1; frame < frames; frame++) {
-      await session.sleep(1000 / FPS, session.signal);
-      if (resized()) return;
+      if (!(await nextFrame(session, 1000 / FPS, keys)) || resized()) return;
       draw(drawFrame(picture.name, { frame, seed }, paint));
     }
-    await session.sleep(1000 / FPS, session.signal);
+    await nextFrame(session, 1000 / FPS, keys);
   } finally {
+    keys.stop();
     if (!resized()) draw(drawPicture(picture.name, paint));
     screen.restore();
   }
@@ -67,7 +122,8 @@ export const SKY_FRAMES = 80;
 /**
  * `now --animate` with the sky picture: it moves on from the still picture
  * already printed, changing only the cells that change, and stops on its
- * last frame. The text beside it is never written to.
+ * last frame, or on the frame it has reached when a key is pressed. The
+ * text beside it is never written to.
  */
 export async function playSky(
   session: Session,
@@ -104,9 +160,10 @@ export async function playSky(
   let shown = toRows(sky.draw());
   const screen = createScreen(stdout);
   screen.hideCursor();
+  const keys = skipOnKey(session);
   try {
     for (let frame = 1; frame < frames; frame++) {
-      await session.sleep(1000 / SKY_FPS, session.signal);
+      if (!(await nextFrame(session, 1000 / SKY_FPS, keys))) return;
       if (stdout.columns !== columns) return;
       sky.advance(1 / SKY_FPS);
       const next = toRows(sky.draw());
@@ -119,6 +176,7 @@ export async function playSky(
       if (text) screen.frame(`${text}${home()}`);
     }
   } finally {
+    keys.stop();
     screen.restore();
   }
 }

@@ -850,5 +850,38 @@ and `live` got a picture of their own, in terminals that can show it.
   last column. `scripts/screenshot.ts` draws half blocks as rectangles, and
   `docs/demo.gif` and the SVGs were made again.
 
+**Step 18 — animation on by default, and any key ends it.**
+
+With the sky of step 17 the animation became the part people remember,
+and one most of them would never find behind a flag. So `now` plays it by
+default in a terminal; `--no-animate`, `SKYCAST_ANIMATION=0` and
+`config set animation off` turn it off.
+
+- While it plays, stdin is in raw mode (registered with `screen.ts`, so it
+  is put back on every way out): what is typed is no longer echoed over
+  the picture, where an Enter used to scroll the screen and draw the rest
+  of the frames a line too low. Any key, Ctrl+C included, ends it where it
+  is with exit code 0, since the report is already printed; Ctrl+C as a
+  signal still exits as cancelled.
+- It needs a keyboard to be skipped with: no animation unless stdin is a
+  terminal that can go raw, besides the old rules (stdout a terminal, not
+  CI, not `TERM=dumb`, not `--json`, `--compact`, `--format`, `--waybar`,
+  the whole view on screen).
+- The pseudo-terminal test of a double Ctrl+C during the spinner began to
+  hang, on HEAD as well, and hid a real bug behind it. R3 nested two
+  `process.once('SIGINT')` handlers, the second added after the first
+  had aborted. Between the two Node had no listener and put back the
+  default action, so a quick second Ctrl+C killed skycast outright,
+  cursor hidden (10 of 10 with two signals 2 ms apart). One `process.on`
+  listener now serves both presses. The hang was the test's own shell, a
+  non-interactive `sh` that the same late Ctrl+C ended before it printed
+  the exit code; it now ignores Ctrl+C, as the shell a person types in
+  does, and the test fails instead of hanging when the cursor stays
+  hidden.
+- The demo GIF showed a night sky beside "12:30", because the fixture
+  was saved at night. With `FIXTURE_DAYLIGHT=1` the fixture server sets
+  day or night by the sun at the moved current time; the tests leave it
+  off, so their output doesn't depend on the hour they run at.
+
 **Not done, on purpose:** the P2 and P3 items are proposals with
 acceptance criteria above.

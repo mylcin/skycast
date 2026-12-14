@@ -143,17 +143,25 @@ const cursorBack = (output: string): boolean =>
   output.lastIndexOf(SHOW) > output.lastIndexOf(HIDE);
 
 describe.skipIf(!hasScript)('in a real terminal', () => {
-  it('stops now --animate on Ctrl+C with the cursor back', async () => {
-    const { output, code, lineMode } = await inTerminal(
-      ['now', 'Istanbul', '--animate', '--simulate', 'rain'],
-      [{ when: out => count(out, FRAME) >= 3, key: '\u0003' }]
-    );
-    expect(output).toContain(HIDE);
-    expect(cursorBack(output)).toBe(true);
-    expect(count(output, FRAME)).toBeLessThan(25);
-    expect(code).toBe(130);
-    expect(lineMode).toBe(true);
-  });
+  // In raw mode Ctrl+C is a key like any other: it ends the animation,
+  // and the report is already printed, so the command succeeded.
+  it.each([
+    { name: 'Ctrl+C', key: '\u0003' },
+    { name: 'a letter', key: 'k' },
+  ])(
+    'plays now by default and stops on $name with the terminal back',
+    async ({ key }) => {
+      const { output, code, lineMode } = await inTerminal(
+        ['now', 'Istanbul', '--simulate', 'rain'],
+        [{ when: out => count(out, FRAME) >= 3, key }]
+      );
+      expect(output).toContain(HIDE);
+      expect(cursorBack(output)).toBe(true);
+      expect(count(output, FRAME)).toBeLessThan(79);
+      expect(code).toBe(0);
+      expect(lineMode).toBe(true);
+    }
+  );
 
   it.each([
     // 256 colours: the sky, 4 seconds at 20 frames a second. The first of

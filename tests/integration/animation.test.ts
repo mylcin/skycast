@@ -11,6 +11,8 @@ const MAIN = '\u001b[?1049l';
 const FRAME = '\u001b[?2026h';
 const FRAME_END = '\u001b[?2026l';
 const terminal = { tty: true, rows: 40, colorDepth: 1 } as const;
+/** A terminal with a keyboard: the animation needs one, to be skipped. */
+const animating = () => ({ ...terminal, stdin: fakeKeyboard().stdin });
 const frames = (stdout: string): number => stdout.split(FRAME).length - 1;
 
 /** The screen after the first `count` frames of `stdout`, replayed. */
@@ -58,7 +60,7 @@ describe('now --animate', () => {
     mockApi();
     const { code, stdout } = await runCli(
       ['now', 'Istanbul', '--animate', '--simulate', 'rain'],
-      terminal
+      animating()
     );
     expect(code).toBe(0);
     const [report = '', played = ''] = stdout.split(HIDE);
@@ -80,50 +82,98 @@ describe('now --animate', () => {
     expect(last).toContain('   / / / /   \r\n  / / / /    ');
   });
 
-  it('follows the setting and SKYCAST_ANIMATION, below the flags', async () => {
+  it('plays by default, below the setting, SKYCAST_ANIMATION and the flags', async () => {
     mockApi();
-    const home = tempHome();
-    await runCli(['config', 'set', 'animation', 'on'], { home });
-    const on = await runCli(['now', 'Istanbul'], { ...terminal, home });
-    expect(on.stdout).toContain(HIDE);
-    const short = await runCli(['Istanbul'], { ...terminal, home });
-    expect(short.stdout).toContain(HIDE);
+    // Nothing set: now and the short form both play.
+    for (const argv of [['now', 'Istanbul'], ['Istanbul']])
+      expect((await runCli(argv, animating())).stdout).toContain(HIDE);
     for (const run of [
-      runCli(['now', 'Istanbul', '--no-animate'], { ...terminal, home }),
+      runCli(['now', 'Istanbul', '--no-animate'], animating()),
       runCli(['now', 'Istanbul'], {
-        ...terminal,
-        home,
-        env: { SKYCAST_ANIMATION: 'off' },
+        ...animating(),
+        env: { SKYCAST_ANIMATION: '0' },
       }),
     ])
       expect((await run).stdout).not.toContain(HIDE);
-    const env = await runCli(['now', 'Istanbul'], {
-      ...terminal,
-      env: { SKYCAST_ANIMATION: '1' },
-    });
-    expect(env.stdout).toContain(HIDE);
+    // Turned off in the settings: still, unless a flag or the variable says.
+    const home = tempHome();
+    await runCli(['config', 'set', 'animation', 'off'], { home });
+    const off = await runCli(['now', 'Istanbul'], { ...animating(), home });
+    expect(off.stdout).not.toContain(HIDE);
+    for (const run of [
+      runCli(['now', 'Istanbul', '--animate'], { ...animating(), home }),
+      runCli(['now', 'Istanbul'], {
+        ...animating(),
+        home,
+        env: { SKYCAST_ANIMATION: '1' },
+      }),
+    ])
+      expect((await run).stdout).toContain(HIDE);
   });
+
+  it.each([1, 24] as const)(
+    'ends on any key, Ctrl+C too, with the keyboard back (colour depth %i)',
+    async colorDepth => {
+      mockApi();
+      for (const key of ['x', '\u0003', '\r']) {
+        const keyboard = fakeKeyboard();
+        let waits = 0;
+        const { code, stdout } = await runCli(
+          ['now', 'Istanbul', '--simulate', 'rain'],
+          {
+            ...terminal,
+            colorDepth,
+            stdin: keyboard.stdin,
+            hooks: {
+              sleep: (_ms, signal) => {
+                if (++waits === 3) keyboard.press(key);
+                return signal?.aborted
+                  ? Promise.reject(new CancelledError())
+                  : Promise.resolve();
+              },
+            },
+          }
+        );
+        // The report was printed whole: skipping the rest is no error.
+        expect(code).toBe(0);
+        expect(frames(stdout)).toBe(colorDepth === 1 ? 3 : 2);
+        expect(stdout.endsWith(SHOW)).toBe(true);
+        // Raw mode for as long as it played, so keys were never echoed.
+        expect(keyboard.modes).toEqual([true, false]);
+        expect(keyboard.listening()).toBe(0);
+      }
+    }
+  );
 
   it('stays still where frames don’t belong', async () => {
     mockApi();
     const still = [
       runCli(['now', 'Istanbul', '--animate'], { rows: 40 }),
-      runCli(['now', 'Istanbul', '--animate', '--json'], terminal),
-      runCli(['now', 'Istanbul', '--animate', '--compact'], terminal),
-      runCli(['now', 'Istanbul', '--animate', '--format', '1'], terminal),
-      runCli(['now', 'Istanbul', '--animate', '--waybar'], terminal),
+      runCli(['now', 'Istanbul', '--animate', '--json'], animating()),
+      runCli(['now', 'Istanbul', '--animate', '--compact'], animating()),
+      runCli(['now', 'Istanbul', '--animate', '--format', '1'], animating()),
+      runCli(['now', 'Istanbul', '--animate', '--waybar'], animating()),
       runCli(['now', 'Istanbul', '--animate'], {
-        ...terminal,
+        ...animating(),
         env: { CI: '1' },
       }),
       runCli(['now', 'Istanbul', '--animate'], {
-        ...terminal,
+        ...animating(),
         env: { TERM: 'dumb' },
       }),
+      // No keyboard to skip it with, or one without raw mode.
+      runCli(['now', 'Istanbul', '--animate'], {
+        ...terminal,
+        stdin: { isTTY: false },
+      }),
+      runCli(['now', 'Istanbul', '--animate'], terminal),
       // Taller than the terminal: moving up would draw over the wrong lines.
-      runCli(['now', 'Istanbul', '--animate'], { ...terminal, rows: 12 }),
+      runCli(['now', 'Istanbul', '--animate'], { ...animating(), rows: 12 }),
       // Too narrow for the picture.
-      runCli(['now', 'Istanbul', '--animate'], { ...terminal, columns: 50 }),
+      runCli(['now', 'Istanbul', '--animate'], {
+        ...animating(),
+        columns: 50,
+      }),
     ];
     for (const result of await Promise.all(still)) {
       expect(result.code).toBe(0);
@@ -132,12 +182,14 @@ describe('now --animate', () => {
     }
   });
 
-  it('stops on Ctrl+C with the cursor back and the still picture', async () => {
+  it('stops on Ctrl+C as a signal with the cursor back and the still picture', async () => {
     mockApi();
     const controller = new AbortController();
+    const keyboard = fakeKeyboard();
     let waits = 0;
     const { code, stdout } = await runCli(['now', 'Istanbul', '--animate'], {
       ...terminal,
+      stdin: keyboard.stdin,
       signal: controller.signal,
       hooks: {
         sleep: (_ms, signal) => {
@@ -152,6 +204,7 @@ describe('now --animate', () => {
     expect(frames(stdout)).toBe(4);
     // Back below the view after the still picture, then the cursor.
     expect(stdout.endsWith(`B\r\u001b[?2026l${SHOW}`)).toBe(true);
+    expect(keyboard.modes).toEqual([true, false]);
   });
 });
 
@@ -350,8 +403,8 @@ describe('the sky picture', () => {
   it('moves on from the still picture in place, touching nothing beside it', async () => {
     mockApi();
     const { code, stdout } = await runCli(
-      ['now', 'Istanbul', '--animate', '--simulate', 'rain'],
-      colour
+      ['now', 'Istanbul', '--simulate', 'rain'],
+      { ...colour, stdin: fakeKeyboard().stdin }
     );
     expect(code).toBe(0);
     const [report = '', played = ''] = stdout.split(HIDE);

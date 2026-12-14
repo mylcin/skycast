@@ -44,11 +44,11 @@ npx skycast Istanbul
   and the day's worst pollen; `skycast air` shows the index, pollutants,
   today and tomorrow, and pollen by kind. The classes come from the EEA,
   the US EPA and MeteoSwiss, listed in [docs/thresholds.md](docs/thresholds.md).
-- **Moving weather.** `now --animate` lets that sky move for four seconds
-  (rain and sleet leaning with the wind, snow settling, fog drifting,
-  lightning) and stops on the still picture. `skycast live` fills the
-  terminal with the sky and the readings until you press `q`. Both are
-  opt-in, and only ever run in a terminal.
+- **Moving weather.** In a terminal, `now` lets that sky move for four
+  seconds (rain and sleet leaning with the wind, snow settling, fog
+  drifting, lightning) and stops on the still picture; any key ends it
+  sooner. `skycast live` fills the terminal with the sky and the
+  readings until you press `q`. Neither ever runs in a pipe or in CI.
 - **For AI assistants.** `skycast mcp` is a Model Context Protocol server
   with six read-only tools (current weather, daily and hourly forecasts,
   comparisons, air quality, place search) for Claude, Cursor, VS Code and
@@ -78,7 +78,7 @@ None of these need an API key. Each does something better than the others:
 | ------------------- | ------------------------------------------- | -------------------------------------------- | ----------------------------------------- | ----------------------------------------------- |
 | What it is          | npm CLI (Node.js 22.13+)                    | Web service you `curl`                       | Rust app                                  | Python TUI                                      |
 | Install             | npm, npx                                    | Nothing to install                           | cargo, Homebrew, winget, AUR, Nix         | Homebrew, pipx, AUR, nixpkgs                    |
-| Moving picture      | `now --animate`, `skycast live`             | –                                            | Full-screen animated scene                | Animated radar                                  |
+| Moving picture      | `now` by default, `skycast live`            | –                                            | Full-screen animated scene                | Animated radar                                  |
 | Status-bar line     | wttr.in's `%` codes and presets, `--waybar` | `format=1`…`4`, `%` codes                    | –                                         | `--oneline`                                     |
 | Machine output      | Versioned JSON, MCP server                  | JSON, Prometheus, PNG                        | –                                         | JSON                                            |
 | Air quality, alerts | AQI and pollen; unofficial advisories       | –                                            | –                                         | Official alerts in 46 countries                 |
@@ -167,8 +167,9 @@ alongside the forecast and leaves the line out if that request fails
 ### Animation
 
 ```sh
-skycast now Istanbul --animate      # once
-skycast config set animation on     # every time `now` runs in a terminal
+skycast now Istanbul                # plays for four seconds; any key ends it
+skycast now Istanbul --no-animate   # once without it
+skycast config set animation off    # never
 skycast live Istanbul               # full screen; q, Esc or Ctrl+C quits
 ```
 
@@ -183,11 +184,14 @@ picture instead.
 
 The animated view prints the whole static report first, then changes only
 the cells of the picture that move, in place, 20 times a second, and stops
-on its last frame, so what stays on screen is the same as without it. It
-never runs in a pipe, in CI, with `TERM=dumb`, or with `--json`,
+on its last frame, or as soon as you press a key (Ctrl+C included, which
+here is no error), so what stays on screen is the same as without it. What
+you type meanwhile isn't echoed over the picture. It never runs in a pipe,
+without a keyboard on stdin, in CI, with `TERM=dumb`, or with `--json`,
 `--compact`, `--format` or `--waybar`, and skips itself when the report is
 taller than the window. `--no-animate` or `SKYCAST_ANIMATION=0` turns it
-off for one run.
+off for one run and `config set animation off` for good, which is worth
+doing if your shell runs skycast every time it starts.
 
 `skycast live` draws on the terminal's alternate screen, so your shell
 comes back as it was. It follows the window when you resize it and fetches
@@ -269,7 +273,7 @@ Every command has `--help` with examples.
 skycast config set city Istanbul
 skycast config set units imperial
 skycast config set lang tr
-skycast config set animation on
+skycast config set animation off
 skycast fav add "Paris, France"
 skycast fav add Tokyo
 

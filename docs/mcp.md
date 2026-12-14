@@ -120,7 +120,7 @@ everywhere.
 Each result has:
 
 - a short plain-text summary, like `--compact` on the command line;
-- the full JSON, exactly what `--json` prints (see [JSON](../README.md#json)), as
+- the full JSON, exactly what `--json` prints (see [json.md](json.md)), as
   `structuredContent` and, for older clients, as text.
 
 A place that can't be found, or a network error, comes back as a tool

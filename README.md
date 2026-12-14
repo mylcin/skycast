@@ -109,7 +109,7 @@ skycast now "Paris, France"
 skycast now --lat 41.01 --lon 28.95
 ```
 
-<img src="docs/now.svg" alt="skycast now Istanbul: an ASCII cloud next to the current temperature, wind, humidity, air quality, today's range and sun times" width="740">
+<img src="docs/now.svg" alt="skycast now Istanbul at sunset: a pixel sky with orange clouds and the setting sun next to the current temperature, wind, humidity, UV, air quality, today's range and sun times" width="740">
 
 ### Daily forecast
 
@@ -222,7 +222,7 @@ Cursor and VS Code, and the tools.
 skycast now İstanbul --lang tr
 ```
 
-<img src="docs/now-tr.svg" alt="The same current-weather view with Turkish labels" width="740">
+<img src="docs/now-tr.svg" alt="The same current-weather view with Turkish labels, under a clear night sky with stars and the full moon" width="740">
 
 ### Commands
 

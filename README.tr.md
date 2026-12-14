@@ -17,7 +17,7 @@ npx skycast İstanbul --lang tr
 ```
 
 <p align="center">
-  <img src="docs/now-tr.svg" alt="skycast now İstanbul --lang tr: anlık sıcaklık, rüzgâr, nem, günün aralığı ve gün doğumu-batımı saatlerinin yanında ASCII bir bulut" width="740">
+  <img src="docs/now-tr.svg" alt="skycast now İstanbul --lang tr: yıldızlı, dolunaylı açık bir gece gökyüzü ve yanında anlık sıcaklık, rüzgâr, nem, hava kalitesi, günün aralığı ve gün doğumu-batımı saatleri" width="740">
 </p>
 
 [English README](README.md). Bu sayfa kısa tutuldu; ayrıntılı başvuru

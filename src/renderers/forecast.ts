@@ -1,4 +1,4 @@
-import { conditionGroup } from '../core/conditions.ts';
+import { isSnow } from '../core/conditions.ts';
 import type { DailyForecast, WeatherReport } from '../core/models.ts';
 import { conditionText, footer, header, localToday } from './common.ts';
 import type { RenderContext } from './context.ts';
@@ -46,11 +46,6 @@ function rangeBar(
       .join('');
   return { text: chars.join(''), style };
 }
-
-const isSnow = (code: number): boolean => {
-  const group = conditionGroup(code);
-  return group === 'snow' || group === 'heavy-snow';
-};
 
 export interface ForecastOptions {
   /** The table alone: no heading, no credits. */
@@ -114,7 +109,9 @@ export function renderForecast(
       cell: d => temp(d.temperatureMax),
     },
     {
-      header: t.forecast.rain,
+      header: days.some(d => isSnow(d.weatherCode))
+        ? t.forecast.precip
+        : t.forecast.rain,
       align: 'right',
       priority: 3,
       cell: d =>

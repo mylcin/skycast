@@ -104,6 +104,7 @@ export const en: Messages = {
     moon: 'Moon',
     moonLit: percent => `${percent} lit`,
     chanceOfRain: value => `rain ${value}`,
+    chanceOfSnow: value => `snow ${value}`,
     noData: 'No data for this period yet.',
   },
 
@@ -133,6 +134,7 @@ export const en: Messages = {
     low: 'Low',
     high: 'High',
     rain: 'Rain',
+    precip: 'Precip.',
     precipitation: 'Amount',
     wind: 'Wind',
     gusts: 'Gusts',
@@ -144,6 +146,7 @@ export const en: Messages = {
     time: 'Time',
     temperature: 'Temp',
     rain: 'Rain',
+    precip: 'Precip.',
     condition: 'Condition',
     wind: 'Wind',
     rainPeak: value => `peak ${value}`,
@@ -192,6 +195,8 @@ export const en: Messages = {
       hours: 'number of hours, 1–168',
       format:
         'one line for status bars: wttr.in’s % codes (%c %t %w …) or its presets 1–4',
+      waybar:
+        'JSON for a Waybar custom module: the --format line, a tooltip and CSS classes',
     },
     arguments: {
       city: 'place name; add the country to be precise: "Paris, France"',
@@ -259,9 +264,8 @@ export const en: Messages = {
       `“${value}” is not a two-letter country code (TR, DE, US…).`,
     formatUnknown: (code, codes) =>
       `“%${code}” is not a format code. Codes: ${codes}; %% is a percent sign.`,
-    formatPlanned: code =>
-      `“%${code}” is a wttr.in code skycast does not support yet.`,
     formatWithJson: '--format and --json can’t be used together.',
+    waybarWithJson: '--waybar and --json can’t be used together.',
     compareNeedsTwo: 'Compare needs at least two places.',
     compareTooMany: max => `Compare up to ${max} places at a time.`,
     compareFailed: (query, reason) => `${query}: ${reason}`,

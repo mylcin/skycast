@@ -50,13 +50,6 @@ describe('now --format', () => {
     expect(log.forecast).toHaveLength(0);
   });
 
-  it('says which wttr.in codes are not supported yet', async () => {
-    mockApi();
-    const { code, stderr } = await runCli(['now', '--format', '%D']);
-    expect(code).toBe(2);
-    expect(stderr).toContain('“%D” is a wttr.in code skycast does not');
-  });
-
   it('cannot be combined with --json', async () => {
     const log = mockApi();
     const { code, stderr } = await runCli([
@@ -68,6 +61,62 @@ describe('now --format', () => {
     ]);
     expect(code).toBe(2);
     expect(stderr).toContain('--format and --json can’t be used together.');
+    expect(log.forecast).toHaveLength(0);
+  });
+});
+
+describe('now --waybar', () => {
+  const parse = (stdout: string) =>
+    JSON.parse(stdout) as {
+      text: string;
+      tooltip: string;
+      class: string[];
+      alt: string;
+    };
+
+  it('prints one line of JSON for a Waybar custom module', async () => {
+    mockApi();
+    const { code, stdout, stderr } = await runCli(
+      ['now', 'Istanbul', '--waybar'],
+      // Bars aren't terminals: no colour codes even when forced.
+      { env: { FORCE_COLOR: '3' } }
+    );
+    expect(code).toBe(0);
+    expect(stderr).toBe('');
+    expect(stdout.endsWith('}\n')).toBe(true);
+    expect(stdout.trimEnd().split('\n')).toHaveLength(1);
+    const module = parse(stdout);
+    expect(module.text).toBe('☁️ 19°C');
+    expect(module.class).toEqual(['cloudy', 'night']);
+    expect(module.alt).toBe('cloudy-night');
+    expect(module.tooltip).toContain('Istanbul');
+    expect(module.tooltip).toContain('Overcast');
+    expect(module.tooltip).not.toContain('Open-Meteo');
+    expect(stdout).not.toContain('\\u001b');
+  });
+
+  it('takes the bar text from --format', async () => {
+    mockApi();
+    const { stdout } = await runCli([
+      'now',
+      'Istanbul',
+      '--waybar',
+      '--format',
+      '%l %t',
+    ]);
+    expect(parse(stdout).text).toBe('Istanbul 19°C');
+  });
+
+  it('cannot be combined with --json', async () => {
+    const log = mockApi();
+    const { code, stderr } = await runCli([
+      'now',
+      'Istanbul',
+      '--waybar',
+      '--json',
+    ]);
+    expect(code).toBe(2);
+    expect(stderr).toContain('--waybar and --json can’t be used together.');
     expect(log.forecast).toHaveLength(0);
   });
 });
@@ -117,6 +166,15 @@ describe('cache first for status bars', () => {
     });
     expect(log.forecast).toHaveLength(2);
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('answers --waybar from the cache too', async () => {
+    const { log, refresh, run } = bar();
+    await run(0, ['--waybar']);
+    const later = await run(11, ['--waybar']);
+    expect(JSON.parse(later.stdout)).toMatchObject({ text: '☁️ 19°C' });
+    expect(log.forecast).toHaveLength(1);
+    expect(refresh).toHaveBeenCalledOnce();
   });
 
   it('is only for --format, and not with --no-cache', async () => {

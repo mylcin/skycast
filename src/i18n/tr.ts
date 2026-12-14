@@ -110,6 +110,7 @@ export const tr: Messages = {
     moon: 'Ay',
     moonLit: percent => `${percent} aydınlık`,
     chanceOfRain: value => `yağış ${value}`,
+    chanceOfSnow: value => `yağış ${value}`,
     noData: 'Bu dönem için henüz veri yok.',
   },
 
@@ -140,6 +141,7 @@ export const tr: Messages = {
     low: 'Min',
     high: 'Maks',
     rain: 'Yağış',
+    precip: 'Yağış',
     precipitation: 'Miktar',
     wind: 'Rüzgâr',
     gusts: 'Hamle',
@@ -151,6 +153,7 @@ export const tr: Messages = {
     time: 'Saat',
     temperature: 'Sıcaklık',
     rain: 'Yağış',
+    precip: 'Yağış',
     condition: 'Durum',
     wind: 'Rüzgâr',
     rainPeak: value => `en fazla ${value}`,
@@ -199,6 +202,8 @@ export const tr: Messages = {
       hours: 'saat sayısı, 1–168',
       format:
         'durum çubukları için tek satır: wttr.in’in % kodları (%c %t %w …) ya da 1–4 hazır biçimleri',
+      waybar:
+        'Waybar özel modülü için JSON: --format satırı, ipucu metni ve CSS sınıfları',
     },
     arguments: {
       city: 'yer adı; kesin olmak için ülkeyi ekleyin: "Paris, Fransa"',
@@ -266,9 +271,8 @@ export const tr: Messages = {
       `“${value}” iki harfli bir ülke kodu değil (TR, DE, US…).`,
     formatUnknown: (code, codes) =>
       `“%${code}” bir biçim kodu değil. Kodlar: ${codes}; yüzde işareti için %% yazın.`,
-    formatPlanned: code =>
-      `“%${code}” bir wttr.in kodu, ancak skycast bunu henüz desteklemiyor.`,
     formatWithJson: '--format ile --json birlikte kullanılamaz.',
+    waybarWithJson: '--waybar ile --json birlikte kullanılamaz.',
     compareNeedsTwo: 'Karşılaştırma için en az iki yer gerekir.',
     compareTooMany: max =>
       `Tek seferde en fazla ${max} yer karşılaştırılabilir.`,

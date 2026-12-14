@@ -1,4 +1,5 @@
 import { daylightChange, sinceYesterday } from '../core/changes.ts';
+import { isSnow } from '../core/conditions.ts';
 import type { WeatherReport } from '../core/models.ts';
 import type { Messages } from '../i18n/index.ts';
 import { moonIllumination, moonPhase } from '../core/moon.ts';
@@ -136,6 +137,10 @@ export function renderCurrent(
       today.precipitationProbability !== null &&
       today.precipitationProbability > 0
     ) {
+      const chance = (value: string): string =>
+        isSnow(today.weatherCode)
+          ? t.weather.chanceOfSnow(value)
+          : t.weather.chanceOfRain(value);
       const amount =
         today.precipitationSum !== null && today.precipitationSum > 0
           ? ` (${formatPrecipitation(today.precipitationSum, units, t)})`
@@ -143,9 +148,7 @@ export function renderCurrent(
       range.push(
         paint.rain(
           today.precipitationProbability,
-          t.weather.chanceOfRain(
-            formatPercent(today.precipitationProbability, t)
-          ) + amount
+          chance(formatPercent(today.precipitationProbability, t)) + amount
         )
       );
     }

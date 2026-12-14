@@ -1,3 +1,5 @@
+import { onRestore } from './screen.ts';
+
 export interface Spinner {
   start(): void;
   stop(): void;
@@ -19,7 +21,8 @@ export function createSpinner(options: {
 }): Spinner {
   if (!options.enabled) return NOOP;
   let timer: NodeJS.Timeout | undefined;
-  let active: { stop(): unknown } | undefined;
+  /** Stops the spinner and shows the cursor it hid; also on a hard exit. */
+  let release: (() => void) | undefined;
   let stopped = true;
 
   return {
@@ -28,7 +31,7 @@ export function createSpinner(options: {
       timer = setTimeout(() => {
         void import('yocto-spinner').then(({ default: yoctoSpinner }) => {
           if (stopped) return;
-          active = yoctoSpinner({
+          const active = yoctoSpinner({
             text: options.text,
             stream: process.stderr,
             // We own SIGINT: the handler aborts requests and cleans up.
@@ -40,6 +43,9 @@ export function createSpinner(options: {
                 }
               : { frames: ['-', '\\', '|', '/'], interval: 100 },
           }).start();
+          // A second Ctrl+C exits before stop() runs: restoreTerminal()
+          // still shows the cursor again (R3).
+          release = onRestore(() => active.stop());
         });
       }, DELAY_MS);
       timer.unref();
@@ -47,8 +53,8 @@ export function createSpinner(options: {
     stop() {
       stopped = true;
       clearTimeout(timer);
-      active?.stop();
-      active = undefined;
+      release?.();
+      release = undefined;
     },
   };
 }

@@ -6,6 +6,7 @@ const factory = vi.fn(() => ({ start: () => (start(), { stop }) }));
 vi.mock('yocto-spinner', () => ({ default: factory }));
 
 const { createSpinner } = await import('../../../src/cli/spinner.ts');
+const { restoreTerminal } = await import('../../../src/cli/screen.ts');
 
 describe('createSpinner', () => {
   beforeEach(() => {
@@ -49,6 +50,18 @@ describe('createSpinner', () => {
       })
     );
     expect(start).toHaveBeenCalledOnce();
+    spinner.stop();
+    expect(stop).toHaveBeenCalledOnce();
+  });
+
+  it('is stopped, showing the cursor, by a hard exit (R3)', async () => {
+    const spinner = createSpinner({ enabled: true, text: 'x', unicode: true });
+    spinner.start();
+    await vi.advanceTimersByTimeAsync(250);
+    // A second Ctrl+C: src/cli.ts restores the terminal and exits.
+    restoreTerminal();
+    expect(stop).toHaveBeenCalledOnce();
+    // The finally block that runs later doesn't stop it twice.
     spinner.stop();
     expect(stop).toHaveBeenCalledOnce();
   });

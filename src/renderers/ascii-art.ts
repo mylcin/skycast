@@ -20,7 +20,7 @@ import type { ArtRole, Paint } from './paint.ts';
  */
 export const ART_WIDTH = 13;
 
-interface Picture {
+export interface Picture {
   readonly lines: readonly string[];
   readonly mask: readonly string[];
 }
@@ -283,7 +283,11 @@ export function rawPicture(name: PictureName): Picture {
 
 /** Coloured lines, each exactly ART_WIDTH columns. */
 export function drawPicture(name: PictureName, paint: Paint): string[] {
-  const { lines, mask } = PICTURES[name];
+  return paintPicture(PICTURES[name], paint);
+}
+
+/** Colours any picture by its mask; animation frames come through here. */
+export function paintPicture({ lines, mask }: Picture, paint: Paint): string[] {
   return lines.map((line, row) => {
     const roles = mask[row] ?? '';
     let out = '';

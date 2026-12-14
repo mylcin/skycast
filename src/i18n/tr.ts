@@ -234,6 +234,13 @@ export const tr: Messages = {
     noData: 'Bu yer için hava kalitesi verisi yok.',
   },
 
+  live: {
+    quit: 'q çıkış',
+    asOf: time => `${time} itibarıyla`,
+    offline: time => `çevrimdışı · ${time} verisi`,
+    tooSmall: 'Pencereyi büyütün.',
+  },
+
   cli: {
     description:
       'Terminalde hava durumu: ASCII çizimler, renk kodlu tahminler ve şehirleri yan yana karşılaştırma.',
@@ -268,12 +275,16 @@ export const tr: Messages = {
         'durum çubukları için tek satır: wttr.in’in % kodları (%c %t %w …) ya da 1–4 hazır biçimleri',
       waybar:
         'Waybar özel modülü için JSON: --format satırı, ipucu metni ve CSS sınıfları',
+      animate: 'resmi kısa bir süre canlandır (yalnızca terminalde)',
+      noAnimate: 'ayar ne derse desin canlandırma',
+      simulate: 'gerçek durum yerine bunu göster, demo için',
+      night: 'geceymiş gibi göster',
     },
     arguments: {
       city: 'yer adı; kesin olmak için ülkeyi ekleyin: "Paris, Fransa"',
       cities: 'iki ya da daha fazla yer; boşluk içerenleri tırnak içine alın',
       shell: 'bash, zsh ya da fish',
-      key: 'city, units ya da lang',
+      key: 'city, units, lang ya da animation',
       value: 'yeni değer',
       favorite: '"fav list" çıktısındaki ad ya da numara',
     },
@@ -283,6 +294,7 @@ export const tr: Messages = {
       hourly: 'grafikli saatlik tahmin',
       compare: 'yerleri yan yana karşılaştır',
       air: 'hava kalitesi ve polen',
+      live: 'tam ekran canlı hava durumu; q ile çıkılır',
       config: 'ayarları göster ya da değiştir',
       configList: 'tüm ayarları göster',
       configGet: 'bir ayarı göster',
@@ -336,6 +348,10 @@ export const tr: Messages = {
       `“${value}” iki harfli bir ülke kodu değil (TR, DE, US…).`,
     formatUnknown: (code, codes) =>
       `“%${code}” bir biçim kodu değil. Kodlar: ${codes}; yüzde işareti için %% yazın.`,
+    simulateUnknown: (value, conditions) =>
+      `“${value}”, --simulate için bir durum değil. Durumlar: ${conditions}.`,
+    liveNeedsTerminal:
+      'skycast live bir terminal ister: boru ya da yönlendirme olmadan çalıştırın.',
     formatWithJson: '--format ile --json birlikte kullanılamaz.',
     waybarWithJson: '--waybar ile --json birlikte kullanılamaz.',
     compareNeedsTwo: 'Karşılaştırma için en az iki yer gerekir.',

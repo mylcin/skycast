@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  animationEnv,
+  resolveAnimation,
   resolveLang,
   resolveUnits,
   scanLang,
@@ -92,5 +94,25 @@ describe('resolveUnits', () => {
     expect(
       resolveUnits({ env: { LANG: 'tr_TR', TZ: 'Europe/Istanbul' } })
     ).toBe('metric');
+  });
+});
+
+describe('resolveAnimation', () => {
+  it('reads SKYCAST_ANIMATION loosely and ignores what it can’t read', () => {
+    for (const value of ['1', 'on', 'TRUE', ' yes '])
+      expect(animationEnv({ SKYCAST_ANIMATION: value })).toBe('on');
+    for (const value of ['0', 'off', 'false', 'No'])
+      expect(animationEnv({ SKYCAST_ANIMATION: value })).toBe('off');
+    for (const value of ['', 'maybe', undefined])
+      expect(animationEnv({ SKYCAST_ANIMATION: value })).toBeUndefined();
+  });
+
+  it('takes the flag, then the environment, then the setting; off by default', () => {
+    const env = { SKYCAST_ANIMATION: 'on' };
+    expect(resolveAnimation({ env: {} })).toBe(false);
+    expect(resolveAnimation({ env: {}, saved: 'on' })).toBe(true);
+    expect(resolveAnimation({ env, saved: 'off' })).toBe(true);
+    expect(resolveAnimation({ flag: false, env, saved: 'on' })).toBe(false);
+    expect(resolveAnimation({ flag: true, env: {} })).toBe(true);
   });
 });

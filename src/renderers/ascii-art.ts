@@ -287,7 +287,16 @@ export function drawPicture(name: PictureName, paint: Paint): string[] {
 }
 
 /** Colours any picture by its mask; animation frames come through here. */
-export function paintPicture({ lines, mask }: Picture, paint: Paint): string[] {
+export function paintPicture(picture: Picture, paint: Paint): string[] {
+  return paintGrid(picture, paint, ART_WIDTH);
+}
+
+/** Colours lines of any width by their mask, each exactly `width` columns. */
+export function paintGrid(
+  { lines, mask }: Picture,
+  paint: Paint,
+  width: number
+): string[] {
   return lines.map((line, row) => {
     const roles = mask[row] ?? '';
     let out = '';
@@ -297,7 +306,7 @@ export function paintPicture({ lines, mask }: Picture, paint: Paint): string[] {
       out += runRole ? paint.art(runRole, run) : run;
       run = '';
     };
-    for (let col = 0; col < ART_WIDTH; col++) {
+    for (let col = 0; col < width; col++) {
       const char = line[col] ?? ' ';
       const role = ROLES[roles[col] ?? ' '];
       if (role !== runRole) {

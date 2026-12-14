@@ -17,6 +17,8 @@ export const BEGIN_FRAME = `${ESC}?2026h`;
 export const END_FRAME = `${ESC}?2026l`;
 export const HOME = `${ESC}H`;
 export const CLEAR_DOWN = `${ESC}J`;
+export const CLEAR_SCREEN = `${ESC}2J`;
+export const CLEAR_LINE_END = `${ESC}K`;
 export const cursorUp = (lines: number): string =>
   lines > 0 ? `${ESC}${lines}A\r` : '\r';
 

@@ -26,12 +26,24 @@ describe('config', () => {
     mockApi();
     const me = user();
     expect((await me.run(['config'])).stdout).toBe(
-      'city   not set\nunits  metric (automatic)\nlang   en (automatic)\n'
+      [
+        'city       not set',
+        'units      metric (automatic)',
+        'lang       en (automatic)',
+        'animation  off (automatic)',
+        '',
+      ].join('\n')
     );
     await me.run(['config', 'set', 'city', 'Istanbul']);
     await me.run(['config', 'set', 'units', 'imperial']);
     expect((await me.run(['config', 'list'])).stdout).toBe(
-      'city   Istanbul, Türkiye\nunits  imperial\nlang   en (automatic)\n'
+      [
+        'city       Istanbul, Türkiye',
+        'units      imperial',
+        'lang       en (automatic)',
+        'animation  off (automatic)',
+        '',
+      ].join('\n')
     );
     expect(
       JSON.parse((await me.run(['config', '--json'])).stdout)
@@ -39,7 +51,25 @@ describe('config', () => {
       city: { value: { name: 'Istanbul', countryCode: 'TR' }, source: 'saved' },
       units: { value: 'imperial', source: 'saved' },
       lang: { value: 'en', source: 'automatic' },
+      animation: { value: 'off', source: 'automatic' },
     });
+  });
+
+  it('turns animation on and off, below SKYCAST_ANIMATION', async () => {
+    const me = user();
+    expect((await me.run(['config', 'set', 'animation', 'on'])).code).toBe(0);
+    expect((await me.run(['config', 'get', 'animation'])).stdout).toBe('on\n');
+    expect(
+      (await me.run(['config', 'get', 'animation'], { SKYCAST_ANIMATION: '0' }))
+        .stdout
+    ).toBe('off (from SKYCAST_ANIMATION)\n');
+    const bad = await me.run(['config', 'set', 'animation', 'maybe']);
+    expect(bad.code).toBe(2);
+    expect(bad.stderr).toContain('on, off');
+    await me.run(['config', 'unset', 'animation']);
+    expect((await me.run(['config', 'get', 'animation'])).stdout).toBe(
+      'off (automatic)\n'
+    );
   });
 
   it('uses the saved place and units when none are given', async () => {

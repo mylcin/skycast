@@ -31,8 +31,13 @@ import { describeError, translateCommanderError } from './errors.ts';
 import { REFRESH_ENV, type Hooks, type Io } from './io.ts';
 import { buildProgram, type Actions } from './program.ts';
 import { createSession, type GlobalOptions, type Session } from './session.ts';
-import { optionArgs, resolveLang, scanLang } from './settings.ts';
-import { colorLevel } from './terminal.ts';
+import {
+  optionArgs,
+  resolveAnimation,
+  resolveLang,
+  scanLang,
+} from './settings.ts';
+import { canAnimate, colorLevel } from './terminal.ts';
 
 export type { Hooks, Io } from './io.ts';
 
@@ -151,6 +156,12 @@ export async function run(
     return created;
   };
   const defaultCity = () => config.city;
+  /** The full `now` view animates on a terminal when asked to or set to. */
+  const animates = (current: Session, saved: Config, flag?: boolean): boolean =>
+    !current.json &&
+    !current.compact &&
+    canAnimate(io) &&
+    resolveAnimation({ flag, env: io.env, saved: saved.animation });
   /**
    * Settings commands work from whatever still validates, so a bad value
    * can be fixed with `config set` instead of only by editing the file.
@@ -176,7 +187,13 @@ export async function run(
     async home(words, command) {
       if (words.length > 0) {
         try {
-          await weather.now(session(command), { words });
+          const saved = settings();
+          const current = session(command, saved);
+          await weather.now(
+            current,
+            { words, animate: animates(current, saved) },
+            defaultCity
+          );
         } catch (error) {
           // Only a word that isn't a place can be a mistyped command.
           if (error instanceof LocationNotFoundError)
@@ -194,14 +211,24 @@ export async function run(
       io.stdout.write(`${t.cli.home.empty}\n\n`);
       command.outputHelp();
     },
-    now: (words, flags, command) =>
-      weather.now(
-        session(command, settings(), {
-          cacheFirst: flags.format !== undefined || flags.waybar === true,
-        }),
-        { words, ...flags },
+    now(words, flags, command) {
+      const saved = settings();
+      const statusLine = flags.format !== undefined || flags.waybar === true;
+      const current = session(command, saved, { cacheFirst: statusLine });
+      return weather.now(
+        current,
+        {
+          words,
+          ...flags,
+          animate: !statusLine && animates(current, saved, flags.animate),
+        },
         defaultCity
-      ),
+      );
+    },
+    async live(words, flags, command) {
+      const { live } = await import('./commands/live.ts');
+      await live(session(command), { words, ...flags }, defaultCity);
+    },
     forecast: (words, flags, command) =>
       weather.forecast(session(command), { words, ...flags }, defaultCity),
     hourly: (words, flags, command) =>

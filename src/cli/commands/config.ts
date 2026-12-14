@@ -5,13 +5,38 @@ import { placeLabel } from '../../renderers/place.ts';
 import { padEnd } from '../../renderers/text.ts';
 import { queryOf, resolvePlace } from '../locate.ts';
 import type { Session } from '../session.ts';
-import { resolveLang, resolveUnits } from '../settings.ts';
+import {
+  animationEnv,
+  resolveAnimation,
+  resolveLang,
+  resolveUnits,
+} from '../settings.ts';
 
-export const CONFIG_KEYS = ['city', 'units', 'lang'] as const;
+export const CONFIG_KEYS = ['city', 'units', 'lang', 'animation'] as const;
 export type ConfigKey = (typeof CONFIG_KEYS)[number];
 
-const ALLOWED = { units: ['metric', 'imperial'], lang: ['en', 'tr'] } as const;
-const ENV = { units: 'SKYCAST_UNITS', lang: 'SKYCAST_LANG' } as const;
+const ALLOWED = {
+  units: ['metric', 'imperial'],
+  lang: ['en', 'tr'],
+  animation: ['on', 'off'],
+} as const;
+const ENV = {
+  units: 'SKYCAST_UNITS',
+  lang: 'SKYCAST_LANG',
+  animation: 'SKYCAST_ANIMATION',
+} as const;
+
+/** The environment's value for a setting, if it is one the setting takes. */
+function fromEnv(
+  key: keyof typeof ENV,
+  env: ConfigCommand['env']
+): string | undefined {
+  if (key === 'animation') return animationEnv(env);
+  const value = env[ENV[key]] ?? '';
+  return (ALLOWED[key] as readonly string[]).includes(value)
+    ? value
+    : undefined;
+}
 
 export interface ConfigCommand {
   readonly session: Session;
@@ -33,13 +58,12 @@ interface Setting {
 function settings({ session, config, env }: ConfigCommand): Setting[] {
   const { t, render } = session;
   const described = (
-    key: 'units' | 'lang',
+    key: keyof typeof ENV,
     saved: string | undefined,
     effective: string
   ): Setting => {
     const variable = ENV[key];
-    const allowed: readonly string[] = ALLOWED[key];
-    if (allowed.includes(env[variable] ?? '')) {
+    if (fromEnv(key, env) !== undefined) {
       return {
         key,
         value: effective,
@@ -75,6 +99,11 @@ function settings({ session, config, env }: ConfigCommand): Setting[] {
       resolveUnits({ env, saved: config.units })
     ),
     described('lang', config.lang, resolveLang({ env, saved: config.lang })),
+    described(
+      'animation',
+      config.animation,
+      resolveAnimation({ env, saved: config.animation }) ? 'on' : 'off'
+    ),
   ];
 }
 
@@ -155,6 +184,8 @@ export async function unset(
     ...(key !== 'city' && config.city && { city: config.city }),
     ...(key !== 'units' && config.units && { units: config.units }),
     ...(key !== 'lang' && config.lang && { lang: config.lang }),
+    ...(key !== 'animation' &&
+      config.animation && { animation: config.animation }),
   }));
   session.out(
     session.json

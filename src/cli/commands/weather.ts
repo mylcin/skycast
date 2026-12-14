@@ -1,12 +1,10 @@
 import { WINDOW_HOURS } from '../../core/changes.ts';
 import { CancelledError, UsageError } from '../../core/errors.ts';
 import type { Location, WeatherReport } from '../../core/models.ts';
+import { simulate, type Simulation } from '../../core/simulate.ts';
 import type { ForecastRequest } from '../../providers/types.ts';
 import { renderCompare } from '../../renderers/compare.ts';
-import {
-  renderCurrent,
-  renderCurrentCompact,
-} from '../../renderers/current.ts';
+import { currentView, renderCurrentCompact } from '../../renderers/current.ts';
 import { renderForecast } from '../../renderers/forecast.ts';
 import { renderHourly } from '../../renderers/hourly.ts';
 import { nowJson, renderJson, reportJson } from '../../renderers/json.ts';
@@ -47,10 +45,13 @@ type Fallback = () => Location | undefined;
 
 export async function now(
   session: Session,
-  input: PlaceInput & {
-    format?: StatusFormat | undefined;
-    waybar?: true | undefined;
-  },
+  input: PlaceInput &
+    Simulation & {
+      format?: StatusFormat | undefined;
+      waybar?: true | undefined;
+      /** Play the picture after printing; already checked against the terminal. */
+      animate?: boolean | undefined;
+    },
   fallback?: Fallback
 ): Promise<void> {
   if (input.waybar && session.json)
@@ -63,7 +64,7 @@ export async function now(
   const withAir = input.waybar === true || (!input.format && !session.compact);
   // The current hour, the next ones, yesterday and tomorrow, for what
   // changes next. A status line asks for the same, so it shares the cache.
-  const [[report], air] = await Promise.all([
+  const [[fetched], air] = await Promise.all([
     fetchReports(session, [location], {
       current: true,
       days: 2,
@@ -72,7 +73,8 @@ export async function now(
     }),
     withAir ? airOrNull(session, location) : undefined,
   ]);
-  if (!report) return;
+  if (!fetched) return;
+  const report = simulate(fetched, input);
   if (input.waybar) {
     session.out(
       renderWaybar(report, session.render, session.now(), input.format, air)
@@ -89,7 +91,14 @@ export async function now(
     session.out(renderJson(nowJson(report, session.t, air)));
   else if (session.compact)
     session.out(renderCurrentCompact(report, session.render));
-  else session.out(renderCurrent(report, session.render, { air }));
+  else {
+    const view = currentView(report, session.render, { air });
+    session.out(view.text);
+    if (input.animate && view.picture) {
+      const { playPicture } = await import('../animate.ts');
+      await playPicture(session, view);
+    }
+  }
 }
 
 export async function forecast(

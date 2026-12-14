@@ -227,6 +227,13 @@ export const en: Messages = {
     noData: 'No air-quality data for this place.',
   },
 
+  live: {
+    quit: 'q quit',
+    asOf: time => `as of ${time}`,
+    offline: time => `offline · data from ${time}`,
+    tooSmall: 'Make the window bigger.',
+  },
+
   cli: {
     description:
       'Weather in your terminal: ASCII art, colour-coded forecasts and side-by-side city comparisons.',
@@ -261,12 +268,16 @@ export const en: Messages = {
         'one line for status bars: wttr.in’s % codes (%c %t %w …) or its presets 1–4',
       waybar:
         'JSON for a Waybar custom module: the --format line, a tooltip and CSS classes',
+      animate: 'animate the picture for a moment (terminals only)',
+      noAnimate: 'don’t animate, whatever the setting says',
+      simulate: 'show this condition instead of the real one, for demos',
+      night: 'show it as if it were night',
     },
     arguments: {
       city: 'place name; add the country to be precise: "Paris, France"',
       cities: 'two or more places; quote names with spaces',
       shell: 'bash, zsh or fish',
-      key: 'city, units or lang',
+      key: 'city, units, lang or animation',
       value: 'the new value',
       favorite: 'name or number from "fav list"',
     },
@@ -276,6 +287,7 @@ export const en: Messages = {
       hourly: 'hour-by-hour forecast with charts',
       compare: 'compare places side by side',
       air: 'air quality and pollen',
+      live: 'full-screen animated weather; q quits',
       config: 'show or change settings',
       configList: 'show all settings',
       configGet: 'show one setting',
@@ -329,6 +341,10 @@ export const en: Messages = {
       `“${value}” is not a two-letter country code (TR, DE, US…).`,
     formatUnknown: (code, codes) =>
       `“%${code}” is not a format code. Codes: ${codes}; %% is a percent sign.`,
+    simulateUnknown: (value, conditions) =>
+      `“${value}” is not a condition to simulate. Conditions: ${conditions}.`,
+    liveNeedsTerminal:
+      'skycast live needs a terminal: run it without a pipe or redirect.',
     formatWithJson: '--format and --json can’t be used together.',
     waybarWithJson: '--waybar and --json can’t be used together.',
     compareNeedsTwo: 'Compare needs at least two places.',

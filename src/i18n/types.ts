@@ -172,6 +172,16 @@ export interface Messages {
     readonly noData: string;
   };
 
+  /** The `skycast live` panel. */
+  readonly live: {
+    /** The key hint in the corner. */
+    readonly quit: string;
+    /** The time of the data shown: "as of 21:30". */
+    asOf(time: string): string;
+    offline(time: string): string;
+    readonly tooSmall: string;
+  };
+
   readonly cli: CliMessages;
 
   /** Plain-text place for coordinates: "41.01°N, 28.95°E". */
@@ -209,6 +219,10 @@ export interface CliMessages {
     readonly hours: string;
     readonly format: string;
     readonly waybar: string;
+    readonly animate: string;
+    readonly noAnimate: string;
+    readonly simulate: string;
+    readonly night: string;
   };
   readonly arguments: {
     readonly city: string;
@@ -224,6 +238,7 @@ export interface CliMessages {
     readonly hourly: string;
     readonly compare: string;
     readonly air: string;
+    readonly live: string;
     readonly config: string;
     readonly configList: string;
     readonly configGet: string;
@@ -261,7 +276,9 @@ export interface CliMessages {
   invalidCountry(value: string): string;
   /** A `%` code in --format that skycast doesn't know; `codes` lists them. */
   formatUnknown(code: string, codes: string): string;
-  /** A wttr.in code for data skycast doesn't have yet (moon, dew point). */
+  /** A --simulate value that isn't a condition; `conditions` lists them. */
+  simulateUnknown(value: string, conditions: string): string;
+  readonly liveNeedsTerminal: string;
   readonly formatWithJson: string;
   readonly waybarWithJson: string;
   readonly compareNeedsTwo: string;

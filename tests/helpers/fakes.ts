@@ -12,7 +12,11 @@ export function fakeGeocoder(
   const queries: GeocodingQuery[] = [];
   return {
     id: 'fake-geocoder',
-    attribution: { text: 'Fake places', url: 'https://example.com/places' },
+    attribution: {
+      text: 'Fake places',
+      url: 'https://example.com/places',
+      names: ['Fake places'],
+    },
     queries,
     search(query) {
       queries.push(query);
@@ -55,7 +59,11 @@ export function fakeWeather(
   const requests: { points: number; request: ForecastRequest }[] = [];
   return {
     id: 'fake-weather',
-    attribution: { text: 'Fake weather', url: 'https://example.com/weather' },
+    attribution: {
+      text: 'Fake weather',
+      url: 'https://example.com/weather',
+      names: ['Fake weather'],
+    },
     maxDays: 16,
     maxHours: 384,
     requests,

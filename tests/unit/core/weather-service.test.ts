@@ -77,7 +77,11 @@ describe('WeatherService.reports', () => {
   it('credits geocoding only for named places', async () => {
     const service = createWeatherService({
       weather: fakeWeather(),
-      geocodingAttribution: { text: 'Places', url: 'https://example.com' },
+      geocodingAttribution: {
+        text: 'Places',
+        url: 'https://example.com',
+        names: ['Places'],
+      },
     });
     const [named, bare] = await service.reports(
       [istanbul, point],

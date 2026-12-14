@@ -24,6 +24,7 @@ const GEONAMES = {
   text: 'Location data based on GeoNames.org',
   url: 'https://www.geonames.org/',
   license: 'CC BY 4.0',
+  names: ['GeoNames.org'],
 };
 
 /** A provider that answers from saved forecast fixtures. */
@@ -42,6 +43,7 @@ export function fixtureWeather(
       text: 'Weather data by Open-Meteo.com',
       url: 'https://open-meteo.com/',
       license: 'CC BY 4.0',
+      names: ['Open-Meteo.com'],
     },
     maxDays: 16,
     maxHours: 384,
@@ -155,6 +157,7 @@ export async function airReport(
       text: 'Air quality by CAMS (Copernicus) via Open-Meteo.com',
       url: 'https://open-meteo.com/en/docs/air-quality-api',
       license: 'CC BY 4.0',
+      names: ['CAMS (Copernicus)', 'Open-Meteo.com'],
     },
     airQuality: () =>
       Promise.resolve({

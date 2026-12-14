@@ -21,7 +21,7 @@ describe('weather commands', () => {
     expect(stderr).toBe('');
     expect(stdout).toContain('Istanbul, Türkiye');
     expect(stdout).toContain('19°C');
-    expect(stdout).toContain('Weather data by Open-Meteo.com');
+    expect(stdout).toContain('Data: Open-Meteo.com · GeoNames.org');
   });
 
   it('a bare place is short for now', async () => {

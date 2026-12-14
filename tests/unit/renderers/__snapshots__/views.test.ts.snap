@@ -6,9 +6,8 @@ Istanbul, TR  19°C  Overcast   18° – 20°
 Paris, FR     18°C  Overcast   16° – 22°
 New York, US  14°C  Drizzle    13° – 15°
 
-Weather data by Open-Meteo.com ·
-Location data based on GeoNames.org · CC
-BY 4.0
+Data: Open-Meteo.com · GeoNames.org
+CC BY 4.0
 "
 `;
 
@@ -18,7 +17,7 @@ Istanbul, TR  19°C    19°  Overcast   ↙ 18 km/h NE       78%  18° – 20°
 Paris, FR     18°C    19°  Overcast   ↙ 5 km/h NE        70%  16° – 22°
 New York, US  14°C    10°  Drizzle    ↓ 26 km/h N        82%  13° – 15°
 
-Weather data by Open-Meteo.com · Location data based on GeoNames.org · CC BY 4.0
+Data: Open-Meteo.com · GeoNames.org · CC BY 4.0
 "
 `;
 
@@ -28,7 +27,7 @@ Istanbul, TR  19°C    19°  Overcast   ↙ 18 km/h NE       78%  18° – 20°
 Paris, FR     18°C    19°  Overcast   ↙ 5 km/h NE        70%  16° – 22°
 New York, US  14°C    10°  Drizzle    ↓ 26 km/h N        82%  13° – 15°
 
-Weather data by Open-Meteo.com · Location data based on GeoNames.org · CC BY 4.0
+Data: Open-Meteo.com · GeoNames.org · CC BY 4.0
 "
 `;
 
@@ -38,9 +37,8 @@ Istanbul, TR   19°C  Kapalı   18° – 20°
 Paris, FR      18°C  Kapalı   16° – 22°
 New York, US   14°C  Çisenti  13° – 15°
 
-Weather data by Open-Meteo.com ·
-Location data based on GeoNames.org · CC
-BY 4.0
+Veri: Open-Meteo.com · GeoNames.org
+CC BY 4.0
 "
 `;
 
@@ -50,7 +48,7 @@ Istanbul, TR   19°C         19°  Kapalı   ↙ 18 km/sa KD  %78  18° – 20°
 Paris, FR      18°C         19°  Kapalı   ↙ 5 km/sa KD   %70  16° – 22°
 New York, US   14°C         10°  Çisenti  ↓ 26 km/sa K   %82  13° – 15°
 
-Weather data by Open-Meteo.com · Location data based on GeoNames.org · CC BY 4.0
+Veri: Open-Meteo.com · GeoNames.org · CC BY 4.0
 "
 `;
 
@@ -60,7 +58,7 @@ Istanbul, TR   19°C         19°  Kapalı   ↙ 18 km/sa KD  %78  18° – 20°
 Paris, FR      18°C         19°  Kapalı   ↙ 5 km/sa KD   %70  16° – 22°
 New York, US   14°C         10°  Çisenti  ↓ 26 km/sa K   %82  13° – 15°
 
-Weather data by Open-Meteo.com · Location data based on GeoNames.org · CC BY 4.0
+Veri: Open-Meteo.com · GeoNames.org · CC BY 4.0
 "
 `;
 
@@ -77,7 +75,7 @@ Thu 1     Light rain     15°  --===========   21°   53%   2.0 mm  27 km/h NE
 Fri 2     Rain           15°  ===========--   20°   53%  15.3 mm  8 km/h NE
 Sat 3     Thunderstorm   18°  ------====---   19°   39%  11.0 mm  24 km/h NE
 
-Weather data by Open-Meteo.com | Location data based on GeoNames.org | CC BY 4.0
+Data: Open-Meteo.com | GeoNames.org | CC BY 4.0
 "
 `;
 
@@ -95,9 +93,8 @@ Thu 1     Light rain     15°   21°   53%
 Fri 2     Rain           15°   20°   53%
 Sat 3     Thunderstorm   18°   19°   39%
 
-Weather data by Open-Meteo.com ·
-Location data based on GeoNames.org · CC
-BY 4.0
+Data: Open-Meteo.com · GeoNames.org
+CC BY 4.0
 "
 `;
 
@@ -114,7 +111,7 @@ Thu 1     Light rain     15°  ──━━━━━━━━━━━   21°   
 Fri 2     Rain           15°  ━━━━━━━━━━━──   20°   53%  15.3 mm  ↙ 8 km/h NE
 Sat 3     Thunderstorm   18°  ──────━━━━───   19°   39%  11.0 mm  ↙ 24 km/h NE
 
-Weather data by Open-Meteo.com · Location data based on GeoNames.org · CC BY 4.0
+Data: Open-Meteo.com · GeoNames.org · CC BY 4.0
 "
 `;
 
@@ -131,7 +128,7 @@ Thu 1     Light rain     15°  ───━━━━━━━━━━━━━�
 Fri 2     Rain           15°  ━━━━━━━━━━━━━━━━━───   20°   53%  15.3 mm  ↙ 8 km/h NE
 Sat 3     Thunderstorm   18°  ──────────━━━━━─────   19°   39%  11.0 mm  ↙ 24 km/h NE
 
-Weather data by Open-Meteo.com · Location data based on GeoNames.org · CC BY 4.0
+Data: Open-Meteo.com · GeoNames.org · CC BY 4.0
 "
 `;
 
@@ -149,9 +146,8 @@ Per 1   Hafif yağmur           15°   21°
 Cum 2   Yağmur                 15°   20°
 Cmt 3   Gök gürültülü sağanak  18°   19°
 
-Weather data by Open-Meteo.com ·
-Location data based on GeoNames.org · CC
-BY 4.0
+Veri: Open-Meteo.com · GeoNames.org
+CC BY 4.0
 "
 `;
 
@@ -168,7 +164,7 @@ Per 1   Hafif yağmur           15°  ──━━━━━━━━━━━   
 Cum 2   Yağmur                 15°  ━━━━━━━━━━━──   20°    %53  15,3 mm
 Cmt 3   Gök gürültülü sağanak  18°  ──────━━━━───   19°    %39  11,0 mm
 
-Weather data by Open-Meteo.com · Location data based on GeoNames.org · CC BY 4.0
+Veri: Open-Meteo.com · GeoNames.org · CC BY 4.0
 "
 `;
 
@@ -185,7 +181,7 @@ Per 1   Hafif yağmur           15°  ───━━━━━━━━━━━
 Cum 2   Yağmur                 15°  ━━━━━━━━━━━━━━━━━───   20°    %53  15,3 mm  ↙ 8 km/sa KD
 Cmt 3   Gök gürültülü sağanak  18°  ──────────━━━━━─────   19°    %39  11,0 mm  ↙ 24 km/sa KD
 
-Weather data by Open-Meteo.com · Location data based on GeoNames.org · CC BY 4.0
+Veri: Open-Meteo.com · GeoNames.org · CC BY 4.0
 "
 `;
 
@@ -197,7 +193,7 @@ Temp  ▅▅▅▅▅▆▅▅▅▅▅▅▅▆▆▅▅▅▄▄▃▃▃▃�
 Rain  ▁▁▁▁▁▁▁▁▁▁▁▁▂▂▂▂▃▂▃▄▅▅▆▆▆▆▇▆▇▅▅▅▆▆▅▅▄▃▂▂▂▂▂▂▃▃▃▄  peak 80%
       00  04  08  12  16  20  00  04  08  12  16  20
 
-Weather data by Open-Meteo.com · Location data based on GeoNames.org · CC BY 4.0
+Data: Open-Meteo.com · GeoNames.org · CC BY 4.0
 "
 `;
 
@@ -236,9 +232,8 @@ Time   Temp  Condition      Rain
 22:00   18°  Light rain      68%  0.8 mm
 23:00   18°  Light rain      65%  1.0 mm
 
-Weather data by Open-Meteo.com ·
-Location data based on GeoNames.org · CC
-BY 4.0
+Data: Open-Meteo.com · GeoNames.org
+CC BY 4.0
 "
 `;
 
@@ -276,7 +271,7 @@ Time   Temp  Condition      Rain          Wind
 22:00   18°  Light rain      68%  0.8 mm  22 km/h
 23:00   18°  Light rain      65%  1.0 mm  22 km/h
 
-Weather data by Open-Meteo.com · Location data based on GeoNames.org · CC BY 4.0
+Data: Open-Meteo.com · GeoNames.org · CC BY 4.0
 "
 `;
 
@@ -314,7 +309,7 @@ Time   Temp  Condition      Rain          Wind
 22:00   18°  Light rain      68%  0.8 mm  22 km/h
 23:00   18°  Light rain      65%  1.0 mm  22 km/h
 
-Weather data by Open-Meteo.com · Location data based on GeoNames.org · CC BY 4.0
+Data: Open-Meteo.com · GeoNames.org · CC BY 4.0
 "
 `;
 
@@ -353,9 +348,8 @@ Saat   Sıcaklık  Durum          Yağış
 22:00       18°  Hafif yağmur     %68
 23:00       18°  Hafif yağmur     %65
 
-Weather data by Open-Meteo.com ·
-Location data based on GeoNames.org · CC
-BY 4.0
+Veri: Open-Meteo.com · GeoNames.org
+CC BY 4.0
 "
 `;
 
@@ -393,7 +387,7 @@ Saat   Sıcaklık  Durum          Yağış          Rüzgâr
 22:00       18°  Hafif yağmur     %68  0,8 mm  22 km/sa
 23:00       18°  Hafif yağmur     %65  1,0 mm  22 km/sa
 
-Weather data by Open-Meteo.com · Location data based on GeoNames.org · CC BY 4.0
+Veri: Open-Meteo.com · GeoNames.org · CC BY 4.0
 "
 `;
 
@@ -431,7 +425,7 @@ Saat   Sıcaklık  Durum          Yağış          Rüzgâr
 22:00       18°  Hafif yağmur     %68  0,8 mm  22 km/sa
 23:00       18°  Hafif yağmur     %65  1,0 mm  22 km/sa
 
-Weather data by Open-Meteo.com · Location data based on GeoNames.org · CC BY 4.0
+Veri: Open-Meteo.com · GeoNames.org · CC BY 4.0
 "
 `;
 
@@ -449,7 +443,7 @@ exports[`snapshots > now with yesterday and the moon · en 1`] = `
 
 Wear a jacket: it feels like 1°.
 
-Weather data by Open-Meteo.com · Location data based on GeoNames.org · CC BY 4.0
+Data: Open-Meteo.com · GeoNames.org · CC BY 4.0
 "
 `;
 
@@ -467,7 +461,7 @@ exports[`snapshots > now with yesterday and the moon · tr 1`] = `
 
 Mont giyin: hissedilen 1°.
 
-Weather data by Open-Meteo.com · Location data based on GeoNames.org · CC BY 4.0
+Veri: Open-Meteo.com · GeoNames.org · CC BY 4.0
 "
 `;
 
@@ -482,7 +476,7 @@ exports[`snapshots > now · ASCII only 1`] = `
 (___.__)__)    Today 18° to 20° | rain 68% (4.4 mm)
                Sunrise 06:56 | Sunset 18:53 | Daylight 11h 57m
 
-Weather data by Open-Meteo.com | Location data based on GeoNames.org | CC BY 4.0
+Data: Open-Meteo.com | GeoNames.org | CC BY 4.0
 "
 `;
 
@@ -497,9 +491,8 @@ Humidity 78%
 Today 18° to 20° · rain 68% (4.4 mm)
 Sunrise 06:56 · Sunset 18:53
 
-Weather data by Open-Meteo.com ·
-Location data based on GeoNames.org · CC
-BY 4.0
+Data: Open-Meteo.com · GeoNames.org
+CC BY 4.0
 "
 `;
 
@@ -514,7 +507,7 @@ exports[`snapshots > now · en · 80 columns 1`] = `
 (___.__)__)    Today 18° to 20° · rain 68% (4.4 mm)
                Sunrise 06:56 · Sunset 18:53 · Daylight 11h 57m
 
-Weather data by Open-Meteo.com · Location data based on GeoNames.org · CC BY 4.0
+Data: Open-Meteo.com · GeoNames.org · CC BY 4.0
 "
 `;
 
@@ -529,7 +522,7 @@ exports[`snapshots > now · en · 120 columns 1`] = `
 (___.__)__)    Today 18° to 20° · rain 68% (4.4 mm)
                Sunrise 06:56 · Sunset 18:53 · Daylight 11h 57m
 
-Weather data by Open-Meteo.com · Location data based on GeoNames.org · CC BY 4.0
+Data: Open-Meteo.com · GeoNames.org · CC BY 4.0
 "
 `;
 
@@ -544,7 +537,7 @@ exports[`snapshots > now · imperial 1`] = `
 (___.__)__)    Today 64° to 68° · rain 68% (0.17 in)
                Sunrise 06:56 · Sunset 18:53 · Daylight 11h 57m
 
-Weather data by Open-Meteo.com · Location data based on GeoNames.org · CC BY 4.0
+Data: Open-Meteo.com · GeoNames.org · CC BY 4.0
 "
 `;
 
@@ -560,9 +553,8 @@ Bugün 18° ile 20° arası
 yağış %68 (4,4 mm)
 Gün doğumu 06:56 · Gün batımı 18:53
 
-Weather data by Open-Meteo.com ·
-Location data based on GeoNames.org · CC
-BY 4.0
+Veri: Open-Meteo.com · GeoNames.org
+CC BY 4.0
 "
 `;
 
@@ -577,7 +569,7 @@ exports[`snapshots > now · tr · 80 columns 1`] = `
 (___.__)__)    Bugün 18° ile 20° arası · yağış %68 (4,4 mm)
                Gün doğumu 06:56 · Gün batımı 18:53 · Gün ışığı 11 sa 57 dk
 
-Weather data by Open-Meteo.com · Location data based on GeoNames.org · CC BY 4.0
+Veri: Open-Meteo.com · GeoNames.org · CC BY 4.0
 "
 `;
 
@@ -592,6 +584,6 @@ exports[`snapshots > now · tr · 120 columns 1`] = `
 (___.__)__)    Bugün 18° ile 20° arası · yağış %68 (4,4 mm)
                Gün doğumu 06:56 · Gün batımı 18:53 · Gün ışığı 11 sa 57 dk
 
-Weather data by Open-Meteo.com · Location data based on GeoNames.org · CC BY 4.0
+Veri: Open-Meteo.com · GeoNames.org · CC BY 4.0
 "
 `;

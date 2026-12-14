@@ -890,6 +890,12 @@ default in a terminal; `--no-animate`, `SKYCAST_ANIMATION=0` and
   sets `COLORTERM=truecolor` (529 kB, up from 279 kB). It also clears its
   cache first, which would otherwise replay an earlier recording's
   weather, and stops the fixture server at the end.
+- The `now` screenshots showed the fixture as saved, an overcast night at
+  00:30: a grey blur beside a GIF full of colour. Each shot now has its own
+  moment and sky through the fixture server: `now.svg` at 18:30, partly
+  cloudy with the sun going down, and `now-tr.svg` at 21:30 under a clear
+  sky with the full moon. The tables keep the night, unchanged, and the
+  alt texts no longer describe an ASCII cloud.
 
 **Not done, on purpose:** the P2 and P3 items are proposals with
 acceptance criteria above.

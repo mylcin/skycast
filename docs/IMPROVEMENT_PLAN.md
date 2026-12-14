@@ -882,6 +882,14 @@ default in a terminal; `--no-animate`, `SKYCAST_ANIMATION=0` and
   was saved at night. With `FIXTURE_DAYLIGHT=1` the fixture server sets
   day or night by the sun at the moved current time; the tests leave it
   off, so their output doesn't depend on the hour they run at.
+- The GIF now types plain `skycast now Istanbul`, as a reader would, not
+  `--animate --simulate rain`. `FIXTURE_CONDITION=rain` makes the fixture
+  server report rain as Istanbul's current condition, in `compare` too,
+  so every view in the GIF agrees. vhs's terminal draws 24-bit colour but
+  advertises 256, which turned the grey-blue rain sky teal; the tape now
+  sets `COLORTERM=truecolor` (529 kB, up from 279 kB). It also clears its
+  cache first, which would otherwise replay an earlier recording's
+  weather, and stops the fixture server at the end.
 
 **Not done, on purpose:** the P2 and P3 items are proposals with
 acceptance criteria above.

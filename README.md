@@ -25,6 +25,10 @@ API key.
   tomorrow bring a change: rain or snow starting or easing, strong gusts, a
   much warmer or colder day. Fixed thresholds, and the forecast's own
   probability, so it never sounds surer than the data.
+- **Tips and unofficial advisories.** `now` ends with one practical tip
+  (an umbrella, sunscreen, a jacket) and notes on frost, ice, extreme heat
+  or desert dust today and tomorrow, each marked as not an official
+  warning; places in Turkey get a link to MGM's official warnings.
 - **Air quality and pollen.** `now` adds a line with the air-quality band
   and the day's worst pollen; `skycast air` shows the index, pollutants,
   today and tomorrow, and pollen by kind. The classes come from the EEA,
@@ -317,6 +321,9 @@ and the time zone are American, because many people elsewhere keep an
   `daily` with each day's worst hour and `pollen` by kind (`grains` and
   `level`, or `null` outside Europe). In `now` it is the `air` field,
   `null` when that request failed.
+- `now` also prints `tips` (`umbrella`, `sunscreen` or `jacket`) and
+  `advisories` (`frost`, `ice`, `heat` or `dust`, each with
+  `official: false`), with a `description` in `--lang`.
 - `meta.stale` is `true` when skycast shows cached data because a request
   failed, and `meta.staleBecause` says why: `offline` or `unavailable`.
 - `schemaVersion` changes only for breaking changes. New fields may appear.

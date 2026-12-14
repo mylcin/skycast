@@ -134,6 +134,20 @@ export interface Messages {
     readonly today: string;
   };
 
+  readonly notes: {
+    readonly umbrellaNow: string;
+    umbrellaFrom(time: string): string;
+    sunscreen(uvIndex: string): string;
+    jacket(feelsLike: string): string;
+    /** `day` is "Today" or "Tomorrow", already capitalised. */
+    frost(day: string, low: string): string;
+    ice(day: string): string;
+    heat(day: string, high: string): string;
+    dust(value: string): string;
+    readonly unofficial: string;
+    officialWarnings(url: string): string;
+  };
+
   readonly air: {
     readonly title: string;
     /** The label of the line in `now`. */

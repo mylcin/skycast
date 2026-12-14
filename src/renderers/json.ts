@@ -13,6 +13,7 @@ import { UNIT_LABELS } from '../core/units.ts';
 import type { Messages } from '../i18n/index.ts';
 import { airJson } from './air.ts';
 import { describeChange } from './changes.ts';
+import { notesJson } from './notes.ts';
 import { conditionText } from './common.ts';
 import { getSymbols } from './symbols.ts';
 
@@ -163,6 +164,8 @@ export function nowJson(
       t
     ),
     changes: changesJson(report, t),
+    // Each advisory says `official: false`: they are derived, not issued.
+    ...notesJson(report, t, getSymbols(true), air),
     // Null when the air-quality request failed; the forecast still shows.
     air: air === undefined ? undefined : air && airReportJson(air, t),
   };

@@ -165,6 +165,19 @@ export const en: Messages = {
     today: 'Today',
   },
 
+  notes: {
+    umbrellaNow: 'Take an umbrella.',
+    umbrellaFrom: time => `Take an umbrella if you are out after ${time}.`,
+    sunscreen: uv => `Use sunscreen: UV reaches ${uv} today.`,
+    jacket: value => `Wear a jacket: it feels like ${value}.`,
+    frost: (day, low) => `${day}: frost likely, low ${low}`,
+    ice: day => `${day}: icy roads possible`,
+    heat: (day, high) => `${day}: extremely hot, high ${high}`,
+    dust: value => `Desert dust in the air: ${value}`,
+    unofficial: 'not an official warning',
+    officialWarnings: url => `Official warnings: ${url}`,
+  },
+
   air: {
     title: 'Air quality',
     label: 'Air',

@@ -16,6 +16,7 @@ import {
   formatWind,
   uvLevel,
 } from './format.ts';
+import { renderNotes } from './notes.ts';
 import { placeShort } from './place.ts';
 import {
   fitLine,
@@ -43,6 +44,8 @@ export interface CurrentOptions {
   readonly credits?: boolean;
   /** Air quality for a line under the details; null or absent leaves it out. */
   readonly air?: AirReport | null | undefined;
+  /** Tips and unofficial advisories under the view; on by default. */
+  readonly notes?: boolean;
 }
 
 /** The `now` view: picture, conditions, today's range and sun times. */
@@ -222,11 +225,14 @@ export function renderCurrent(
       )
     : details;
 
+  const notes =
+    options.notes === false ? [] : renderNotes(report, ctx, options.air);
   return (
     [
       ...header(report, ctx),
       '',
       ...body,
+      ...(notes.length > 0 ? ['', ...notes] : []),
       ...(options.credits === false
         ? []
         : ['', ...footer([...report.attribution, ...airCredits], ctx)]),

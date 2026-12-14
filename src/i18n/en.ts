@@ -23,6 +23,7 @@ export const en: Messages = {
   ],
   today: 'Today',
   tomorrow: 'Tomorrow',
+  dataCredit: sources => `Data: ${sources}`,
 
   conditions: {
     0: 'Clear',

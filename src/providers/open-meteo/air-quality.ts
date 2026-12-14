@@ -163,6 +163,8 @@ export function createOpenMeteoAirQuality({
       text: 'Air quality by CAMS (Copernicus) via Open-Meteo.com',
       url: 'https://open-meteo.com/en/docs/air-quality-api',
       license: 'CC BY 4.0',
+      // Open-Meteo asks for a reference to itself next to CAMS.
+      names: ['CAMS (Copernicus)', 'Open-Meteo.com'],
     },
     async airQuality(point, signal) {
       const query = new URL(url);

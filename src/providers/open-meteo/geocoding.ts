@@ -25,6 +25,7 @@ export function createOpenMeteoGeocoder({
       text: 'Location data based on GeoNames.org',
       url: 'https://www.geonames.org/',
       license: 'CC BY 4.0',
+      names: ['GeoNames.org'],
     },
     async search({ name, language, countryCode, limit = 10 }, signal) {
       const request = new URL(url);

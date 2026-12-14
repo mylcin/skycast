@@ -248,7 +248,7 @@ describe('plain skycast', () => {
     expect(log.forecast[0]?.get('latitude')?.split(',')).toHaveLength(2);
     expect(stdout).toContain('Istanbul, Türkiye');
     expect(stdout).toContain('Paris, FR');
-    expect(stdout.match(/Weather data by Open-Meteo/g)).toHaveLength(1);
+    expect(stdout.match(/Data: Open-Meteo/g)).toHaveLength(1);
   });
 
   it('shows a single favourite in full', async () => {

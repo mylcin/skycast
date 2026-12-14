@@ -27,6 +27,7 @@ export const tr: Messages = {
   ],
   today: 'Bugün',
   tomorrow: 'Yarın',
+  dataCredit: sources => `Veri: ${sources}`,
 
   conditions: {
     0: 'Açık',

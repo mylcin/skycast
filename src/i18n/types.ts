@@ -25,6 +25,8 @@ export interface Messages {
   readonly months: readonly string[];
   readonly today: string;
   readonly tomorrow: string;
+  /** "Data: " before the first source in the credit line under every view. */
+  dataCredit(sources: string): string;
 
   readonly conditions: Readonly<Record<WmoCode, string>>;
   readonly unknownCondition: string;

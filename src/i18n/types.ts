@@ -170,6 +170,8 @@ export interface Messages {
     pollenLine(kind: string, level: string): string;
     readonly noPollen: string;
     readonly noData: string;
+    /** No index for this hour, while the coming hours have one. */
+    readonly noReading: string;
   };
 
   /** The `skycast live` panel. */

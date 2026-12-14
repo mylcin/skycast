@@ -81,18 +81,32 @@ const mean = (values: readonly (number | null)[]): number | null => {
   return Math.round((sum / numbers.length) * 10) / 10;
 };
 
+/**
+ * Open-Meteo answers with zeros, not nulls, while CAMS data for an hour is
+ * missing. An index of exactly 0 would need every pollutant at exactly
+ * zero, which real air never is, so it counts as no reading: otherwise a
+ * gap in the data would show as the cleanest air there is.
+ */
+const index = (value: number | null): number | null =>
+  value === 0 ? null : value;
+
 /** Hourly values grouped into local days, in order. */
 export function toAirQuality(point: AirPoint): AirQuality {
-  const now: AirNow | null = point.current
+  const reading = point.current;
+  // With the European index missing, its zero concentrations are too.
+  const blank = reading?.european_aqi === 0;
+  const amount = (value: number | null): number | null =>
+    blank && value === 0 ? null : value;
+  const now: AirNow | null = reading
     ? {
-        time: point.current.time,
-        europeanAqi: point.current.european_aqi,
-        usAqi: point.current.us_aqi,
-        pm25: point.current.pm2_5,
-        pm10: point.current.pm10,
-        ozone: point.current.ozone,
-        nitrogenDioxide: point.current.nitrogen_dioxide,
-        dust: point.current.dust,
+        time: reading.time,
+        europeanAqi: index(reading.european_aqi),
+        usAqi: index(reading.us_aqi),
+        pm25: amount(reading.pm2_5),
+        pm10: amount(reading.pm10),
+        ozone: amount(reading.ozone),
+        nitrogenDioxide: amount(reading.nitrogen_dioxide),
+        dust: amount(reading.dust),
       }
     : null;
 
@@ -108,8 +122,8 @@ export function toAirQuality(point: AirPoint): AirQuality {
         indexes.map(i => values[i] ?? null);
       daily.push({
         date,
-        europeanAqiMax: max(pick(hours.european_aqi)),
-        usAqiMax: max(pick(hours.us_aqi)),
+        europeanAqiMax: max(pick(hours.european_aqi).map(index)),
+        usAqiMax: max(pick(hours.us_aqi).map(index)),
         pollen: Object.fromEntries(
           Object.entries(POLLEN).map(([kind, key]) => [
             kind,

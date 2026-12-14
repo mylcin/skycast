@@ -92,6 +92,57 @@ describe('Open-Meteo air quality', () => {
     expect(air.daily[0]?.pollen.birch).toBeNull();
   });
 
+  it('reads the zeros sent while CAMS data is missing as no reading', () => {
+    // As Open-Meteo answered for Istanbul on 14 December 2026, 15:00: every
+    // European value 0, the US index not, and the day's hours mostly 0.
+    const point = fixture('air-istanbul') as AirPoint;
+    const hourly = point.hourly!;
+    const air = toAirQuality({
+      ...point,
+      current: {
+        time: '2026-12-14T15:00',
+        european_aqi: 0,
+        us_aqi: 96,
+        pm2_5: 0,
+        pm10: 0,
+        ozone: 0,
+        nitrogen_dioxide: 0,
+        dust: 0,
+      },
+      hourly: {
+        ...hourly,
+        european_aqi: hourly.european_aqi.map((_, i) =>
+          i < 24 ? 0 : i === 30 ? 84 : 0
+        ),
+        us_aqi: hourly.us_aqi.map(() => 0),
+      },
+    });
+    expect(air.current).toEqual({
+      time: '2026-12-14T15:00',
+      europeanAqi: null,
+      usAqi: 96,
+      pm25: null,
+      pm10: null,
+      ozone: null,
+      nitrogenDioxide: null,
+      dust: null,
+    });
+    expect(air.daily[0]).toMatchObject({
+      europeanAqiMax: null,
+      usAqiMax: null,
+    });
+    expect(air.daily[1]).toMatchObject({ europeanAqiMax: 84 });
+  });
+
+  it('keeps a real zero next to a real index', () => {
+    const point = fixture('air-istanbul') as AirPoint;
+    const air = toAirQuality({
+      ...point,
+      current: { ...point.current!, dust: 0, ozone: 0 },
+    });
+    expect(air.current).toMatchObject({ europeanAqi: 52, dust: 0, ozone: 0 });
+  });
+
   it('reads an answer without current or hourly data', () => {
     const { timezone, utc_offset_seconds } = fixture(
       'air-istanbul'

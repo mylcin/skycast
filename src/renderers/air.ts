@@ -178,7 +178,8 @@ export function renderAir(
     ].filter((part): part is string => part !== null);
     body.push(...joinFitting(pollutants, sep, ctx.width));
   } else {
-    body.push(paint.dim(t.air.noData));
+    const later = report.daily.some(day => primaryMax(day, units) !== null);
+    body.push(paint.dim(later ? t.air.noReading : t.air.noData));
   }
 
   const days = report.daily;

@@ -74,6 +74,22 @@ describe('air view', () => {
     );
   });
 
+  it('says the hour has no reading when only the hour is missing', async () => {
+    const gap = await airReport(air => ({
+      ...air,
+      current: air.current && {
+        ...air.current,
+        europeanAqi: null,
+        pm25: null,
+        pm10: null,
+      },
+    }));
+    const view = renderAir(gap, 'metric', context(), AIR_AT);
+    expect(view).toContain('No reading for this hour yet.');
+    expect(view).not.toContain('No air-quality data for this place.');
+    expect(view).toMatch(/Today +Extremely poor/);
+  });
+
   it('fits narrow terminals', async () => {
     const view = renderAir(
       await airReport(springPollen),

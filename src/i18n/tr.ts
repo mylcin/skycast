@@ -275,7 +275,7 @@ export const tr: Messages = {
         'durum çubukları için tek satır: wttr.in’in % kodları (%c %t %w …) ya da 1–4 hazır biçimleri',
       waybar:
         'Waybar özel modülü için JSON: --format satırı, ipucu metni ve CSS sınıfları',
-      animate: 'resmi kısa bir süre canlandır (yalnızca terminalde)',
+      animate: 'ayar ne derse desin resmi canlandır (yalnızca terminalde)',
       noAnimate: 'ayar ne derse desin canlandırma',
       simulate: 'gerçek durum yerine bunu göster, demo için',
       night: 'geceymiş gibi göster',

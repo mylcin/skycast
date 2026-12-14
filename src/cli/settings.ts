@@ -95,7 +95,7 @@ export function animationEnv(env: Io['env']): 'on' | 'off' | undefined {
   return undefined;
 }
 
-/** --animate or --no-animate, then SKYCAST_ANIMATION, then the setting; off by default. */
+/** --animate or --no-animate, then SKYCAST_ANIMATION, then the setting; on by default. */
 export function resolveAnimation({
   flag,
   env,
@@ -106,5 +106,5 @@ export function resolveAnimation({
   readonly saved?: 'on' | 'off' | undefined;
 }): boolean {
   if (flag !== undefined) return flag;
-  return (animationEnv(env) ?? saved ?? 'off') === 'on';
+  return (animationEnv(env) ?? saved ?? 'on') === 'on';
 }

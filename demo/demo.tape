@@ -26,7 +26,8 @@ Env SKYCAST_CONFIG_DIR "/tmp/skycast-demo/config"
 Env SKYCAST_CACHE_DIR "/tmp/skycast-demo/cache"
 
 Hide
-Type "PORT=4580 node scripts/fixture-server.ts > /dev/null 2>&1 &"
+# Day or night by the sun at recording time, so the sky matches the clock.
+Type "PORT=4580 FIXTURE_DAYLIGHT=1 node scripts/fixture-server.ts > /dev/null 2>&1 &"
 Enter
 # vhs-action runs with CI set, and skycast never animates in CI.
 Type "unset CI; alias skycast='node dist/cli.mjs'"
@@ -36,7 +37,7 @@ Type "clear"
 Enter
 Show
 
-Type "skycast now Istanbul --animate --simulate rain"
+Type "skycast now Istanbul --simulate rain"
 Sleep 300ms
 Enter
 Sleep 5s

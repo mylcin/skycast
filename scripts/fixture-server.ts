@@ -4,6 +4,7 @@
  * neither depends on the network or on today's weather.
  *
  *   node scripts/fixture-server.ts            # prints the base URL, runs until stopped
+ *   FIXTURE_DAYLIGHT=1 node scripts/fixture-server.ts   # day or night by the sun, for the demo
  *   SKYCAST_FORECAST_URL=<base>/v1/forecast SKYCAST_GEOCODING_URL=<base>/v1/search \
  *   SKYCAST_AIR_QUALITY_URL=<base>/v1/air-quality skycast now Istanbul
  */
@@ -11,6 +12,7 @@ import { readFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { pathToFileURL } from 'node:url';
+import { sunPosition } from '../src/core/sun.ts';
 
 const fixtures = new URL('../tests/fixtures/open-meteo/', import.meta.url);
 const load = (name: string): unknown =>
@@ -81,6 +83,27 @@ export function asIfFetchedAt(point: Json, now: Date): Json {
 }
 
 /**
+ * Day or night by where the sun is at the forecast's current time, rather
+ * than as saved: the fixture was saved at night, and a demo recorded at
+ * noon would otherwise show a night sky beside "12:30". Tests leave it
+ * off, so their output doesn't depend on the hour they run at.
+ */
+export function withDaylight(point: Json): Json {
+  const current = point.current as Json | undefined;
+  const offset = Number(point.utc_offset_seconds ?? 0) * 1000;
+  if (typeof current?.time !== 'string') return point;
+  const at = Date.parse(`${current.time}Z`) - offset;
+  const { elevation } = sunPosition(at, {
+    latitude: Number(point.latitude),
+    longitude: Number(point.longitude),
+  });
+  return {
+    ...point,
+    current: { ...current, is_day: elevation > -0.83 ? 1 : 0 },
+  };
+}
+
+/**
  * The same for the air-quality answer: the current hour by whole hours,
  * the hourly series by whole days, so each day still runs 00:00 to 23:00.
  */
@@ -122,8 +145,13 @@ export interface FixtureServer {
 
 export async function startFixtureServer(
   port = 0,
-  now: () => Date = () => new Date()
+  now: () => Date = () => new Date(),
+  { daylight = false }: { readonly daylight?: boolean } = {}
 ): Promise<FixtureServer> {
+  const fetched = (point: Json, at: Date): Json => {
+    const moved = asIfFetchedAt(point, at);
+    return daylight ? withDaylight(moved) : moved;
+  };
   const server: Server = createServer((request, response) => {
     const url = new URL(request.url ?? '/', 'http://localhost');
     const send = (status: number, body: unknown): void => {
@@ -141,13 +169,13 @@ export async function startFixtureServer(
       if (latitudes.includes(HANGING_LATITUDE)) return; // never answer
       const at = now();
       if (latitudes.length <= 1) {
-        send(200, asIfFetchedAt(load('forecast-istanbul') as Json, at));
+        send(200, fetched(load('forecast-istanbul') as Json, at));
         return;
       }
       const many = load('forecast-compare') as Json[];
       send(
         200,
-        latitudes.map((_, i) => asIfFetchedAt(many[i % many.length] ?? {}, at))
+        latitudes.map((_, i) => fetched(many[i % many.length] ?? {}, at))
       );
       return;
     }
@@ -179,6 +207,10 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  const server = await startFixtureServer(Number(process.env.PORT ?? 0));
+  const server = await startFixtureServer(
+    Number(process.env.PORT ?? 0),
+    undefined,
+    { daylight: process.env.FIXTURE_DAYLIGHT === '1' }
+  );
   process.stdout.write(`${server.url}\n`);
 }

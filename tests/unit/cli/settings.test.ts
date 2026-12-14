@@ -107,9 +107,11 @@ describe('resolveAnimation', () => {
       expect(animationEnv({ SKYCAST_ANIMATION: value })).toBeUndefined();
   });
 
-  it('takes the flag, then the environment, then the setting; off by default', () => {
+  it('takes the flag, then the environment, then the setting; on by default', () => {
     const env = { SKYCAST_ANIMATION: 'on' };
-    expect(resolveAnimation({ env: {} })).toBe(false);
+    expect(resolveAnimation({ env: {} })).toBe(true);
+    expect(resolveAnimation({ env: {}, saved: 'off' })).toBe(false);
+    expect(resolveAnimation({ env: { SKYCAST_ANIMATION: '0' } })).toBe(false);
     expect(resolveAnimation({ env: {}, saved: 'on' })).toBe(true);
     expect(resolveAnimation({ env, saved: 'off' })).toBe(true);
     expect(resolveAnimation({ flag: false, env, saved: 'on' })).toBe(false);

@@ -268,7 +268,8 @@ export const en: Messages = {
         'one line for status bars: wttr.in’s % codes (%c %t %w …) or its presets 1–4',
       waybar:
         'JSON for a Waybar custom module: the --format line, a tooltip and CSS classes',
-      animate: 'animate the picture for a moment (terminals only)',
+      animate:
+        'animate the picture, whatever the setting says (terminals only)',
       noAnimate: 'don’t animate, whatever the setting says',
       simulate: 'show this condition instead of the real one, for demos',
       night: 'show it as if it were night',

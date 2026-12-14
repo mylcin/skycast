@@ -30,7 +30,7 @@ describe('config', () => {
         'city       not set',
         'units      metric (automatic)',
         'lang       en (automatic)',
-        'animation  off (automatic)',
+        'animation  on (automatic)',
         '',
       ].join('\n')
     );
@@ -41,7 +41,7 @@ describe('config', () => {
         'city       Istanbul, Türkiye',
         'units      imperial',
         'lang       en (automatic)',
-        'animation  off (automatic)',
+        'animation  on (automatic)',
         '',
       ].join('\n')
     );
@@ -51,24 +51,24 @@ describe('config', () => {
       city: { value: { name: 'Istanbul', countryCode: 'TR' }, source: 'saved' },
       units: { value: 'imperial', source: 'saved' },
       lang: { value: 'en', source: 'automatic' },
-      animation: { value: 'off', source: 'automatic' },
+      animation: { value: 'on', source: 'automatic' },
     });
   });
 
-  it('turns animation on and off, below SKYCAST_ANIMATION', async () => {
+  it('turns animation off and on, below SKYCAST_ANIMATION', async () => {
     const me = user();
-    expect((await me.run(['config', 'set', 'animation', 'on'])).code).toBe(0);
-    expect((await me.run(['config', 'get', 'animation'])).stdout).toBe('on\n');
+    expect((await me.run(['config', 'set', 'animation', 'off'])).code).toBe(0);
+    expect((await me.run(['config', 'get', 'animation'])).stdout).toBe('off\n');
     expect(
-      (await me.run(['config', 'get', 'animation'], { SKYCAST_ANIMATION: '0' }))
+      (await me.run(['config', 'get', 'animation'], { SKYCAST_ANIMATION: '1' }))
         .stdout
-    ).toBe('off (from SKYCAST_ANIMATION)\n');
+    ).toBe('on (from SKYCAST_ANIMATION)\n');
     const bad = await me.run(['config', 'set', 'animation', 'maybe']);
     expect(bad.code).toBe(2);
     expect(bad.stderr).toContain('on, off');
     await me.run(['config', 'unset', 'animation']);
     expect((await me.run(['config', 'get', 'animation'])).stdout).toBe(
-      'off (automatic)\n'
+      'on (automatic)\n'
     );
   });
 

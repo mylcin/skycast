@@ -44,11 +44,11 @@ belgeleri (durum çubuğu kodları, JSON alanları, MCP araçları) İngilizce.
   kirleticileri, bugünü, yarını ve türlere göre poleni gösterir. Eşikler
   EEA, ABD EPA ve MeteoSwiss'ten gelir:
   [docs/thresholds.md](docs/thresholds.md).
-- **Hareketli hava.** `now --animate` bu gökyüzünü dört saniye hareket
+- **Hareketli hava.** Terminalde `now` bu gökyüzünü dört saniye hareket
   ettirir (rüzgârla eğilen yağmur ve sulu sepken, yere biriken kar, akan
-  sis, şimşek) ve durağan resimde durur. `skycast live`, `q`'ya basana kadar terminali
-  gökyüzü ve ölçümlerle doldurur. İkisi de isteğe bağlıdır ve yalnızca
-  terminalde çalışır.
+  sis, şimşek) ve durağan resimde durur; herhangi bir tuş onu erken
+  bitirir. `skycast live`, `q`'ya basana kadar terminali gökyüzü ve
+  ölçümlerle doldurur. İkisi de boruda ya da CI'da hiç çalışmaz.
 - **Yapay zekâ asistanları için.** `skycast mcp`, Claude, Cursor, VS Code ve
   diğerleri için altı salt okunur araç sunan bir Model Context Protocol
   sunucusudur.
@@ -142,8 +142,9 @@ tahminle aynı anda ister; bu istek başarısız olursa satırı atlar
 <img src="docs/demo.gif" alt="Bir terminal oturumu: ölçümlerin yanındaki küçük piksel gökyüzünden yağmurun yağdığı skycast now, beş günlük tahmin, hava kalitesi, üç şehrin karşılaştırması, durum çubuğu satırları, Türkçe tek satır ve jq'ya aktarılan JSON" width="740">
 
 ```sh
-skycast now İstanbul --animate      # bir kez
-skycast config set animation on     # `now` terminalde her çalıştığında
+skycast now İstanbul                # dört saniye oynar; herhangi bir tuş bitirir
+skycast now İstanbul --no-animate   # bir kezlik animasyonsuz
+skycast config set animation off    # hiç oynamasın
 skycast live İstanbul               # tam ekran; q, Esc ya da Ctrl+C ile çıkılır
 ```
 
@@ -157,10 +158,14 @@ yerdeki kar. Daha az renkte, `--ascii` ya da `NO_COLOR` ile veya 73
 sütundan dar pencerede ASCII resim gelir.
 
 Animasyon önce raporun tamamını yazar, sonra resmin yalnızca değişen
-hücrelerini yerinde, saniyede 20 kez çizer ve son karede durur; ekranda
-kalan, animasyonsuz hâliyle aynıdır. Boruda, CI'da, `TERM=dumb` ile ya da
-`--json`, `--compact`, `--format`, `--waybar` ile hiç çalışmaz. Tek
-seferlik kapatmak için `--no-animate` ya da `SKYCAST_ANIMATION=0`.
+hücrelerini yerinde, saniyede 20 kez çizer ve son karede ya da bir tuşa
+bastığınız anda durur (Ctrl+C dahil; burada hata sayılmaz); ekranda kalan,
+animasyonsuz hâliyle aynıdır. Bu sırada yazdıklarınız resmin üstüne
+basılmaz. Boruda, klavyesiz (stdin terminal değilken), CI'da, `TERM=dumb`
+ile ya da `--json`, `--compact`, `--format`, `--waybar` ile hiç çalışmaz.
+Tek seferlik kapatmak için `--no-animate` ya da `SKYCAST_ANIMATION=0`,
+kalıcı olarak `config set animation off`; kabuğunuz her açılışta skycast
+çalıştırıyorsa bunu öneririz.
 
 Bugün gökyüzünde olmayan bir durumu görmek için (demo ya da ekran
 görüntüsü) ikisi de `--simulate <durum>` (`rain`, `snow`, `thunderstorm`,

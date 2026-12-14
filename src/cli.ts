@@ -2,12 +2,28 @@
 import { spawn } from 'node:child_process';
 import { REFRESH_ENV } from './cli/io.ts';
 import { run } from './cli/run.ts';
+import { restoreTerminal } from './cli/screen.ts';
 
-// One Ctrl+C aborts requests and prompts cleanly; a second one exits at once.
+// One Ctrl+C aborts requests, prompts and animations cleanly; a second one
+// exits at once. Either way the cursor and the main screen come back. One
+// listener serves both: without any, even while the first abort runs, Node
+// puts back the default action, and a quick second Ctrl+C would kill
+// skycast with the cursor still hidden.
 const controller = new AbortController();
-process.once('SIGINT', () => {
+let interrupted = false;
+process.on('SIGINT', () => {
+  if (interrupted) {
+    restoreTerminal();
+    process.exit(130);
+  }
+  interrupted = true;
   controller.abort();
 });
+process.once('SIGTERM', () => {
+  restoreTerminal();
+  process.exit(143);
+});
+process.on('exit', restoreTerminal);
 
 // `skycast now Paris --json | head -c 10` closes the pipe early. That is
 // not an error worth a stack trace.

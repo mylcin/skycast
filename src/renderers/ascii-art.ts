@@ -20,7 +20,7 @@ import type { ArtRole, Paint } from './paint.ts';
  */
 export const ART_WIDTH = 13;
 
-interface Picture {
+export interface Picture {
   readonly lines: readonly string[];
   readonly mask: readonly string[];
 }
@@ -283,7 +283,38 @@ export function rawPicture(name: PictureName): Picture {
 
 /** Coloured lines, each exactly ART_WIDTH columns. */
 export function drawPicture(name: PictureName, paint: Paint): string[] {
-  const { lines, mask } = PICTURES[name];
+  return paintPicture(PICTURES[name], paint);
+}
+
+/** Colours any picture by its mask; animation frames come through here. */
+export function paintPicture(picture: Picture, paint: Paint): string[] {
+  return paintGrid(picture, paint, ART_WIDTH);
+}
+
+/**
+ * Each character of lines of any width, coloured by its mask: for drawing
+ * only the cells that change from one frame to the next.
+ */
+export function paintCells(
+  { lines, mask }: Picture,
+  paint: Paint,
+  width: number
+): string[][] {
+  return lines.map((line, row) =>
+    Array.from({ length: width }, (_, col) => {
+      const char = line[col] ?? ' ';
+      const role = ROLES[mask[row]?.[col] ?? ' '];
+      return role && char !== ' ' ? paint.art(role, char) : char;
+    })
+  );
+}
+
+/** Colours lines of any width by their mask, each exactly `width` columns. */
+export function paintGrid(
+  { lines, mask }: Picture,
+  paint: Paint,
+  width: number
+): string[] {
   return lines.map((line, row) => {
     const roles = mask[row] ?? '';
     let out = '';
@@ -293,7 +324,7 @@ export function drawPicture(name: PictureName, paint: Paint): string[] {
       out += runRole ? paint.art(runRole, run) : run;
       run = '';
     };
-    for (let col = 0; col < ART_WIDTH; col++) {
+    for (let col = 0; col < width; col++) {
       const char = line[col] ?? ' ';
       const role = ROLES[roles[col] ?? ' '];
       if (role !== runRole) {

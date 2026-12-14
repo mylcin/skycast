@@ -22,6 +22,9 @@ import pkg from '../../package.json' with { type: 'json' };
  * version, against a local fixture server. `npm run build` first.
  */
 const CLI = fileURLToPath(new URL('../../dist/cli.mjs', import.meta.url));
+// In a Windows console it can't vouch for (the spawned CLI sees no Windows
+// Terminal variables) skycast falls back to ASCII symbols.
+const DOT = process.platform === 'win32' ? '|' : '·';
 
 let server: FixtureServer;
 
@@ -61,6 +64,7 @@ function skycast(
         TZ: 'Europe/Istanbul',
         SKYCAST_FORECAST_URL: server.forecastUrl,
         SKYCAST_GEOCODING_URL: server.geocodingUrl,
+        SKYCAST_AIR_QUALITY_URL: server.airQualityUrl,
         SKYCAST_CONFIG_DIR: join(home, 'config'),
         SKYCAST_CACHE_DIR: join(home, 'cache'),
         ...options.env,
@@ -95,7 +99,29 @@ describe('built CLI', () => {
     expect(code).toBe(0);
     expect(stderr).toBe('');
     expect(stdout).toContain('Istanbul, Türkiye');
+    expect(stdout).toContain(`Air Moderate ${DOT} EAQI 52`);
     expect(stdout).not.toContain('\u001b[');
+  });
+
+  it('shows air quality for today and tomorrow', async () => {
+    const { code, stdout, stderr } = await skycast(['air', 'Istanbul']);
+    expect(code).toBe(0);
+    expect(stderr).toBe('');
+    expect(stdout).toContain(`Moderate\nEAQI 52 ${DOT} US AQI 119`);
+    expect(stdout).toMatch(
+      new RegExp(`Today +Extremely poor \\${DOT} peak EAQI 122`)
+    );
+    expect(stdout).toMatch(
+      new RegExp(`Tomorrow +Extremely poor \\${DOT} peak EAQI 116`)
+    );
+  });
+
+  it('prints a Waybar module', async () => {
+    const { code, stdout } = await skycast(['now', 'Istanbul', '--waybar']);
+    expect(code).toBe(0);
+    const module = JSON.parse(stdout) as { text: string; class: string[] };
+    expect(module.text).toMatch(/19°C$/);
+    expect(module.class).toContain('cloudy');
   });
 
   it('prints parseable JSON', async () => {

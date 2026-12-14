@@ -40,6 +40,7 @@ describe('convertForecast', () => {
       precipitation: 0,
       pressure: 1013.25,
       cloudCover: 0,
+      dewPoint: 5,
     },
     daily: [
       {
@@ -50,11 +51,14 @@ describe('convertForecast', () => {
         precipitationSum: 2.54,
         precipitationProbability: 10,
         windSpeedMax: null,
+        windGustsMax: 32.18688,
         windDirection: null,
         uvIndexMax: null,
+        snowfallSum: 5.08,
         sunrise: null,
         sunset: null,
         daylightSeconds: null,
+        moon: { phase: 0.5, rise: null, set: null },
       },
     ],
     hourly: [
@@ -85,12 +89,16 @@ describe('convertForecast', () => {
       windGusts: null,
       pressure: 29.92,
       humidity: 50,
+      dewPoint: 41,
     });
     expect(result.daily[0]).toMatchObject({
       temperatureMax: 68,
       temperatureMin: 50,
       precipitationSum: 0.1,
       precipitationProbability: 10,
+      snowfallSum: 2,
+      windGustsMax: 20,
+      moon: { phase: 0.5, rise: null, set: null },
     });
     expect(result.hourly[0]).toMatchObject({
       temperature: null,

@@ -1,0 +1,43 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`air view > draws the index, the days and pollen · en 1`] = `
+"Istanbul, Türkiye
+41.01°N, 28.95°E · Mon 14 Dec 08:00 · Air quality
+
+Moderate
+EAQI 52 · US AQI 119 Unhealthy for sensitive groups
+PM2.5 32.0 µg/m³ · PM10 45.6 µg/m³ · NO₂ 46.7 µg/m³ · Ozone 10.0 µg/m³
+Dust 0.0 µg/m³
+
+Today     Extremely poor · peak EAQI 122
+Tomorrow  Extremely poor · peak EAQI 116
+
+Pollen  Today     Tomorrow
+Birch   high      very high
+Grass   moderate  moderate
+Olive   low       low
+
+Air quality by CAMS (Copernicus) via Open-Meteo.com · CC BY 4.0
+"
+`;
+
+exports[`air view > draws the index, the days and pollen · tr 1`] = `
+"İstanbul, Türkiye
+41,01°K, 28,95°D · Pzt 14 Ara 08:00 · Hava kalitesi
+
+Orta
+EAQI 52 · ABD AQI 119 Hassas gruplar için sağlıksız
+PM2,5 32,0 µg/m³ · PM10 45,6 µg/m³ · NO₂ 46,7 µg/m³ · Ozon 10,0 µg/m³
+Toz 0,0 µg/m³
+
+Bugün  Son derece kötü · en yüksek EAQI 122
+Yarın  Son derece kötü · en yüksek EAQI 116
+
+Polen   Bugün   Yarın
+Huş     yüksek  çok yüksek
+Çimen   orta    orta
+Zeytin  düşük   düşük
+
+Air quality by CAMS (Copernicus) via Open-Meteo.com · CC BY 4.0
+"
+`;

@@ -55,6 +55,16 @@ export interface CurrentConditions {
   readonly pressure: number | null;
   /** Cloud cover, %. */
   readonly cloudCover: number | null;
+  readonly dewPoint: number | null;
+}
+
+/** The moon on one day. */
+export interface MoonDay {
+  /** 0 new moon, 0.25 first quarter, 0.5 full, 0.75 last quarter. */
+  readonly phase: number;
+  /** Null on days the moon doesn't rise or set. */
+  readonly rise: LocalDateTime | null;
+  readonly set: LocalDateTime | null;
 }
 
 export interface DailyForecast {
@@ -66,12 +76,16 @@ export interface DailyForecast {
   /** Highest hourly precipitation probability of the day, %. */
   readonly precipitationProbability: number | null;
   readonly windSpeedMax: number | null;
+  readonly windGustsMax: number | null;
   readonly windDirection: number | null;
   readonly uvIndexMax: number | null;
+  /** cm (inches in imperial). */
+  readonly snowfallSum: number | null;
   /** Null during polar night and midnight sun. */
   readonly sunrise: LocalDateTime | null;
   readonly sunset: LocalDateTime | null;
   readonly daylightSeconds: number | null;
+  readonly moon: MoonDay | null;
 }
 
 export interface HourlyForecast {
@@ -94,6 +108,8 @@ export interface Forecast {
   readonly current: CurrentConditions | null;
   readonly daily: readonly DailyForecast[];
   readonly hourly: readonly HourlyForecast[];
+  /** Yesterday's summary, when it was asked for and is known. */
+  readonly yesterday?: DailyForecast;
 }
 
 export interface Attribution {
@@ -116,6 +132,53 @@ export interface Freshness {
 export interface WeatherReport extends Forecast {
   readonly location: Location;
   readonly units: UnitSystem;
+  readonly freshness: Freshness;
+  readonly attribution: readonly Attribution[];
+}
+
+/** Pollen that Open-Meteo forecasts (CAMS Europe; nothing elsewhere). */
+export type PollenKind =
+  'alder' | 'birch' | 'grass' | 'mugwort' | 'olive' | 'ragweed';
+
+/** Air quality now. Concentrations are in µg/m³. */
+export interface AirNow {
+  readonly time: LocalDateTime;
+  /** European Air Quality Index, 0 and up (100+ is extremely poor). */
+  readonly europeanAqi: number | null;
+  /** United States AQI, 0 to 500 and beyond. */
+  readonly usAqi: number | null;
+  readonly pm25: number | null;
+  readonly pm10: number | null;
+  readonly ozone: number | null;
+  readonly nitrogenDioxide: number | null;
+  readonly dust: number | null;
+}
+
+/** One day of the air-quality forecast. */
+export interface AirDay {
+  readonly date: LocalDate;
+  /** The day's worst hour. */
+  readonly europeanAqiMax: number | null;
+  readonly usAqiMax: number | null;
+  /**
+   * Daily mean in grains/m³, the figure pollen classes are defined for;
+   * null where there is no pollen forecast.
+   */
+  readonly pollen: Readonly<Record<PollenKind, number | null>>;
+}
+
+/** What an air-quality provider returns for one point. */
+export interface AirQuality {
+  readonly timezone: string;
+  readonly utcOffsetSeconds: number;
+  readonly current: AirNow | null;
+  /** Today first. */
+  readonly daily: readonly AirDay[];
+}
+
+/** Air quality for a resolved location. */
+export interface AirReport extends AirQuality {
+  readonly location: Location;
   readonly freshness: Freshness;
   readonly attribution: readonly Attribution[];
 }

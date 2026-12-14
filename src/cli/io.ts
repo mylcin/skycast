@@ -5,14 +5,31 @@ export interface OutputStream {
   write(chunk: string): unknown;
   readonly isTTY?: boolean;
   readonly columns?: number;
+  readonly rows?: number;
   getColorDepth?(env?: Readonly<Record<string, string | undefined>>): number;
+  /** Terminal size changes, for `skycast live`. */
+  on?(event: 'resize', listener: () => void): unknown;
+  off?(event: 'resize', listener: () => void): unknown;
+}
+
+/** The parts of stdin the CLI uses: keys for `skycast live`. */
+export interface InputStream {
+  readonly isTTY?: boolean;
+  setRawMode?(mode: boolean): unknown;
+  on?(event: 'data', listener: (chunk: Buffer | string) => void): unknown;
+  off?(event: 'data', listener: (chunk: Buffer | string) => void): unknown;
+  resume?(): unknown;
+  pause?(): unknown;
+  /** Lines of JSON-RPC for `skycast mcp`. */
+  [Symbol.asyncIterator]?(): AsyncIterator<Buffer | string>;
+  destroy?(): unknown;
 }
 
 /** Everything the CLI takes from the process, so tests can run it in memory. */
 export interface Io {
   readonly stdout: OutputStream;
   readonly stderr: OutputStream;
-  readonly stdin: { readonly isTTY?: boolean };
+  readonly stdin: InputStream;
   readonly env: Readonly<Record<string, string | undefined>>;
   readonly platform: NodeJS.Platform;
   /** Aborted on Ctrl+C. */

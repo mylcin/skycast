@@ -435,6 +435,42 @@ Weather data by Open-Meteo.com · Location data based on GeoNames.org · CC BY 4
 "
 `;
 
+exports[`snapshots > now with yesterday and the moon · en 1`] = `
+"Istanbul, Türkiye
+41.01°N, 28.95°E · Sun 13 Dec 23:45
+
+    _..._      Clear
+  .'  .-'  *   3°C  feels like 1°
+ (   (         Wind ← 3 km/h E · gusts 4 km/h
+  '.  '-.  .   Humidity 86%
+    \`---'      Today 3° to 7° · rain 100% (3.3 mm) · 6° colder than yesterday
+               Sunrise 08:20 · Sunset 17:36 · Daylight 9h 16m (-36s)
+               Moon Waxing crescent · 16% lit
+
+Wear a jacket: it feels like 1°.
+
+Weather data by Open-Meteo.com · Location data based on GeoNames.org · CC BY 4.0
+"
+`;
+
+exports[`snapshots > now with yesterday and the moon · tr 1`] = `
+"İstanbul, Türkiye
+41,01°K, 28,95°D · Paz 13 Ara 23:45
+
+    _..._      Açık
+  .'  .-'  *   3°C  hissedilen 1°
+ (   (         Rüzgâr ← 3 km/sa D · hamle 4 km/sa
+  '.  '-.  .   Nem %86
+    \`---'      Bugün 3° ile 7° arası · yağış %100 (3,3 mm) · dünden 6° soğuk
+               Gün doğumu 08:20 · Gün batımı 17:36 · Gün ışığı 9 sa 16 dk (-36 sn)
+               Ay Büyüyen hilal · %16 aydınlık
+
+Mont giyin: hissedilen 1°.
+
+Weather data by Open-Meteo.com · Location data based on GeoNames.org · CC BY 4.0
+"
+`;
+
 exports[`snapshots > now · ASCII only 1`] = `
 "Istanbul, Türkiye
 41.01°N, 28.95°E | Sun 27 Sep 00:30
@@ -444,7 +480,7 @@ exports[`snapshots > now · ASCII only 1`] = `
   (_.--._)__)  Wind 18 km/h NE | gusts 31 km/h
  .-(    ).     Humidity 78%
 (___.__)__)    Today 18° to 20° | rain 68% (4.4 mm)
-               Sunrise 06:56 | Sunset 18:53
+               Sunrise 06:56 | Sunset 18:53 | Daylight 11h 57m
 
 Weather data by Open-Meteo.com | Location data based on GeoNames.org | CC BY 4.0
 "
@@ -476,7 +512,7 @@ exports[`snapshots > now · en · 80 columns 1`] = `
   (_.--._)__)  Wind ↙ 18 km/h NE · gusts 31 km/h
  .-(    ).     Humidity 78%
 (___.__)__)    Today 18° to 20° · rain 68% (4.4 mm)
-               Sunrise 06:56 · Sunset 18:53
+               Sunrise 06:56 · Sunset 18:53 · Daylight 11h 57m
 
 Weather data by Open-Meteo.com · Location data based on GeoNames.org · CC BY 4.0
 "
@@ -491,7 +527,7 @@ exports[`snapshots > now · en · 120 columns 1`] = `
   (_.--._)__)  Wind ↙ 18 km/h NE · gusts 31 km/h
  .-(    ).     Humidity 78%
 (___.__)__)    Today 18° to 20° · rain 68% (4.4 mm)
-               Sunrise 06:56 · Sunset 18:53
+               Sunrise 06:56 · Sunset 18:53 · Daylight 11h 57m
 
 Weather data by Open-Meteo.com · Location data based on GeoNames.org · CC BY 4.0
 "
@@ -506,7 +542,7 @@ exports[`snapshots > now · imperial 1`] = `
   (_.--._)__)  Wind ↙ 11 mph NE · gusts 19 mph
  .-(    ).     Humidity 78%
 (___.__)__)    Today 64° to 68° · rain 68% (0.17 in)
-               Sunrise 06:56 · Sunset 18:53
+               Sunrise 06:56 · Sunset 18:53 · Daylight 11h 57m
 
 Weather data by Open-Meteo.com · Location data based on GeoNames.org · CC BY 4.0
 "
@@ -539,7 +575,7 @@ exports[`snapshots > now · tr · 80 columns 1`] = `
   (_.--._)__)  Rüzgâr ↙ 18 km/sa KD · hamle 31 km/sa
  .-(    ).     Nem %78
 (___.__)__)    Bugün 18° ile 20° arası · yağış %68 (4,4 mm)
-               Gün doğumu 06:56 · Gün batımı 18:53
+               Gün doğumu 06:56 · Gün batımı 18:53 · Gün ışığı 11 sa 57 dk
 
 Weather data by Open-Meteo.com · Location data based on GeoNames.org · CC BY 4.0
 "
@@ -554,7 +590,7 @@ exports[`snapshots > now · tr · 120 columns 1`] = `
   (_.--._)__)  Rüzgâr ↙ 18 km/sa KD · hamle 31 km/sa
  .-(    ).     Nem %78
 (___.__)__)    Bugün 18° ile 20° arası · yağış %68 (4,4 mm)
-               Gün doğumu 06:56 · Gün batımı 18:53
+               Gün doğumu 06:56 · Gün batımı 18:53 · Gün ışığı 11 sa 57 dk
 
 Weather data by Open-Meteo.com · Location data based on GeoNames.org · CC BY 4.0
 "

@@ -18,16 +18,26 @@ Set TypingSpeed 40ms
 Set CursorBlink false
 
 Env TZ "Europe/Istanbul"
+# vhs's terminal draws 24-bit colour but says only 256, and the sky looks
+# best, and as most terminals show it, in full colour.
+Env COLORTERM "truecolor"
 Env LANG "en_GB.UTF-8"
 Env SKYCAST_FORECAST_URL "http://127.0.0.1:4580/v1/forecast"
 Env SKYCAST_GEOCODING_URL "http://127.0.0.1:4580/v1/search"
+Env SKYCAST_AIR_QUALITY_URL "http://127.0.0.1:4580/v1/air-quality"
 Env SKYCAST_CONFIG_DIR "/tmp/skycast-demo/config"
 Env SKYCAST_CACHE_DIR "/tmp/skycast-demo/cache"
 
 Hide
-Type "PORT=4580 node scripts/fixture-server.ts > /dev/null 2>&1 &"
+# A cache left by an earlier recording would replay its weather.
+Type "rm -rf /tmp/skycast-demo"
 Enter
-Type "alias skycast='node dist/cli.mjs'"
+# Day or night by the sun at recording time, so the sky matches the clock,
+# and raining, so the plain command shows the sky at its busiest.
+Type "PORT=4580 FIXTURE_DAYLIGHT=1 FIXTURE_CONDITION=rain node scripts/fixture-server.ts > /dev/null 2>&1 & server=$!"
+Enter
+# vhs-action runs with CI set, and skycast never animates in CI.
+Type "unset CI; alias skycast='node dist/cli.mjs'"
 Enter
 Sleep 1s
 Type "clear"
@@ -37,29 +47,61 @@ Show
 Type "skycast now Istanbul"
 Sleep 300ms
 Enter
-Sleep 3.5s
+Sleep 5s
 
-Type "clear && skycast forecast Istanbul --days 5"
+Hide
+Type "clear"
+Enter
+Show
+Type "skycast forecast Istanbul --days 5"
 Sleep 300ms
 Enter
 Sleep 3.5s
 
-Type "clear && skycast hourly Istanbul --hours 24 --compact"
+Hide
+Type "clear"
+Enter
+Show
+Type "skycast air Istanbul"
 Sleep 300ms
 Enter
 Sleep 3.5s
 
-Type "clear && skycast compare Istanbul 'Paris, France' 'New York'"
+Hide
+Type "clear"
+Enter
+Show
+Type "skycast compare Istanbul 'Paris, France' 'New York'"
 Sleep 300ms
 Enter
 Sleep 3.5s
 
-Type "clear && skycast now İstanbul --lang tr --compact"
+Hide
+Type "clear"
+Enter
+Show
+Type "skycast now Istanbul --format 3"
+Sleep 300ms
+Enter
+Sleep 1s
+
+Type "skycast now Istanbul --format '%c %t %w %h'"
+Sleep 300ms
+Enter
+Sleep 2s
+
+Type "skycast now İstanbul --lang tr --compact"
 Sleep 300ms
 Enter
 Sleep 2.5s
 
-Type "skycast now Istanbul --json | head -n 14"
+Type "skycast now Istanbul --json | jq .current.temperature"
 Sleep 300ms
 Enter
-Sleep 4s
+Sleep 3s
+
+# Off camera: the fixture server would otherwise outlive the recording.
+Hide
+Type "kill $server"
+Enter
+Sleep 300ms

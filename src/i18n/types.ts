@@ -1,5 +1,8 @@
 import type { WmoCode } from '../core/conditions.ts';
 import type { Precipitation } from '../core/changes.ts';
+import type { EuropeanAqiLevel, PollenLevel, UsAqiLevel } from '../core/air.ts';
+import type { PollenKind } from '../core/models.ts';
+import type { MoonPhase } from '../core/moon.ts';
 
 export type Lang = 'en' | 'tr';
 export const LANGS: readonly Lang[] = ['en', 'tr'];
@@ -27,6 +30,7 @@ export interface Messages {
   readonly unknownCondition: string;
   /** Eight points, clockwise from north. */
   readonly compass: readonly string[];
+  readonly moonPhases: Readonly<Record<MoonPhase, string>>;
   readonly uv: {
     readonly low: string;
     readonly moderate: string;
@@ -38,9 +42,14 @@ export interface Messages {
     readonly kmh: string;
     readonly mph: string;
     readonly mm: string;
+    readonly cm: string;
     readonly in: string;
     readonly hPa: string;
     readonly inHg: string;
+    /** µg/m³ */
+    readonly microgram: string;
+    /** grains/m³ */
+    readonly grains: string;
   };
 
   readonly weather: {
@@ -53,11 +62,23 @@ export interface Messages {
     readonly sunset: string;
     readonly polarNight: string;
     readonly midnightSun: string;
-    readonly pressure: string;
-    readonly clouds: string;
     todayRange(low: string, high: string): string;
+    /** Today's high against yesterday's: "6° colder than yesterday". */
+    warmerThanYesterday(difference: string): string;
+    colderThanYesterday(difference: string): string;
+    readonly daylight: string;
+    /** Length of the day: "9h 16m". */
+    duration(hours: number, minutes: number): string;
+    /** Daylight gained or lost since yesterday: "+1m 12s", "-36s". */
+    durationChange(sign: string, minutes: number, seconds: number): string;
+    readonly moon: string;
+    /** The lit part of the moon: "16% lit". */
+    moonLit(percent: string): string;
     readonly noData: string;
+    /** Today's precipitation chance: "rain 80%". */
     chanceOfRain(value: string): string;
+    /** The same on a snow day: "snow 80%". */
+    chanceOfSnow(value: string): string;
   };
 
   /** What changes next, one sentence each (see core/changes.ts). */
@@ -71,6 +92,8 @@ export interface Messages {
     colder(high: string, difference: string): string;
     /** A time on the next day: "03:00 tomorrow". */
     tomorrowAt(time: string): string;
+    readonly shortestDay: string;
+    readonly longestDay: string;
   };
 
   readonly forecast: {
@@ -79,10 +102,12 @@ export interface Messages {
     readonly condition: string;
     readonly low: string;
     readonly high: string;
-    readonly range: string;
     readonly rain: string;
+    /** The chance column when some rows are snow: "Precip.". */
+    readonly precip: string;
     readonly precipitation: string;
     readonly wind: string;
+    readonly gusts: string;
   };
 
   readonly hourly: {
@@ -91,6 +116,8 @@ export interface Messages {
     readonly time: string;
     readonly temperature: string;
     readonly rain: string;
+    /** The chance column when some rows are snow: "Precip.". */
+    readonly precip: string;
     readonly condition: string;
     readonly wind: string;
     rainPeak(value: string): string;
@@ -98,7 +125,6 @@ export interface Messages {
   };
 
   readonly compare: {
-    title(count: number): string;
     readonly place: string;
     readonly now: string;
     readonly feelsLike: string;
@@ -106,6 +132,54 @@ export interface Messages {
     readonly wind: string;
     readonly humidity: string;
     readonly today: string;
+  };
+
+  readonly notes: {
+    readonly umbrellaNow: string;
+    umbrellaFrom(time: string): string;
+    sunscreen(uvIndex: string): string;
+    jacket(feelsLike: string): string;
+    /** `day` is "Today" or "Tomorrow", already capitalised. */
+    frost(day: string, low: string): string;
+    ice(day: string): string;
+    heat(day: string, high: string): string;
+    dust(value: string): string;
+    readonly unofficial: string;
+    officialWarnings(url: string): string;
+  };
+
+  readonly air: {
+    readonly title: string;
+    /** The label of the line in `now`. */
+    readonly label: string;
+    readonly europeanAqiLevels: Readonly<Record<EuropeanAqiLevel, string>>;
+    readonly usAqiLevels: Readonly<Record<UsAqiLevel, string>>;
+    europeanAqi(value: string): string;
+    usAqi(value: string): string;
+    /** The day's worst hour: "peak EAQI 84". */
+    peak(index: string): string;
+    readonly pm25: string;
+    readonly pm10: string;
+    readonly ozone: string;
+    readonly nitrogenDioxide: string;
+    readonly dust: string;
+    readonly pollen: string;
+    readonly pollenKinds: Readonly<Record<PollenKind, string>>;
+    readonly pollenLevels: Readonly<Record<PollenLevel, string>>;
+    /** "grass pollen moderate", with the kind already in lower case. */
+    pollenLine(kind: string, level: string): string;
+    readonly noPollen: string;
+    readonly noData: string;
+  };
+
+  /** The `skycast live` panel. */
+  readonly live: {
+    /** The key hint in the corner. */
+    readonly quit: string;
+    /** The time of the data shown: "as of 21:30". */
+    asOf(time: string): string;
+    offline(time: string): string;
+    readonly tooSmall: string;
   };
 
   readonly cli: CliMessages;
@@ -144,6 +218,11 @@ export interface CliMessages {
     readonly days: string;
     readonly hours: string;
     readonly format: string;
+    readonly waybar: string;
+    readonly animate: string;
+    readonly noAnimate: string;
+    readonly simulate: string;
+    readonly night: string;
   };
   readonly arguments: {
     readonly city: string;
@@ -158,6 +237,9 @@ export interface CliMessages {
     readonly forecast: string;
     readonly hourly: string;
     readonly compare: string;
+    readonly air: string;
+    readonly live: string;
+    readonly mcp: string;
     readonly config: string;
     readonly configList: string;
     readonly configGet: string;
@@ -195,9 +277,11 @@ export interface CliMessages {
   invalidCountry(value: string): string;
   /** A `%` code in --format that skycast doesn't know; `codes` lists them. */
   formatUnknown(code: string, codes: string): string;
-  /** A wttr.in code for data skycast doesn't have yet (moon, dew point). */
-  formatPlanned(code: string): string;
+  /** A --simulate value that isn't a condition; `conditions` lists them. */
+  simulateUnknown(value: string, conditions: string): string;
+  readonly liveNeedsTerminal: string;
   readonly formatWithJson: string;
+  readonly waybarWithJson: string;
   readonly compareNeedsTwo: string;
   compareTooMany(max: number): string;
   compareFailed(query: string, reason: string): string;
@@ -228,7 +312,6 @@ export interface CliMessages {
   };
 
   readonly config: {
-    readonly keys: Readonly<Record<'city' | 'units' | 'lang', string>>;
     readonly notSet: string;
     readonly automatic: (value: string) => string;
     fromEnv(value: string, variable: string): string;
@@ -236,7 +319,6 @@ export interface CliMessages {
     cleared(key: string): string;
     reset(favorites: number): string;
     resetBackup(path: string): string;
-    unknownKey(key: string, keys: string): string;
     invalidValue(key: string, value: string, allowed: string): string;
   };
 

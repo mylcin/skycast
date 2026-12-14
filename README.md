@@ -1,30 +1,58 @@
 # skycast
 
-Weather in your terminal: ASCII art, colour-coded temperatures, daily and
-hourly forecasts, and side-by-side city comparisons. Any place on Earth, no
-API key.
+wttr.in-style weather that runs on your machine: no API key, no runtime
+dependencies, and an answer even when the network is down. ASCII skies
+that can move, daily and hourly forecasts, air quality and pollen, a
+status-bar line, and weather tools for AI assistants. In English and
+Turkish.
 
 [![CI](https://github.com/mylcin/skycast/actions/workflows/ci.yml/badge.svg)](https://github.com/mylcin/skycast/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/skycast)](https://www.npmjs.com/package/skycast)
 [![Node](https://img.shields.io/node/v/skycast)](https://nodejs.org)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/mylcin/skycast/badge)](https://scorecard.dev/viewer/?uri=github.com/mylcin/skycast)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
+```sh
+npx skycast Istanbul
+```
+
 <p align="center">
-  <img src="docs/now.svg" alt="skycast now Istanbul: an ASCII cloud next to the current temperature, wind, humidity, today's range and sun times" width="740">
+  <img src="docs/demo.gif" alt="A terminal session: skycast now with rain falling from a small pixel sky beside the readings, a five-day forecast, air quality, three cities compared, status-bar lines, a Turkish one-liner and JSON piped to jq" width="740">
 </p>
+
+[Türkçe README](README.tr.md)
 
 ## Features
 
 - **Any place on Earth.** Cities, towns and villages in any language, with
   "City, Country" or "City, Region" to be precise. When a name is ambiguous
   (Paris, London, Springfield) you pick from a list.
-- **Now, daily and hourly.** An ASCII picture of the sky, temperatures on a
-  colour scale, wind arrows, UV, sunrise and sunset. Up to 16 days and 168
-  hours, with range bars and sparklines.
+- **Now, daily and hourly.** A picture of the sky drawn from the readings
+  (the sun or the moon where they are, the moon in its phase, the reported
+  cloud, rain or snow), temperatures on a colour scale, wind arrows, UV,
+  sunrise and sunset. Up to 16 days and 168 hours, with range bars and
+  sparklines.
 - **What changes next.** `now` adds one line when the next 12 hours or
   tomorrow bring a change: rain or snow starting or easing, strong gusts, a
   much warmer or colder day. Fixed thresholds, and the forecast's own
   probability, so it never sounds surer than the data.
+- **Tips and unofficial advisories.** `now` ends with one practical tip
+  (an umbrella, sunscreen, a jacket) and notes on frost, ice, extreme heat
+  or desert dust today and tomorrow, each marked as not an official
+  warning; places in Turkey get a link to MGM's official warnings.
+- **Air quality and pollen.** `now` adds a line with the air-quality band
+  and the day's worst pollen; `skycast air` shows the index, pollutants,
+  today and tomorrow, and pollen by kind. The classes come from the EEA,
+  the US EPA and MeteoSwiss, listed in [docs/thresholds.md](docs/thresholds.md).
+- **Moving weather.** In a terminal, `now` lets that sky move for four
+  seconds (rain and sleet leaning with the wind, snow settling, fog
+  drifting, lightning) and stops on the still picture; any key ends it
+  sooner. `skycast live` fills the terminal with the sky and the
+  readings until you press `q`. Neither ever runs in a pipe or in CI.
+- **For AI assistants.** `skycast mcp` is a Model Context Protocol server
+  with six read-only tools (current weather, daily and hourly forecasts,
+  comparisons, air quality, place search) for Claude, Cursor, VS Code and
+  others. See [docs/mcp.md](docs/mcp.md).
 - **Compare places.** One row per place, all fetched in a single request.
 - **Made for terminals and scripts.** Adapts to narrow windows, turns colour
   off for pipes and `NO_COLOR`, prints versioned JSON with `--json`, returns
@@ -38,6 +66,27 @@ API key.
   shown with a notice for up to a day when the network is down.
 - **English and Turkish.** Everything, from weather descriptions to error
   messages and help.
+- **No telemetry.** skycast sends nothing but the weather requests:
+  coordinates, and the place names you look up, go to Open-Meteo. No
+  analytics, no accounts.
+
+## How it compares
+
+None of these need an API key. Each does something better than the others:
+
+|                     | skycast                                     | [wttr.in](https://github.com/chubin/wttr.in) | [weathr](https://github.com/Veirt/weathr) | [linecast](https://github.com/ashuttl/linecast) |
+| ------------------- | ------------------------------------------- | -------------------------------------------- | ----------------------------------------- | ----------------------------------------------- |
+| What it is          | npm CLI (Node.js 22.13+)                    | Web service you `curl`                       | Rust app                                  | Python TUI                                      |
+| Install             | npm, npx                                    | Nothing to install                           | cargo, Homebrew, winget, AUR, Nix         | Homebrew, pipx, AUR, nixpkgs                    |
+| Moving picture      | `now` by default, `skycast live`            | –                                            | Full-screen animated scene                | Animated radar                                  |
+| Status-bar line     | wttr.in's `%` codes and presets, `--waybar` | `format=1`…`4`, `%` codes                    | –                                         | `--oneline`                                     |
+| Machine output      | Versioned JSON, MCP server                  | JSON, Prometheus, PNG                        | –                                         | JSON                                            |
+| Air quality, alerts | AQI and pollen; unofficial advisories       | –                                            | –                                         | Official alerts in 46 countries                 |
+| Moon phase          | Yes                                         | Yes                                          | –                                         | Yes                                             |
+| Languages           | English, Turkish, written by hand           | 74                                           | English                                   | 48                                              |
+
+From each project's README in December 2026; – means it isn't mentioned
+there.
 
 ## Install
 
@@ -45,13 +94,9 @@ API key.
 npm install --global skycast
 ```
 
-Or try it without installing:
-
-```sh
-npx skycast Istanbul
-```
-
-skycast needs Node.js 20.19 or later.
+skycast needs Node.js 22.13 or later. `npx skycast` works without
+installing, but install it for status bars: `npx` checks the registry on
+every run.
 
 ## Usage
 
@@ -63,6 +108,8 @@ skycast Istanbul                # the same: a place on its own means "now"
 skycast now "Paris, France"
 skycast now --lat 41.01 --lon 28.95
 ```
+
+<img src="docs/now.svg" alt="skycast now Istanbul: an ASCII cloud next to the current temperature, wind, humidity, air quality, today's range and sun times" width="740">
 
 ### Daily forecast
 
@@ -89,6 +136,86 @@ skycast compare Istanbul "Paris, France" "New York"
 
 <img src="docs/compare.svg" alt="One row per place with the temperature, feels-like, condition, wind, humidity and today's range" width="740">
 
+### Air quality
+
+```sh
+skycast air Istanbul
+```
+
+```text
+Istanbul, Türkiye
+41.01°N, 28.95°E · Mon 14 Dec 08:00 · Air quality
+
+Moderate
+EAQI 52 · US AQI 119 Unhealthy for sensitive groups
+PM2.5 32.0 µg/m³ · PM10 45.6 µg/m³ · NO₂ 46.7 µg/m³ · Ozone 10.0 µg/m³
+Dust 0.0 µg/m³
+
+Today     Extremely poor · peak EAQI 122
+Tomorrow  Extremely poor · peak EAQI 116
+
+Pollen  Today     Tomorrow
+Birch   high      very high
+Grass   moderate  moderate
+```
+
+The European index comes first, the US one with `--units imperial`.
+Pollen is forecast for Europe only, in season. `now` asks for air quality
+alongside the forecast and leaves the line out if that request fails
+(`--verbose` says why); `--format` and `--compact` don't ask for it.
+
+### Animation
+
+```sh
+skycast now Istanbul                # plays for four seconds; any key ends it
+skycast now Istanbul --no-animate   # once without it
+skycast config set animation off    # never
+skycast live Istanbul               # full screen; q, Esc or Ctrl+C quits
+```
+
+In a terminal with 256 colours or more and Unicode, the picture is a
+30 × 8 sky in half-block pixels, two to a character. It is drawn from the
+report, not picked from a set: the sun or the moon at its real height for
+that hour and place (facing the equator, so the sun rises on the left in
+the north and on the right in the south), the moon in its phase, the cloud
+cover, how hard it rains or snows, hail, fog and lying snow. With fewer
+colours, `--ascii`, `NO_COLOR` or under 73 columns you get the ASCII
+picture instead.
+
+The animated view prints the whole static report first, then changes only
+the cells of the picture that move, in place, 20 times a second, and stops
+on its last frame, or as soon as you press a key (Ctrl+C included, which
+here is no error), so what stays on screen is the same as without it. What
+you type meanwhile isn't echoed over the picture. It never runs in a pipe,
+without a keyboard on stdin, in CI, with `TERM=dumb`, or with `--json`,
+`--compact`, `--format` or `--waybar`, and skips itself when the report is
+taller than the window. `--no-animate` or `SKYCAST_ANIMATION=0` turns it
+off for one run and `config set animation off` for good, which is worth
+doing if your shell runs skycast every time it starts.
+
+`skycast live` draws on the terminal's alternate screen, so your shell
+comes back as it was. It follows the window when you resize it and fetches
+the readings again every 10 minutes through the cache. The cursor, the
+screen and the keyboard mode are restored on every way out, Ctrl+C twice
+included.
+
+To see a condition that isn't in the sky today, for a demo or a
+screenshot, both take `--simulate <condition>` (`rain`, `snow`,
+`thunderstorm`, `fog`… `--help` lists them) and `--night`. The readings
+stay real; only the condition changes.
+
+### AI assistants (MCP)
+
+```sh
+claude mcp add skycast -- npx -y skycast mcp
+```
+
+`skycast mcp` serves the weather to assistants over the Model Context
+Protocol: current conditions, forecasts, comparisons, air quality and
+place search, each returning a short summary and the same JSON as
+`--json`. [docs/mcp.md](docs/mcp.md) has the setup for Claude Desktop,
+Cursor and VS Code, and the tools.
+
 ### In Turkish
 
 ```sh
@@ -99,17 +226,20 @@ skycast now İstanbul --lang tr
 
 ### Commands
 
-| Command                                               | What it does                                                       |
-| ----------------------------------------------------- | ------------------------------------------------------------------ |
-| `skycast [place]`                                     | Current weather; with no place, your default place and favourites  |
-| `skycast now [place]`                                 | Current conditions with an ASCII picture; one line with `--format` |
-| `skycast forecast [place] --days <1-16>`              | Daily forecast, 7 days by default                                  |
-| `skycast hourly [place] --hours <1-168>`              | Hourly forecast with sparklines, 24 hours by default               |
-| `skycast compare <place> <place>…`                    | Up to 10 places side by side                                       |
-| `skycast config [list\|get\|set\|unset\|reset\|path]` | Default place, units and language                                  |
-| `skycast fav [add\|remove\|list]`                     | Favourite places                                                   |
-| `skycast cache [clear\|path]`                         | Cached answers                                                     |
-| `skycast completion <bash\|zsh\|fish>`                | Shell completion script                                            |
+| Command                                               | What it does                                                           |
+| ----------------------------------------------------- | ---------------------------------------------------------------------- |
+| `skycast [place]`                                     | Current weather; with no place, your default place and favourites      |
+| `skycast now [place]`                                 | Current conditions with a picture of the sky; one line with `--format` |
+| `skycast forecast [place] --days <1-16>`              | Daily forecast, 7 days by default                                      |
+| `skycast hourly [place] --hours <1-168>`              | Hourly forecast with sparklines, 24 hours by default                   |
+| `skycast compare <place> <place>…`                    | Up to 10 places side by side                                           |
+| `skycast air [place]`                                 | Air quality now, today and tomorrow, and pollen                        |
+| `skycast live [place]`                                | Full-screen animated weather until you press `q`                       |
+| `skycast mcp`                                         | Weather tools for AI assistants, over MCP on stdio                     |
+| `skycast config [list\|get\|set\|unset\|reset\|path]` | Default place, units, language and animation                           |
+| `skycast fav [add\|remove\|list]`                     | Favourite places                                                       |
+| `skycast cache [clear\|path]`                         | Cached answers                                                         |
+| `skycast completion <bash\|zsh\|fish>`                | Shell completion script                                                |
 
 Every command has `--help` with examples.
 
@@ -143,6 +273,7 @@ Every command has `--help` with examples.
 skycast config set city Istanbul
 skycast config set units imperial
 skycast config set lang tr
+skycast config set animation off
 skycast fav add "Paris, France"
 skycast fav add Tokyo
 
@@ -167,119 +298,20 @@ and the time zone are American, because many people elsewhere keep an
 | Windows      | `%APPDATA%\skycast\config.json` | `%LOCALAPPDATA%\skycast\cache` |
 | `XDG_*` set  | `$XDG_CONFIG_HOME/skycast`      | `$XDG_CACHE_HOME/skycast`      |
 
-| Variable                                        | Effect                                            |
-| ----------------------------------------------- | ------------------------------------------------- |
-| `SKYCAST_LANG`, `SKYCAST_UNITS`                 | Language and units, below the flags               |
-| `SKYCAST_CONFIG_DIR`, `SKYCAST_CACHE_DIR`       | Where settings and cache live                     |
-| `SKYCAST_FORECAST_URL`, `SKYCAST_GEOCODING_URL` | Another Open-Meteo server, e.g. a self-hosted one |
-| `NO_COLOR`, `FORCE_COLOR`                       | Turn colour off, or force it on for pipes         |
-| `COLUMNS`                                       | Layout width                                      |
+| Variable                                                                   | Effect                                            |
+| -------------------------------------------------------------------------- | ------------------------------------------------- |
+| `SKYCAST_LANG`, `SKYCAST_UNITS`                                            | Language and units, below the flags               |
+| `SKYCAST_ANIMATION`                                                        | `1` or `0`: animation on or off, below the flags  |
+| `SKYCAST_CONFIG_DIR`, `SKYCAST_CACHE_DIR`                                  | Where settings and cache live                     |
+| `SKYCAST_FORECAST_URL`, `SKYCAST_GEOCODING_URL`, `SKYCAST_AIR_QUALITY_URL` | Another Open-Meteo server, e.g. a self-hosted one |
+| `NO_COLOR`, `FORCE_COLOR`                                                  | Turn colour off, or force it on for pipes         |
+| `COLUMNS`                                                                  | Layout width                                      |
 
 ## Scripting
 
-### JSON
-
-`--json` prints one JSON document on stdout and nothing else. `now`,
-`forecast` and `hourly` print a report with `location`, `units`, `current`,
-`daily`, `hourly`, `meta` and `attribution`.
-
-<details>
-<summary>Full output of <code>skycast now Istanbul --json</code></summary>
-
-```json
-{
-  "schemaVersion": 1,
-  "location": {
-    "name": "Istanbul",
-    "region": "Istanbul",
-    "country": "Republic of Türkiye",
-    "countryCode": "TR",
-    "latitude": 41.01384,
-    "longitude": 28.94966,
-    "timezone": "Europe/Istanbul"
-  },
-  "units": {
-    "system": "metric",
-    "temperature": "°C",
-    "speed": "km/h",
-    "precipitation": "mm",
-    "pressure": "hPa"
-  },
-  "current": {
-    "time": "2026-09-27T00:30",
-    "temperature": 19.4,
-    "feelsLike": 18.6,
-    "humidity": 78,
-    "windSpeed": 17.7,
-    "windGusts": 31.3,
-    "windDirection": 39,
-    "weatherCode": 3,
-    "condition": "cloudy",
-    "description": "Overcast",
-    "isDay": false,
-    "uvIndex": 0,
-    "precipitation": 0,
-    "pressure": 1018.4,
-    "cloudCover": 100
-  },
-  "daily": [
-    {
-      "date": "2026-09-27",
-      "weatherCode": 80,
-      "condition": "rain",
-      "description": "Light showers",
-      "temperatureMin": 17.7,
-      "temperatureMax": 19.7,
-      "precipitationSum": 4.4,
-      "precipitationProbability": 68,
-      "windSpeedMax": 22.7,
-      "windDirection": 27,
-      "uvIndexMax": 3.45,
-      "sunrise": "2026-09-27T06:56",
-      "sunset": "2026-09-27T18:53"
-    }
-  ],
-  "hourly": [],
-  "meta": {
-    "fetchedAt": "2026-09-26T21:30:00.000Z",
-    "cached": false,
-    "stale": false
-  },
-  "attribution": [
-    {
-      "text": "Weather data by Open-Meteo.com",
-      "url": "https://open-meteo.com/",
-      "license": "CC BY 4.0"
-    },
-    {
-      "text": "Location data based on GeoNames.org",
-      "url": "https://www.geonames.org/",
-      "license": "CC BY 4.0"
-    }
-  ],
-  "changes": []
-}
-```
-
-</details>
-
-- Numbers are in the units named in `units`.
-- Times are the place's local time, without an offset.
-- `weatherCode` is the WMO code, `condition` a stable group
-  (`clear`, `rain`, `thunderstorm`…), and `description` is in `--lang`.
-- `compare` prints `results`, one per place: `ok: true` with a `report`, or
-  `ok: false` with an `error`. Plain `skycast` prints `city` and `favorites`.
-- `config` prints each setting's `value` and its `source` (`saved`, `env`
-  or `automatic`), and `fav list` prints the saved places. Commands that
-  change something (`config set`, `fav add`, `cache clear`…) print what
-  changed.
-- `now` also prints `changes`, the line under today's range as data: a
-  `kind` (`precipitation-starts`, `precipitation-eases`, `gusts` or
-  `temperature`), its time or date and numbers, and a `description` in
-  `--lang`. It is empty when nothing crosses a threshold.
-- `meta.stale` is `true` when skycast shows cached data because a request
-  failed, and `meta.staleBecause` says why: `offline` or `unavailable`.
-- `schemaVersion` changes only for breaking changes. New fields may appear.
+`--json` prints one versioned JSON document on stdout and nothing else,
+for every command, and errors as one JSON line on stderr.
+[docs/json.md](docs/json.md) shows a full report and lists the fields.
 
 ```sh
 skycast now Istanbul --json | jq '.current.temperature'
@@ -302,84 +334,21 @@ With `--json`, errors are one JSON line on stderr:
 
 ## Status bars
 
-`now --format` prints one line for tmux, Waybar, polybar, i3blocks or
-starship. It speaks
+`now --format` prints one line in
 [wttr.in's one-line format](https://github.com/chubin/wttr.in#one-line-output),
-so a line you already have keeps working: the presets `1` to `4` and the
-`%` codes below.
+with its presets `1` to `4` and every `%` code, so a tmux, polybar or
+starship line moves over unchanged. `now --waybar` prints the JSON a Waybar
+module reads. Both answer from the cache at once and refresh it in the
+background, so a bar never waits for the network.
 
 ```sh
 skycast now Istanbul --format 3            # Istanbul: ☁️ 19°C
 skycast now Istanbul --format '%c %t %w'   # ☁️ 19°C ↙18 km/h
-skycast now --format '%C, %h' --lang tr    # Kapalı, %78 (your default place)
+skycast now Istanbul --waybar              # {"text":"☁️ 19°C","tooltip":…}
 ```
 
-| Code       | Shows                                                                     |
-| ---------- | ------------------------------------------------------------------------- |
-| `%c`       | The condition as an emoji; with `--ascii`, the mark `%x` shows            |
-| `%C`       | The condition in words                                                    |
-| `%x`       | A plain mark: `o` sun, `m` cloud, `=` fog, `/` rain, `*` snow, `!/` storm |
-| `%t`, `%f` | Temperature, feels like                                                   |
-| `%H`, `%L` | Today's high and low                                                      |
-| `%h`       | Humidity                                                                  |
-| `%w`       | Wind with an arrow; with `--ascii`, a compass point                       |
-| `%l`       | The place                                                                 |
-| `%p`       | Precipitation in the last hour                                            |
-| `%P`       | Sea-level pressure                                                        |
-| `%u`       | UV index                                                                  |
-| `%S`, `%s` | Sunrise, sunset                                                           |
-| `%T`, `%Z` | The time at the place, its time zone                                      |
-| `%%`       | A percent sign                                                            |
-
-Presets: `1` is `%c %t`, `3` is `%l: %c %t`, and `2` and `4` add the wind,
-with wttr.in's 🌡️ and 🌬️ where there is Unicode. Units and language
-follow your settings. wttr.in's moon (`%m`, `%M`), dew point (`%e`) and
-twilight (`%D`, `%z`, `%d`) codes aren't supported yet; they and unknown
-codes are usage errors (exit code 2). The line ends with one newline, and
-a trailing `\n` from a wttr.in example is ignored. A status bar isn't a
-terminal, so it gets plain text unless `FORCE_COLOR` is set.
-
-**Status bars never wait.** They poll, and some give up quickly (starship
-after 500 ms). So with `--format`, skycast answers from the cache even
-after the 10-minute TTL, up to a day, and a detached copy of the command
-refreshes it in the background, at most once every two minutes. Only the
-first run, or one after more than a day, waits for the network.
-`--no-cache` turns this off. Install skycast globally
-(`npm install --global skycast`) for status bars: `npx` checks the
-registry on every run.
-
-tmux, in `~/.tmux.conf` (tmux needs `%%` for `%`):
-
-```sh
-set -g status-interval 60
-set -g status-right '#(skycast now Istanbul --format "%%c %%t") %H:%M'
-```
-
-Waybar, in `~/.config/waybar/config`:
-
-```json
-"custom/weather": {
-  "exec": "skycast now Istanbul --format '%c %t'",
-  "interval": 300
-}
-```
-
-polybar:
-
-```ini
-[module/weather]
-type = custom/script
-exec = skycast now Istanbul --format "%c %t"
-interval = 300
-```
-
-starship, in `~/.config/starship.toml`:
-
-```toml
-[custom.weather]
-command = "skycast now Istanbul --format '%c %t'"
-when = true
-```
+[docs/status-bars.md](docs/status-bars.md) has every code and configs for
+tmux, Waybar, polybar, starship and Home Assistant.
 
 ## Shell completion
 
@@ -452,7 +421,7 @@ Some details are not obvious from the code layout:
   on, attempts are shorter (3 s) and retried once, so it shows in seconds.
   `now --format` doesn't ask at all while such data exists: it answers at
   once and a detached process refreshes the cache.
-  [Status bars](#status-bars) has the details.
+  [docs/status-bars.md](docs/status-bars.md) has the details.
 - **Output.** Tables measure plain text, drop low-priority columns on
   narrow terminals and add colour last, so escape codes never shift
   columns. Every view fits terminals down to 30 columns. Colour comes from `NO_COLOR`, `FORCE_COLOR`, the TTY and the
@@ -462,7 +431,7 @@ Some details are not obvious from the code layout:
 
 | Concern                  | Choice                                                                         | Why                                                                                                 |
 | ------------------------ | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| Language, runtime        | TypeScript (strict), Node.js 20.19+                                            | Typed end to end with no `any`; built-in `fetch` and `Intl`                                         |
+| Language, runtime        | TypeScript (strict), Node.js 22.13+                                            | Typed end to end with no `any`; built-in `fetch` and `Intl`                                         |
 | CLI                      | [commander](https://github.com/tj/commander.js) 14 + extra-typings             | The most used Node CLI framework: typed options, subcommands, no dependencies. v15 needs Node 22    |
 | Prompt                   | [@inquirer/select](https://github.com/SBoudrias/Inquirer.js)                   | Cancels cleanly on Ctrl+C or a closed stdin; draws on stderr so stdout stays clean                  |
 | Colour                   | [ansis](https://github.com/webdiscus/ansis)                                    | Truecolor for the temperature scale with automatic 256/16-colour fallback; picocolors has 16 only   |
@@ -487,7 +456,7 @@ compiled into it, and their licences ship alongside in
 ```sh
 git clone https://github.com/mylcin/skycast.git
 cd skycast
-nvm use               # Node 22.18+ for the dev tools; the CLI itself runs on 20.19+
+nvm use               # Node 22.18+ for the dev tools; the CLI itself runs on 22.13+
 npm install           # also installs the git hooks
 npm run dev -- now Istanbul
 npm run check         # lint, types, formatting and tests
@@ -498,19 +467,24 @@ screenshots and the demo recording, and releases.
 
 ## Data and attribution
 
-Weather data comes from [Open-Meteo](https://open-meteo.com/) and place
-names from [GeoNames](https://www.geonames.org/), both under
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). skycast credits
+Weather data comes from [Open-Meteo](https://open-meteo.com/), air quality
+and pollen from the Copernicus Atmosphere Monitoring Service (CAMS) through
+Open-Meteo, and place names from [GeoNames](https://www.geonames.org/), all
+under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). skycast credits
 them under every result, and in the `attribution` field of JSON output.
 `--compact` and `now --format`, meant for status bars, leave the credit
 line out.
 
 The Open-Meteo API is free for non-commercial use, within fair limits of
-fewer than 10,000 requests a day. skycast caches answers, and `compare`
-asks for all places in one request, so everyday use stays far below that.
+fewer than 10,000 calls a day. A request for more than 10 variables counts
+as a fraction more than one call: skycast asks for about 37, so a request
+counts as about four. It caches answers for 10 minutes, so even a status
+bar that polls every minute makes at most 144 requests, some 550 calls, a
+day; `compare` asks for all places in one request.
 You can also [run your own Open-Meteo server](https://github.com/open-meteo/open-meteo)
-and point skycast at it with `SKYCAST_FORECAST_URL` and
-`SKYCAST_GEOCODING_URL`.
+and point skycast at it with `SKYCAST_FORECAST_URL`,
+`SKYCAST_GEOCODING_URL` and `SKYCAST_AIR_QUALITY_URL`. Air quality is
+cached for an hour and asks for 15 variables, one and a half calls.
 
 ## License
 

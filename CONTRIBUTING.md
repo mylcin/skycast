@@ -13,9 +13,9 @@ nvm use          # Node 22.18 or later: the build and release tools need it
 npm install      # also installs the git hooks (lefthook)
 ```
 
-The published CLI supports Node 20.19 and later, and CI tests it on
-Node 20, 22 and 24 on Linux, macOS and Windows. Only the development tools
-need Node 22.
+The published CLI supports Node 22.13 and later, and CI tests it on
+Node 22, 24 and 26 on Linux, macOS and Windows. The development tools need
+Node 22.18 or later.
 
 ## Everyday commands
 
@@ -89,12 +89,31 @@ Every string lives in `src/i18n/en.ts` and `src/i18n/tr.ts`, both typed as
 language. Write Turkish that reads naturally, not a word-for-word
 translation.
 
-To add a language:
+## Adding a language
 
-1. Copy `en.ts` and translate it.
-2. Register it in `src/i18n/index.ts` and `LANGS`.
-3. Add it to the `--lang` choices in `src/cli/program.ts` and to the
-   settings schema in `src/infra/config-store.ts`.
+Translations are a good first contribution, and a native speaker's eye is
+worth more than any tool. Open an issue first so two people don't translate
+the same language.
+
+1. Copy `src/i18n/en.ts` to `src/i18n/<code>.ts` (an ISO 639-1 code such
+   as `de`) and translate every string. Weather descriptions, wind
+   directions, moon phases and air-quality levels are all in there.
+2. Register it in `src/i18n/index.ts` and in `LANGS` in
+   `src/i18n/types.ts`, then add it to the `--lang` choices in
+   `src/cli/program.ts` and the settings schema in
+   `src/infra/config-store.ts`.
+3. Run `npm run dev -- now Istanbul --lang <code>` and
+   `npm run dev -- forecast Istanbul --lang <code>` at a narrow and a wide
+   terminal. Labels are measured, so long words fit, but they should still
+   read well.
+4. Add a snapshot for the new language next to the Turkish ones in
+   `tests/unit/renderers/`, run `npm test -- -u`, read the result, and
+   commit it with the translation. `tests/unit/i18n/messages.test.ts`
+   already checks every language in `LANGS` for missing keys.
+
+Place names come from Open-Meteo in the chosen language when it has them,
+and numbers and dates are formatted with `Intl`, so neither needs
+translating.
 
 ## Adding a data source
 
@@ -121,11 +140,13 @@ Releases are automated with [Changesets](https://github.com/changesets/changeset
 
 1. When pull requests with changesets land on `main`, the Release workflow
    opens or updates a "chore: version packages" pull request. It bumps the
-   version in `package.json` and `package-lock.json` and updates
-   `CHANGELOG.md` (`npm run version-packages`).
+   version in `package.json`, `package-lock.json` and `server.json` and
+   updates `CHANGELOG.md` (`npm run version-packages`).
 2. Merging that pull request publishes to npm from GitHub Actions, through
    npm trusted publishing. No npm token is stored, and each release gets a
    provenance statement.
+3. After npm has the release, the MCP Registry entry is updated from
+   `server.json` with `mcp-publisher publish`, signed in with GitHub.
 
 Trusted publishing is set up on a package that already exists, so the
 very first release is manual:
@@ -150,8 +171,9 @@ npm run build
 vhs demo/demo.tape
 ```
 
-The "Demo GIF" workflow does the same in CI and uploads the GIF as an
-artifact.
+Commit the new `docs/demo.gif`; the README opens with it. The "Demo GIF"
+workflow does the same in CI and uploads the GIF as an artifact, for when
+vhs isn't installed locally.
 
 ## Be kind
 

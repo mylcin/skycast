@@ -1,3 +1,4 @@
+import { createAirService, type AirService } from '../core/air-service.ts';
 import {
   createLocationService,
   type LocationService,
@@ -15,6 +16,7 @@ import type { Hooks, Io } from './io.ts';
 export interface Services {
   readonly locations: LocationService;
   readonly weather: WeatherService;
+  readonly air: AirService;
 }
 
 export interface ServiceOptions {
@@ -46,7 +48,7 @@ export function createServices({
     ...(hooks.now && { now: hooks.now }),
     ...(hooks.sleep && { sleep: hooks.sleep }),
   });
-  const { weather, geocoding } = createOpenMeteo({
+  const { weather, geocoding, air } = createOpenMeteo({
     http,
     // Validated in createSession; empty means "use the default".
     ...(io.env.SKYCAST_FORECAST_URL && {
@@ -54,6 +56,9 @@ export function createServices({
     }),
     ...(io.env.SKYCAST_GEOCODING_URL && {
       geocodingUrl: io.env.SKYCAST_GEOCODING_URL,
+    }),
+    ...(io.env.SKYCAST_AIR_QUALITY_URL && {
+      airQualityUrl: io.env.SKYCAST_AIR_QUALITY_URL,
     }),
     ...(hooks.now && { now: hooks.now }),
   });
@@ -63,5 +68,6 @@ export function createServices({
       weather,
       geocodingAttribution: geocoding.attribution,
     }),
+    air: createAirService(air),
   };
 }

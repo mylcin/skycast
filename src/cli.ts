@@ -2,12 +2,23 @@
 import { spawn } from 'node:child_process';
 import { REFRESH_ENV } from './cli/io.ts';
 import { run } from './cli/run.ts';
+import { restoreTerminal } from './cli/screen.ts';
 
-// One Ctrl+C aborts requests and prompts cleanly; a second one exits at once.
+// One Ctrl+C aborts requests, prompts and animations cleanly; a second one
+// exits at once. Either way the cursor and the main screen come back.
 const controller = new AbortController();
 process.once('SIGINT', () => {
   controller.abort();
+  process.once('SIGINT', () => {
+    restoreTerminal();
+    process.exit(130);
+  });
 });
+process.once('SIGTERM', () => {
+  restoreTerminal();
+  process.exit(143);
+});
+process.on('exit', restoreTerminal);
 
 // `skycast now Paris --json | head -c 10` closes the pipe early. That is
 // not an error worth a stack trace.

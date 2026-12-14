@@ -1,5 +1,6 @@
 import { conditionGroup, isPrecipitation } from './conditions.ts';
 import type {
+  DailyForecast,
   Forecast,
   HourlyForecast,
   LocalDate,
@@ -36,6 +37,15 @@ export type Change =
       /** Tomorrow's high, and today's: the difference is between them. */
       readonly high: number;
       readonly previous: number;
+    }
+  | {
+      /**
+       * Today is the shortest (or longest) day of the year: days get
+       * longer (or shorter) from tomorrow.
+       */
+      readonly kind: 'daylight';
+      readonly date: LocalDate;
+      readonly trend: 'longer' | 'shorter';
     };
 
 /** Hours ahead that are looked at, after the current one. */
@@ -51,14 +61,16 @@ interface Thresholds {
   readonly dry: number;
   /** A change in the high, in whole degrees, worth mentioning. */
   readonly temperature: number;
+  /** A difference from yesterday's high worth mentioning. */
+  readonly yesterday: number;
   /** Gusts from this speed on. */
   readonly gusts: number;
 }
 
 /** In the report's own units. Inches arrive rounded to hundredths. */
 const THRESHOLDS: Record<UnitSystem, Thresholds> = {
-  metric: { wet: 0.2, dry: 0.1, temperature: 5, gusts: 50 },
-  imperial: { wet: 0.01, dry: 0.01, temperature: 9, gusts: 31 },
+  metric: { wet: 0.2, dry: 0.1, temperature: 5, yesterday: 2, gusts: 50 },
+  imperial: { wet: 0.01, dry: 0.01, temperature: 9, yesterday: 4, gusts: 31 },
 };
 
 function precipitationOf(code: number | null): Precipitation {
@@ -71,13 +83,58 @@ function precipitationOf(code: number | null): Precipitation {
 }
 
 /**
+ * Today and the day after, by the later of the data's clock and its first
+ * day: a cached answer read after midnight still says yesterday.
+ */
+function todayAndTomorrow(
+  forecast: Forecast
+): [DailyForecast | undefined, DailyForecast | undefined] {
+  const { current, daily } = forecast;
+  const today = [current?.time.slice(0, 10), daily[0]?.date]
+    .filter((date): date is string => date !== undefined)
+    .reduce((a, b) => (b > a ? b : a), '');
+  const index = daily.findIndex(day => day.date === today);
+  return index === -1
+    ? [undefined, undefined]
+    : [daily[index], daily[index + 1]];
+}
+
+/**
+ * How many degrees today's high is above (or below) yesterday's, as people
+ * see them (rounded), when the difference is worth a mention; else null.
+ */
+export function sinceYesterday(
+  forecast: Forecast,
+  units: UnitSystem
+): number | null {
+  const [today] = todayAndTomorrow(forecast);
+  const { yesterday } = forecast;
+  if (!today || !yesterday || yesterday.date >= today.date) return null;
+  const difference =
+    Math.round(today.temperatureMax) - Math.round(yesterday.temperatureMax);
+  return Math.abs(difference) >= THRESHOLDS[units].yesterday
+    ? difference
+    : null;
+}
+
+/** Seconds of daylight gained since yesterday (negative when lost). */
+export function daylightChange(forecast: Forecast): number | null {
+  const [today] = todayAndTomorrow(forecast);
+  const before = forecast.yesterday?.daylightSeconds ?? null;
+  const now = today?.daylightSeconds ?? null;
+  if (before === null || now === null) return null;
+  return now - before;
+}
+
+/**
  * The changes worth a line in the `now` view, most useful first: rain or
  * snow starting or easing, then strong gusts, then a warmer or colder day
- * tomorrow. Empty when nothing crosses a threshold or the data isn't there.
+ * tomorrow, then the turn of the days at a solstice. Empty when nothing
+ * crosses a threshold or the data isn't there.
  */
 export function nextChanges(forecast: Forecast, units: UnitSystem): Change[] {
   const limits = THRESHOLDS[units];
-  const { current, daily } = forecast;
+  const { current } = forecast;
   // Hour 0 is the current hour; the window is the hours after it.
   const [now, ...rest] = forecast.hourly;
   const ahead = rest.slice(0, WINDOW_HOURS);
@@ -138,13 +195,7 @@ export function nextChanges(forecast: Forecast, units: UnitSystem): Change[] {
     }
   }
 
-  // Today is the later of the data's clock and its first day: a cached
-  // answer read after midnight still says yesterday.
-  const today = [current?.time.slice(0, 10), daily[0]?.date]
-    .filter((date): date is string => date !== undefined)
-    .reduce((a, b) => (b > a ? b : a), '');
-  const index = daily.findIndex(day => day.date === today);
-  const [todays, tomorrows] = index === -1 ? [] : daily.slice(index, index + 2);
+  const [todays, tomorrows] = todayAndTomorrow(forecast);
   if (todays && tomorrows) {
     const difference =
       Math.round(tomorrows.temperatureMax) - Math.round(todays.temperatureMax);
@@ -155,6 +206,21 @@ export function nextChanges(forecast: Forecast, units: UnitSystem): Change[] {
         high: tomorrows.temperatureMax,
         previous: todays.temperatureMax,
       });
+    }
+  }
+
+  // A solstice: daylight shrank until today and grows from tomorrow, or
+  // the other way round. Polar days don't change, so they never match.
+  const gained = daylightChange(forecast);
+  const next =
+    todays?.daylightSeconds != null && tomorrows?.daylightSeconds != null
+      ? tomorrows.daylightSeconds - todays.daylightSeconds
+      : null;
+  if (todays && gained !== null && next !== null) {
+    if (gained < 0 && next > 0) {
+      changes.push({ kind: 'daylight', date: todays.date, trend: 'longer' });
+    } else if (gained > 0 && next < 0) {
+      changes.push({ kind: 'daylight', date: todays.date, trend: 'shorter' });
     }
   }
 

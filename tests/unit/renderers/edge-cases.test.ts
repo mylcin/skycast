@@ -12,7 +12,11 @@ import { renderHourly } from '../../../src/renderers/hourly.ts';
 import { reportJson } from '../../../src/renderers/json.ts';
 import { visibleWidth } from '../../../src/renderers/text.ts';
 import { en } from '../../../src/i18n/en.ts';
-import { context, istanbulReport } from '../../helpers/reports.ts';
+import {
+  context,
+  decemberReport,
+  istanbulReport,
+} from '../../helpers/reports.ts';
 
 const widest = (output: string) =>
   Math.max(...output.split('\n').map(visibleWidth));
@@ -217,6 +221,35 @@ describe('hourly', () => {
     const report = await istanbulReport();
     expect(renderForecast({ ...report, daily: [] }, context())).toContain(
       'No data for this period yet.'
+    );
+  });
+});
+
+describe('daily snow and gusts', () => {
+  it('says how much snow on snow days, in cm or inches', async () => {
+    const report = await decemberReport();
+    const [first, ...rest] = report.daily;
+    const snowy: WeatherReport = {
+      ...report,
+      daily: [
+        { ...first!, weatherCode: 73, precipitationSum: 4.4, snowfallSum: 3.2 },
+        ...rest,
+      ],
+    };
+    const table = renderForecast(snowy, context({ width: 120 }));
+    expect(table).toContain('3.2 cm');
+    expect(table).not.toContain('4.4 mm');
+    // Rain days keep millimetres.
+    expect(renderForecast(report, context({ width: 120 }))).toContain('3.3 mm');
+  });
+
+  it('adds a gusts column when there is room, and drops it first', async () => {
+    const report = await decemberReport();
+    const wide = renderForecast(report, context({ width: 120 }));
+    expect(wide).toContain('Gusts');
+    expect(wide).toContain('38 km/h');
+    expect(renderForecast(report, context({ width: 60 }))).not.toContain(
+      'Gusts'
     );
   });
 });

@@ -1,5 +1,6 @@
 import type { WmoCode } from '../core/conditions.ts';
 import type { Precipitation } from '../core/changes.ts';
+import type { MoonPhase } from '../core/moon.ts';
 
 export type Lang = 'en' | 'tr';
 export const LANGS: readonly Lang[] = ['en', 'tr'];
@@ -27,6 +28,7 @@ export interface Messages {
   readonly unknownCondition: string;
   /** Eight points, clockwise from north. */
   readonly compass: readonly string[];
+  readonly moonPhases: Readonly<Record<MoonPhase, string>>;
   readonly uv: {
     readonly low: string;
     readonly moderate: string;
@@ -38,6 +40,7 @@ export interface Messages {
     readonly kmh: string;
     readonly mph: string;
     readonly mm: string;
+    readonly cm: string;
     readonly in: string;
     readonly hPa: string;
     readonly inHg: string;
@@ -54,6 +57,17 @@ export interface Messages {
     readonly polarNight: string;
     readonly midnightSun: string;
     todayRange(low: string, high: string): string;
+    /** Today's high against yesterday's: "6° colder than yesterday". */
+    warmerThanYesterday(difference: string): string;
+    colderThanYesterday(difference: string): string;
+    readonly daylight: string;
+    /** Length of the day: "9h 16m". */
+    duration(hours: number, minutes: number): string;
+    /** Daylight gained or lost since yesterday: "+1m 12s", "-36s". */
+    durationChange(sign: string, minutes: number, seconds: number): string;
+    readonly moon: string;
+    /** The lit part of the moon: "16% lit". */
+    moonLit(percent: string): string;
     readonly noData: string;
     chanceOfRain(value: string): string;
   };
@@ -69,6 +83,8 @@ export interface Messages {
     colder(high: string, difference: string): string;
     /** A time on the next day: "03:00 tomorrow". */
     tomorrowAt(time: string): string;
+    readonly shortestDay: string;
+    readonly longestDay: string;
   };
 
   readonly forecast: {
@@ -80,6 +96,7 @@ export interface Messages {
     readonly rain: string;
     readonly precipitation: string;
     readonly wind: string;
+    readonly gusts: string;
   };
 
   readonly hourly: {

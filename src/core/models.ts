@@ -55,6 +55,16 @@ export interface CurrentConditions {
   readonly pressure: number | null;
   /** Cloud cover, %. */
   readonly cloudCover: number | null;
+  readonly dewPoint: number | null;
+}
+
+/** The moon on one day. */
+export interface MoonDay {
+  /** 0 new moon, 0.25 first quarter, 0.5 full, 0.75 last quarter. */
+  readonly phase: number;
+  /** Null on days the moon doesn't rise or set. */
+  readonly rise: LocalDateTime | null;
+  readonly set: LocalDateTime | null;
 }
 
 export interface DailyForecast {
@@ -66,12 +76,16 @@ export interface DailyForecast {
   /** Highest hourly precipitation probability of the day, %. */
   readonly precipitationProbability: number | null;
   readonly windSpeedMax: number | null;
+  readonly windGustsMax: number | null;
   readonly windDirection: number | null;
   readonly uvIndexMax: number | null;
+  /** cm (inches in imperial). */
+  readonly snowfallSum: number | null;
   /** Null during polar night and midnight sun. */
   readonly sunrise: LocalDateTime | null;
   readonly sunset: LocalDateTime | null;
   readonly daylightSeconds: number | null;
+  readonly moon: MoonDay | null;
 }
 
 export interface HourlyForecast {
@@ -94,6 +108,8 @@ export interface Forecast {
   readonly current: CurrentConditions | null;
   readonly daily: readonly DailyForecast[];
   readonly hourly: readonly HourlyForecast[];
+  /** Yesterday's summary, when it was asked for and is known. */
+  readonly yesterday?: DailyForecast;
 }
 
 export interface Attribution {

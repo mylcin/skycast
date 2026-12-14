@@ -202,6 +202,8 @@ describe('forecast', () => {
       precipitation: 0,
       pressure: 1018.4,
       cloudCover: 100,
+      // This answer predates dew point; older cached answers parse too.
+      dewPoint: null,
     });
     expect(forecast?.daily).toHaveLength(7);
     expect(forecast?.daily[0]).toMatchObject({
@@ -341,6 +343,76 @@ describe('forecast', () => {
     await expect(
       weather.forecast([istanbul], { current: true, days: 1, hours: 0 })
     ).rejects.toThrow(/utc_offset_seconds/);
+  });
+});
+
+describe('yesterday, the moon and the newer variables', () => {
+  // Fetched at 23:45 in Istanbul on 13 December 2026, with past_days=1.
+  const december = () => new Date('2026-12-13T20:45:00Z');
+  const provider = createOpenMeteo({ http, now: december }).weather;
+
+  it('asks for the past day only when yesterday is wanted', async () => {
+    const asked: (string | null)[] = [];
+    server.use(
+      mock.get(FORECAST_URL, ({ request }) => {
+        asked.push(new URL(request.url).searchParams.get('past_days'));
+        return HttpResponse.json(fixture('forecast-istanbul-past-day'));
+      })
+    );
+    await provider.forecast([istanbul], { current: true, days: 2, hours: 13 });
+    await provider.forecast(
+      [istanbul],
+      { current: true, days: 2, hours: 13, yesterday: true },
+      undefined
+    );
+    expect(asked).toEqual([null, '1']);
+  });
+
+  it('keeps yesterday apart from the days ahead', async () => {
+    server.use(
+      mock.get(FORECAST_URL, () =>
+        HttpResponse.json(fixture('forecast-istanbul-past-day'))
+      )
+    );
+    const {
+      forecasts: [forecast],
+    } = await provider.forecast([istanbul], {
+      current: true,
+      days: 2,
+      hours: 13,
+      yesterday: true,
+    });
+    expect(forecast?.daily.map(day => day.date)).toEqual([
+      '2026-12-13',
+      '2026-12-14',
+    ]);
+    expect(forecast?.yesterday).toMatchObject({
+      date: '2026-12-12',
+      temperatureMax: 13.2,
+    });
+    expect(forecast?.current?.dewPoint).toBe(0.8);
+    expect(forecast?.daily[0]).toMatchObject({
+      windGustsMax: 37.8,
+      snowfallSum: 0,
+      moon: { phase: 0.13, rise: '2026-12-13T11:31', set: '2026-12-13T21:32' },
+    });
+  });
+
+  it('has no yesterday when it was not asked for', async () => {
+    server.use(
+      mock.get(FORECAST_URL, () =>
+        HttpResponse.json(fixture('forecast-istanbul-past-day'))
+      )
+    );
+    const {
+      forecasts: [forecast],
+    } = await provider.forecast([istanbul], {
+      current: true,
+      days: 2,
+      hours: 13,
+    });
+    expect(forecast?.yesterday).toBeUndefined();
+    expect(forecast?.daily[0]?.date).toBe('2026-12-13');
   });
 });
 

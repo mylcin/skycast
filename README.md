@@ -324,8 +324,11 @@ skycast now --format '%C, %h' --lang tr    # Kapalı, %78 (your default place)
 | `%h`       | Humidity                                                                  |
 | `%w`       | Wind with an arrow; with `--ascii`, a compass point                       |
 | `%l`       | The place                                                                 |
+| `%m`       | The moon phase as an emoji (🌒); with `--ascii`, a short name (`WXC`)     |
+| `%M`       | Days since new moon                                                       |
 | `%p`       | Precipitation in the last hour                                            |
 | `%P`       | Sea-level pressure                                                        |
+| `%e`       | Dew point                                                                 |
 | `%u`       | UV index                                                                  |
 | `%S`, `%s` | Sunrise, sunset                                                           |
 | `%T`, `%Z` | The time at the place, its time zone                                      |
@@ -333,9 +336,8 @@ skycast now --format '%C, %h' --lang tr    # Kapalı, %78 (your default place)
 
 Presets: `1` is `%c %t`, `3` is `%l: %c %t`, and `2` and `4` add the wind,
 with wttr.in's 🌡️ and 🌬️ where there is Unicode. Units and language
-follow your settings. wttr.in's moon (`%m`, `%M`), dew point (`%e`) and
-twilight (`%D`, `%z`, `%d`) codes aren't supported yet; they and unknown
-codes are usage errors (exit code 2). The line ends with one newline, and
+follow your settings. wttr.in's twilight codes (`%D`, `%z`, `%d`) aren't
+supported yet; they and unknown codes are usage errors (exit code 2). The line ends with one newline, and
 a trailing `\n` from a wttr.in example is ignored. A status bar isn't a
 terminal, so it gets plain text unless `FORCE_COLOR` is set.
 

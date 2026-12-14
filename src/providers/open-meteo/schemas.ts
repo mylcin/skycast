@@ -44,6 +44,9 @@ const current = z.object({
   precipitation: z.number().nullable(),
   pressure_msl: z.number().nullable(),
   cloud_cover: z.number().nullable(),
+  // Newer variables are optional, so answers cached by an older skycast
+  // (or a server without them) still parse.
+  dew_point_2m: z.number().nullable().optional(),
 });
 
 const daily = z.object({
@@ -59,6 +62,13 @@ const daily = z.object({
   precipitation_probability_max: series,
   wind_speed_10m_max: series,
   wind_direction_10m_dominant: series,
+  wind_gusts_10m_max: series.optional(),
+  /** cm. */
+  snowfall_sum: series.optional(),
+  /** 0 new moon, 0.25 first quarter, 0.5 full, 0.75 last quarter. */
+  moon_phase: series.optional(),
+  moonrise: z.array(z.string().nullable()).optional(),
+  moonset: z.array(z.string().nullable()).optional(),
 });
 
 const hourly = z.object({

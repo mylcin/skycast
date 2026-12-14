@@ -1,3 +1,4 @@
+import { conditionGroup } from '../core/conditions.ts';
 import type { DailyForecast, WeatherReport } from '../core/models.ts';
 import { conditionText, footer, header, localToday } from './common.ts';
 import type { RenderContext } from './context.ts';
@@ -5,6 +6,8 @@ import {
   formatDay,
   formatPercent,
   formatPrecipitation,
+  formatSnowfall,
+  formatSpeed,
   formatTemperature,
   formatWind,
 } from './format.ts';
@@ -43,6 +46,11 @@ function rangeBar(
       .join('');
   return { text: chars.join(''), style };
 }
+
+const isSnow = (code: number): boolean => {
+  const group = conditionGroup(code);
+  return group === 'snow' || group === 'heavy-snow';
+};
 
 export interface ForecastOptions {
   /** The table alone: no heading, no credits. */
@@ -121,10 +129,19 @@ export function renderForecast(
       header: t.forecast.precipitation,
       align: 'right',
       priority: 1,
-      cell: d =>
-        d.precipitationSum === null || d.precipitationSum === 0
+      cell: d => {
+        // Snow days say how much snow, which is what people plan around:
+        // "4.4 mm" of water is roughly "3 cm" of snow.
+        if (
+          isSnow(d.weatherCode) &&
+          d.snowfallSum !== null &&
+          d.snowfallSum > 0
+        )
+          return formatSnowfall(d.snowfallSum, units, t);
+        return d.precipitationSum === null || d.precipitationSum === 0
           ? { text: symbols.dash, style: paint.dim }
-          : formatPrecipitation(d.precipitationSum, units, t),
+          : formatPrecipitation(d.precipitationSum, units, t);
+      },
     },
     {
       header: t.forecast.wind,
@@ -135,6 +152,16 @@ export function renderForecast(
           : formatWind(d.windSpeedMax, d.windDirection, units, t, symbols),
     },
   ];
+  // Gusts only when the data has them; the first column to go when narrow.
+  if (days.some(d => d.windGustsMax !== null)) {
+    columns.push({
+      header: t.forecast.gusts,
+      align: 'right',
+      priority: -1,
+      cell: d =>
+        d.windGustsMax === null ? '' : formatSpeed(d.windGustsMax, units, t),
+    });
+  }
 
   const table = renderTable(days, columns, {
     width: ctx.width,

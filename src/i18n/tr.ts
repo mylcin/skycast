@@ -60,6 +60,16 @@ export const tr: Messages = {
   },
   unknownCondition: 'Bilinmiyor',
   compass: ['K', 'KD', 'D', 'GD', 'G', 'GB', 'B', 'KB'],
+  moonPhases: {
+    new: 'Yeni ay',
+    'waxing-crescent': 'Büyüyen hilal',
+    'first-quarter': 'İlk dördün',
+    'waxing-gibbous': 'Büyüyen şişkin ay',
+    full: 'Dolunay',
+    'waning-gibbous': 'Küçülen şişkin ay',
+    'last-quarter': 'Son dördün',
+    'waning-crescent': 'Küçülen hilal',
+  },
   uv: {
     low: 'düşük',
     moderate: 'orta',
@@ -71,6 +81,7 @@ export const tr: Messages = {
     kmh: 'km/sa',
     mph: 'mil/sa',
     mm: 'mm',
+    cm: 'cm',
     in: 'inç',
     hPa: 'hPa',
     inHg: 'inHg',
@@ -87,6 +98,17 @@ export const tr: Messages = {
     polarNight: 'Kutup gecesi',
     midnightSun: 'Gece yarısı güneşi',
     todayRange: (low, high) => `Bugün ${low} ile ${high} arası`,
+    warmerThanYesterday: difference => `dünden ${difference} sıcak`,
+    colderThanYesterday: difference => `dünden ${difference} soğuk`,
+    daylight: 'Gün ışığı',
+    duration: (hours, minutes) =>
+      hours === 0 ? `${minutes} dk` : `${hours} sa ${minutes} dk`,
+    durationChange: (sign, minutes, seconds) =>
+      minutes === 0
+        ? `${sign}${seconds} sn`
+        : `${sign}${minutes} dk ${seconds} sn`,
+    moon: 'Ay',
+    moonLit: percent => `${percent} aydınlık`,
     chanceOfRain: value => `yağış ${value}`,
     noData: 'Bu dönem için henüz veri yok.',
   },
@@ -107,6 +129,8 @@ export const tr: Messages = {
     warmer: (high, difference) => `Yarın daha sıcak: ${high} (${difference})`,
     colder: (high, difference) => `Yarın daha soğuk: ${high} (${difference})`,
     tomorrowAt: time => `yarın ${time}`,
+    shortestDay: 'Yılın en kısa günü: yarından itibaren günler uzuyor',
+    longestDay: 'Yılın en uzun günü: yarından itibaren günler kısalıyor',
   },
 
   forecast: {
@@ -118,6 +142,7 @@ export const tr: Messages = {
     rain: 'Yağış',
     precipitation: 'Miktar',
     wind: 'Rüzgâr',
+    gusts: 'Hamle',
   },
 
   hourly: {

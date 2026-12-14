@@ -34,6 +34,8 @@ export interface ForecastRequest {
   readonly days: number;
   /** Hourly entries starting at the current hour; 0 for none. */
   readonly hours: number;
+  /** Also yesterday's daily summary, in the same request. */
+  readonly yesterday?: boolean;
 }
 
 export interface ForecastResult {

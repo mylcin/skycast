@@ -1,4 +1,7 @@
+import { daylightChange, sinceYesterday } from '../core/changes.ts';
 import type { WeatherReport } from '../core/models.ts';
+import type { Messages } from '../i18n/index.ts';
+import { moonIllumination, moonPhase } from '../core/moon.ts';
 import { ART_WIDTH, drawPicture, pictureFor } from './ascii-art.ts';
 import { renderChanges } from './changes.ts';
 import { conditionText, footer, header, localToday } from './common.ts';
@@ -12,7 +15,23 @@ import {
   uvLevel,
 } from './format.ts';
 import { placeShort } from './place.ts';
-import { fitLine, joinFitting, sideBySide, truncate } from './text.ts';
+import {
+  fitLine,
+  joinFitting,
+  sideBySide,
+  truncate,
+  visibleWidth,
+} from './text.ts';
+
+/** "+1m 12s" or "-36s": daylight gained or lost. */
+function signedDuration(seconds: number, t: Messages): string {
+  const total = Math.round(Math.abs(seconds));
+  return t.weather.durationChange(
+    seconds < 0 ? '-' : '+',
+    Math.floor(total / 60),
+    total % 60
+  );
+}
 
 /** Below this width the picture is left out. */
 const PICTURE_MIN_WIDTH = 56;
@@ -43,6 +62,14 @@ export function renderCurrent(
   const withPicture = ctx.width >= PICTURE_MIN_WIDTH;
   const room = withPicture ? ctx.width - ART_WIDTH - 2 : ctx.width;
   const fit = (parts: string[]): string[] => joinFitting(parts, sep, room);
+  /** Adds a nice-to-have part to the last line only if it fits there. */
+  const extra = (lines: string[], part: string | null): string[] => {
+    const last = lines.at(-1);
+    if (part === null || last === undefined) return lines;
+    return visibleWidth(last + sep + part) <= room
+      ? [...lines.slice(0, -1), last + sep + part]
+      : lines;
+  };
 
   const details: string[] = [
     paint.bold(
@@ -122,18 +149,51 @@ export function renderCurrent(
         )
       );
     }
-    details.push(...fit(range), ...next);
+    const difference = sinceYesterday(report, units);
+    const degrees = `${Math.abs(difference ?? 0)}${symbols.degree}`;
+    const yesterday =
+      difference === null
+        ? null
+        : paint.dim(
+            difference > 0
+              ? t.weather.warmerThanYesterday(degrees)
+              : t.weather.colderThanYesterday(degrees)
+          );
+    details.push(...extra(fit(range), yesterday), ...next);
 
     if (today.sunrise && today.sunset) {
-      details.push(
-        ...fit([
-          `${paint.dim(t.weather.sunrise)} ${formatTime(today.sunrise, today.date)}`,
-          `${paint.dim(t.weather.sunset)} ${formatTime(today.sunset, today.date)}`,
-        ])
-      );
+      const sun = fit([
+        `${paint.dim(t.weather.sunrise)} ${formatTime(today.sunrise, today.date)}`,
+        `${paint.dim(t.weather.sunset)} ${formatTime(today.sunset, today.date)}`,
+      ]);
+      let daylight: string | null = null;
+      if (today.daylightSeconds !== null) {
+        const minutes = Math.round(today.daylightSeconds / 60);
+        const gained = daylightChange(report);
+        daylight =
+          `${paint.dim(t.weather.daylight)} ${t.weather.duration(Math.floor(minutes / 60), minutes % 60)}` +
+          (gained === null || Math.round(gained) === 0
+            ? ''
+            : paint.dim(` (${signedDuration(gained, t)})`));
+      }
+      details.push(...extra(sun, daylight));
     } else if (today.daylightSeconds !== null) {
       details.push(
         today.daylightSeconds > 0 ? t.weather.midnightSun : t.weather.polarNight
+      );
+    }
+
+    if (today.moon) {
+      const lit = Math.round(moonIllumination(today.moon.phase) * 100);
+      details.push(
+        fitLine(
+          [
+            `${paint.dim(t.weather.moon)} ${t.moonPhases[moonPhase(today.moon.phase)]}`,
+            paint.dim(t.weather.moonLit(formatPercent(lit, t))),
+          ],
+          sep,
+          room
+        )
       );
     }
   }

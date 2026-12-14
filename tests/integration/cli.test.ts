@@ -62,14 +62,22 @@ describe('weather commands', () => {
     expect((json as unknown as { daily: unknown[] }).daily).toHaveLength(1);
   });
 
-  it('now: asks for the next twelve hours and tomorrow', async () => {
+  it('now: asks for the next twelve hours, yesterday and tomorrow', async () => {
     const log = mockApi();
     await runCli(['now', 'Istanbul']);
     const params = log.forecast[0];
     // One spare hour and day each, as for the other commands.
     expect(params?.get('forecast_hours')).toBe('14');
     expect(params?.get('forecast_days')).toBe('3');
+    expect(params?.get('past_days')).toBe('1');
     expect(params?.get('hourly')?.split(',')).toContain('wind_gusts_10m');
+    expect(params?.get('daily')?.split(',')).toEqual(
+      expect.arrayContaining([
+        'moon_phase',
+        'snowfall_sum',
+        'wind_gusts_10m_max',
+      ])
+    );
   });
 
   it('now: says what changes next, in text and JSON', async () => {
@@ -123,6 +131,8 @@ describe('weather commands', () => {
     ]);
     expect(code).toBe(0);
     expect(log.forecast[0]?.get('forecast_days')).toBe('4');
+    // Only `now` (and status lines) compare with yesterday.
+    expect(log.forecast[0]?.has('past_days')).toBe(false);
     expect(stdout).toContain('3-day forecast');
     expect(stdout).toContain('Tomorrow');
     expect(stdout).not.toContain('Wed 30');

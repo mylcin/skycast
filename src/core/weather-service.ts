@@ -56,6 +56,7 @@ export function createWeatherService({
           current: request.current,
           days: whole(request.days, 1, weather.maxDays, 1),
           hours: whole(request.hours, 0, weather.maxHours, 0),
+          ...(request.yesterday && { yesterday: true }),
         },
         signal
       );

@@ -4,7 +4,7 @@ import type { Messages } from '../i18n/index.ts';
 import type { RenderContext } from './context.ts';
 import { formatCoordinates, formatDate, formatTime } from './format.ts';
 import { placeTitle } from './place.ts';
-import { joinFitting, truncate, wrap } from './text.ts';
+import { joinFitting, truncate, visibleWidth, wrap } from './text.ts';
 
 export function conditionText(code: number | null, t: Messages): string {
   return code !== null && isWmoCode(code)
@@ -58,16 +58,11 @@ export function header(
   ];
 }
 
-function credit({ text, url }: Attribution): string {
-  const host = new URL(url).host.replace(/^www\./, '');
-  return text.toLowerCase().includes(host.toLowerCase())
-    ? text
-    : `${text} (${host})`;
-}
-
 /**
- * Data credits, required by the CC BY licence: who, where, and the licence
- * (said once when every source shares it). Dim and wrapped.
+ * Data credits, required by the CC BY licence and next to the data, as
+ * Open-Meteo asks: one short line naming each source once, and the licence
+ * once when every source shares it. JSON has the full credits. Dim and
+ * wrapped.
  */
 export function footer(
   attribution: readonly Attribution[],
@@ -80,10 +75,19 @@ export function footer(
   const [shared] = licenses;
   const parts =
     licenses.length === 1 && shared
-      ? [...unique.map(credit), shared]
-      : unique.map(a => (a.license ? `${credit(a)}, ${a.license}` : credit(a)));
-  return wrap(
-    parts.join(` ${ctx.symbols.separator} `),
-    Math.max(20, ctx.width)
-  ).map(line => ctx.paint.dim(line));
+      ? [...new Set(unique.flatMap(a => a.names)), shared]
+      : unique.map(a => {
+          const who = a.names.join(', ');
+          return a.license ? `${who}, ${a.license}` : who;
+        });
+  // Lines break between sources, so "CC BY 4.0" stays whole.
+  const width = Math.max(20, ctx.width);
+  const [first = '', ...rest] = parts;
+  return joinFitting(
+    [ctx.t.dataCredit(first), ...rest],
+    ` ${ctx.symbols.separator} `,
+    width
+  )
+    .flatMap(line => (visibleWidth(line) > width ? wrap(line, width) : [line]))
+    .map(line => ctx.paint.dim(line));
 }

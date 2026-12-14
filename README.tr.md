@@ -261,7 +261,9 @@ Hava durumu verisi [Open-Meteo](https://open-meteo.com/)'dan, hava kalitesi
 ve polen Open-Meteo üzerinden Copernicus Atmosfer İzleme Servisi'nden
 (CAMS), yer adları [GeoNames](https://www.geonames.org/)'ten gelir; hepsi
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) lisanslı. skycast
-her sonucun altında ve JSON'daki `attribution` alanında kaynakları belirtir.
+kaynakları her sonucun altında tek kısa satırda (Open-Meteo atfın verinin
+yanında olmasını istiyor), JSON'daki `attribution` alanında da tam hâliyle
+belirtir.
 Open-Meteo API'si ticari olmayan kullanım için ücretsizdir; ayrıntılar
 [İngilizce README'de](README.md#data-and-attribution).
 

@@ -23,6 +23,7 @@ export const en: Messages = {
   ],
   today: 'Today',
   tomorrow: 'Tomorrow',
+  dataCredit: sources => `Data: ${sources}`,
 
   conditions: {
     0: 'Clear',
@@ -225,6 +226,7 @@ export const en: Messages = {
     noPollen:
       'No pollen forecast here: CAMS forecasts pollen for Europe only, in season.',
     noData: 'No air-quality data for this place.',
+    noReading: 'No reading for this hour yet.',
   },
 
   live: {

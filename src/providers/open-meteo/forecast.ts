@@ -139,6 +139,7 @@ export function createOpenMeteoWeather({
       text: 'Weather data by Open-Meteo.com',
       url: 'https://open-meteo.com/',
       license: 'CC BY 4.0',
+      names: ['Open-Meteo.com'],
     },
     maxDays: MAX_DAYS,
     maxHours: MAX_HOURS,

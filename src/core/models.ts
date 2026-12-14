@@ -113,9 +113,15 @@ export interface Forecast {
 }
 
 export interface Attribution {
+  /** The full credit, in JSON. */
   readonly text: string;
   readonly url: string;
   readonly license?: string;
+  /**
+   * Who the short line under each view names. Sources that share a name
+   * share it once there.
+   */
+  readonly names: readonly string[];
 }
 
 export interface Freshness {

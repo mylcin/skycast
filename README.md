@@ -471,7 +471,8 @@ Weather data comes from [Open-Meteo](https://open-meteo.com/), air quality
 and pollen from the Copernicus Atmosphere Monitoring Service (CAMS) through
 Open-Meteo, and place names from [GeoNames](https://www.geonames.org/), all
 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). skycast credits
-them under every result, and in the `attribution` field of JSON output.
+them in one short line under every result (Open-Meteo asks for the credit
+next to its data), and in full in the `attribution` field of JSON output.
 `--compact` and `now --format`, meant for status bars, leave the credit
 line out.
 

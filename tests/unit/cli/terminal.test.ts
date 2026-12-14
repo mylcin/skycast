@@ -24,6 +24,22 @@ describe('colorLevel', () => {
     expect(colorLevel(tty(1), {})).toBe(0);
   });
 
+  it('believes a terminal that says it draws 24-bit colour', () => {
+    // Node answers 256 for Terminal.app before it reads COLORTERM, but the
+    // Terminal in macOS 26 draws 24-bit colour and says so there.
+    const terminalApp = {
+      TERM_PROGRAM: 'Apple_Terminal',
+      TERM: 'xterm-256color',
+    };
+    expect(colorLevel(tty(8), { ...terminalApp, COLORTERM: 'truecolor' })).toBe(
+      3
+    );
+    expect(colorLevel(tty(8), { COLORTERM: '24bit' })).toBe(3);
+    expect(colorLevel(tty(8), terminalApp)).toBe(2);
+    expect(colorLevel(tty(8), { COLORTERM: '1' })).toBe(2);
+    expect(colorLevel(pipe, { COLORTERM: 'truecolor' })).toBe(0);
+  });
+
   it('has no colour for pipes and dumb terminals', () => {
     expect(colorLevel(pipe, {})).toBe(0);
     expect(colorLevel(tty(), { TERM: 'dumb' })).toBe(0);

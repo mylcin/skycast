@@ -27,6 +27,7 @@ export const tr: Messages = {
   ],
   today: 'Bugün',
   tomorrow: 'Yarın',
+  dataCredit: sources => `Veri: ${sources}`,
 
   conditions: {
     0: 'Açık',
@@ -232,6 +233,7 @@ export const tr: Messages = {
     noPollen:
       'Burada polen tahmini yok: CAMS polen tahminini yalnızca Avrupa için, mevsiminde yapıyor.',
     noData: 'Bu yer için hava kalitesi verisi yok.',
+    noReading: 'Bu saat için henüz ölçüm yok.',
   },
 
   live: {

@@ -59,6 +59,7 @@ function toCurrent(
     precipitation: current.precipitation,
     pressure: current.pressure_msl,
     cloudCover: current.cloud_cover,
+    dewPoint: current.dew_point_2m ?? null,
   };
 }
 
@@ -73,6 +74,7 @@ function toDaily(daily: NonNullable<ForecastPoint['daily']>): DailyForecast[] {
     // Polar night and midnight sun come back as sunrise == sunset == 00:00.
     const sunSets =
       daylight === null || (daylight > 0 && daylight < DAY_SECONDS);
+    const phase = daily.moon_phase?.[i] ?? null;
     return [
       {
         date,
@@ -83,11 +85,21 @@ function toDaily(daily: NonNullable<ForecastPoint['daily']>): DailyForecast[] {
         precipitationProbability:
           daily.precipitation_probability_max[i] ?? null,
         windSpeedMax: daily.wind_speed_10m_max[i] ?? null,
+        windGustsMax: daily.wind_gusts_10m_max?.[i] ?? null,
         windDirection: daily.wind_direction_10m_dominant[i] ?? null,
         uvIndexMax: daily.uv_index_max[i] ?? null,
+        snowfallSum: daily.snowfall_sum?.[i] ?? null,
         sunrise: sunSets ? (daily.sunrise[i] ?? null) : null,
         sunset: sunSets ? (daily.sunset[i] ?? null) : null,
         daylightSeconds: daylight,
+        moon:
+          phase === null
+            ? null
+            : {
+                phase,
+                rise: daily.moonrise?.[i] ?? null,
+                set: daily.moonset?.[i] ?? null,
+              },
       },
     ];
   });

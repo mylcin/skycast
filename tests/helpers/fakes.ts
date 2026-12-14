@@ -40,6 +40,7 @@ export const sampleForecast = (
     precipitation: 0,
     pressure: 1015,
     cloudCover: 40,
+    dewPoint: 12,
   },
   daily: [],
   hourly: [],

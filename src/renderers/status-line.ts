@@ -1,5 +1,6 @@
 import { conditionGroup } from '../core/conditions.ts';
 import type { WeatherReport } from '../core/models.ts';
+import { moonAge, moonPhase, type MoonPhase } from '../core/moon.ts';
 import { conditionText, localToday } from './common.ts';
 import type { RenderContext } from './context.ts';
 import {
@@ -32,8 +33,11 @@ export const STATUS_CODES = [
   'L',
   'w',
   'l',
+  'm',
+  'M',
   'p',
   'P',
+  'e',
   'u',
   'S',
   's',
@@ -43,8 +47,8 @@ export const STATUS_CODES = [
 
 export type StatusCode = (typeof STATUS_CODES)[number];
 
-/** wttr.in codes for data skycast doesn't have yet: moon, dew point, twilight. */
-export const PLANNED_CODES = ['m', 'M', 'e', 'D', 'z', 'd'] as const;
+/** wttr.in codes for data skycast doesn't have yet: twilight. */
+export const PLANNED_CODES = ['D', 'z', 'd'] as const;
 
 /** A decoration that only makes sense with Unicode: wttr.in's 🌡️ and 🌬️. */
 export type StatusLabel = 'temperature' | 'wind';
@@ -200,6 +204,30 @@ function conditionMark(weatherCode: number | null): string {
   }
 }
 
+/** wttr.in's moon glyphs, from new moon on (northern-hemisphere view). */
+const MOON_EMOJI: Readonly<Record<MoonPhase, string>> = {
+  new: '🌑',
+  'waxing-crescent': '🌒',
+  'first-quarter': '🌓',
+  'waxing-gibbous': '🌔',
+  full: '🌕',
+  'waning-gibbous': '🌖',
+  'last-quarter': '🌗',
+  'waning-crescent': '🌘',
+};
+
+/** Short astronomical names where there is no emoji. */
+const MOON_MARK: Readonly<Record<MoonPhase, string>> = {
+  new: 'NM',
+  'waxing-crescent': 'WXC',
+  'first-quarter': 'FQ',
+  'waxing-gibbous': 'WXG',
+  full: 'FM',
+  'waning-gibbous': 'WNG',
+  'last-quarter': 'LQ',
+  'waning-crescent': 'WNC',
+};
+
 const LABELS: Readonly<Record<StatusLabel, string>> = {
   temperature: '🌡️',
   wind: '🌬️',
@@ -284,6 +312,15 @@ export function renderStatusLine(
           location.name ??
           formatCoordinates(location.latitude, location.longitude, t, symbols)
         );
+      case 'm':
+        return known(
+          today?.moon?.phase,
+          phase => (unicode ? MOON_EMOJI : MOON_MARK)[moonPhase(phase)]
+        );
+      case 'M':
+        return known(today?.moon?.phase, phase => String(moonAge(phase)));
+      case 'e':
+        return temperature(current?.dewPoint ?? undefined);
       case 'p':
         return known(current?.precipitation, value =>
           formatPrecipitation(value, units, t)

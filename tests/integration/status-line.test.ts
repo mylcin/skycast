@@ -52,9 +52,9 @@ describe('now --format', () => {
 
   it('says which wttr.in codes are not supported yet', async () => {
     mockApi();
-    const { code, stderr } = await runCli(['now', '--format', '%m']);
+    const { code, stderr } = await runCli(['now', '--format', '%D']);
     expect(code).toBe(2);
-    expect(stderr).toContain('“%m” is a wttr.in code skycast does not');
+    expect(stderr).toContain('“%D” is a wttr.in code skycast does not');
   });
 
   it('cannot be combined with --json', async () => {

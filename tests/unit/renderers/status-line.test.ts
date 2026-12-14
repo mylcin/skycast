@@ -7,7 +7,11 @@ import {
   STATUS_CODES,
   StatusFormatError,
 } from '../../../src/renderers/status-line.ts';
-import { context, istanbulReport } from '../../helpers/reports.ts';
+import {
+  context,
+  decemberReport,
+  istanbulReport,
+} from '../../helpers/reports.ts';
 
 /** The fixture is read at 00:30 on 27 September in Istanbul. */
 const NOW = new Date('2026-09-26T21:30:00Z');
@@ -57,7 +61,7 @@ describe('parseStatusFormat', () => {
   });
 
   it('says which wttr.in codes are not supported yet', () => {
-    for (const code of ['m', 'M', 'e', 'D', 'z', 'd']) {
+    for (const code of ['D', 'z', 'd']) {
       expect(failure(`%${code}`)).toMatchObject({ kind: 'planned', code });
     }
   });
@@ -86,8 +90,12 @@ describe('renderStatusLine', () => {
       L: '18°C',
       w: '↙18 km/h',
       l: 'Istanbul',
+      // This answer predates the moon and dew point; see the test below.
+      m: '–',
+      M: '–',
       p: '0.0 mm',
       P: '1018 hPa',
+      e: '–',
       u: '0',
       S: '06:56',
       s: '18:53',
@@ -95,6 +103,21 @@ describe('renderStatusLine', () => {
       T: '00:30',
       Z: 'Europe/Istanbul',
     });
+  });
+
+  it('shows the moon and the dew point', async () => {
+    const december = await decemberReport();
+    const at = new Date('2026-12-13T20:45:00Z');
+    const say = (format: string, unicode = true) =>
+      renderStatusLine(
+        parseStatusFormat(format),
+        december,
+        context({ unicode }),
+        at
+      );
+    // A waxing crescent, three days after new moon; dew point 0.8 °C.
+    expect(say('%m %M %e')).toBe('🌒 3 1°C');
+    expect(say('%m', false)).toBe('WXC');
   });
 
   it('drops emoji and arrows without Unicode', () => {

@@ -1,6 +1,7 @@
 import { nextChanges } from '../core/changes.ts';
 import { conditionGroup } from '../core/conditions.ts';
-import type { Location, WeatherReport } from '../core/models.ts';
+import type { DailyForecast, Location, WeatherReport } from '../core/models.ts';
+import { moonIllumination, moonPhase } from '../core/moon.ts';
 import { UNIT_LABELS } from '../core/units.ts';
 import type { Messages } from '../i18n/index.ts';
 import { describeChange } from './changes.ts';
@@ -38,6 +39,34 @@ const condition = (code: number | null, t: Messages) => ({
   description: conditionText(code, t),
 });
 
+function dayJson(day: DailyForecast, t: Messages): JsonObject {
+  return {
+    date: day.date,
+    ...condition(day.weatherCode, t),
+    temperatureMin: day.temperatureMin,
+    temperatureMax: day.temperatureMax,
+    precipitationSum: day.precipitationSum,
+    precipitationProbability: day.precipitationProbability,
+    snowfallSum: day.snowfallSum,
+    windSpeedMax: day.windSpeedMax,
+    windGustsMax: day.windGustsMax,
+    windDirection: day.windDirection,
+    uvIndexMax: day.uvIndexMax,
+    sunrise: day.sunrise,
+    sunset: day.sunset,
+    // Tells polar night (0) from midnight sun (86400) when there is no sunrise.
+    daylightSeconds: day.daylightSeconds,
+    moon: day.moon && {
+      phase: day.moon.phase,
+      name: moonPhase(day.moon.phase),
+      description: t.moonPhases[moonPhase(day.moon.phase)],
+      illumination: Math.round(moonIllumination(day.moon.phase) * 100) / 100,
+      rise: day.moon.rise,
+      set: day.moon.set,
+    },
+  };
+}
+
 export function reportJson(
   report: WeatherReport,
   t: Messages
@@ -60,22 +89,11 @@ export function reportJson(
       precipitation: current.precipitation,
       pressure: current.pressure,
       cloudCover: current.cloudCover,
+      dewPoint: current.dewPoint,
     },
-    daily: report.daily.map(day => ({
-      date: day.date,
-      ...condition(day.weatherCode, t),
-      temperatureMin: day.temperatureMin,
-      temperatureMax: day.temperatureMax,
-      precipitationSum: day.precipitationSum,
-      precipitationProbability: day.precipitationProbability,
-      windSpeedMax: day.windSpeedMax,
-      windDirection: day.windDirection,
-      uvIndexMax: day.uvIndexMax,
-      sunrise: day.sunrise,
-      sunset: day.sunset,
-      // Tells polar night (0) from midnight sun (86400) when there is no sunrise.
-      daylightSeconds: day.daylightSeconds,
-    })),
+    daily: report.daily.map(day => dayJson(day, t)),
+    // Only `now` asks for it.
+    yesterday: report.yesterday && dayJson(report.yesterday, t),
     hourly: report.hourly.map(hour => ({
       time: hour.time,
       temperature: hour.temperature,

@@ -75,12 +75,13 @@ export async function now(
   if (input.format && session.json)
     throw new UsageError(session.t.cli.formatWithJson);
   const location = await locate(session, input, fallback);
-  // The current hour, the next ones and tomorrow, for what changes next.
-  // A status line asks for the same, so it shares the cache with `now`.
+  // The current hour, the next ones, yesterday and tomorrow, for what
+  // changes next. A status line asks for the same, so it shares the cache.
   const [report] = await fetchReports(session, [location], {
     current: true,
     days: 2,
     hours: WINDOW_HOURS + 1,
+    yesterday: true,
   });
   if (!report) return;
   if (input.format) {

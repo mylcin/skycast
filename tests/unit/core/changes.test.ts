@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { nextChanges } from '../../../src/core/changes.ts';
+import {
+  daylightChange,
+  nextChanges,
+  sinceYesterday,
+} from '../../../src/core/changes.ts';
 import type {
   DailyForecast,
   Forecast,
@@ -33,11 +37,14 @@ const day = (date: string, high: number): DailyForecast => ({
   precipitationSum: 0,
   precipitationProbability: 0,
   windSpeedMax: 10,
+  windGustsMax: 20,
   windDirection: 0,
   uvIndexMax: 3,
+  snowfallSum: 0,
   sunrise: `${date}T06:56`,
   sunset: `${date}T18:53`,
   daylightSeconds: 43_000,
+  moon: null,
 });
 
 const forecast = (overrides: Partial<Forecast>): Forecast =>
@@ -224,5 +231,73 @@ describe('nextChanges', () => {
       'gusts',
       'temperature',
     ]);
+  });
+});
+
+describe('yesterday and daylight', () => {
+  const lit = (
+    date: string,
+    high: number,
+    daylight: number
+  ): DailyForecast => ({
+    ...day(date, high),
+    daylightSeconds: daylight,
+  });
+
+  it('compares today’s high with yesterday’s, as people see them', () => {
+    const colder = forecast({
+      yesterday: day('2026-09-26', 25.4),
+      daily: [day('2026-09-27', 19.6)],
+    });
+    expect(sinceYesterday(colder, 'metric')).toBe(-5);
+    // 19.6 → 21.4 shows as 20° → 21°: under the 2° step.
+    const similar = forecast({
+      yesterday: day('2026-09-26', 21.4),
+      daily: [day('2026-09-27', 19.6)],
+    });
+    expect(sinceYesterday(similar, 'metric')).toBeNull();
+    expect(sinceYesterday(similar, 'imperial')).toBeNull();
+  });
+
+  it('says nothing without yesterday, or when "yesterday" is not before today', () => {
+    expect(sinceYesterday(forecast({}), 'metric')).toBeNull();
+    const same = forecast({
+      yesterday: day('2026-09-27', 10),
+      daily: [day('2026-09-27', 20)],
+    });
+    expect(sinceYesterday(same, 'metric')).toBeNull();
+  });
+
+  it('measures the daylight gained since yesterday', () => {
+    const autumn = forecast({
+      yesterday: lit('2026-09-26', 20, 43_200),
+      daily: [lit('2026-09-27', 20, 43_020)],
+    });
+    expect(daylightChange(autumn)).toBe(-180);
+    expect(daylightChange(forecast({}))).toBeNull();
+  });
+
+  it('notices the shortest and the longest day of the year', () => {
+    const solstice = (before: number, today: number, after: number) =>
+      nextChanges(
+        forecast({
+          yesterday: lit('2026-12-20', 10, before),
+          daily: [lit('2026-12-21', 10, today), lit('2026-12-22', 10, after)],
+          current: {
+            ...sampleForecast().current!,
+            time: '2026-12-21T12:00',
+          },
+        }),
+        'metric'
+      );
+    expect(solstice(33_310, 33_300, 33_302)).toEqual([
+      { kind: 'daylight', date: '2026-12-21', trend: 'longer' },
+    ]);
+    expect(solstice(55_490, 55_500, 55_498)).toEqual([
+      { kind: 'daylight', date: '2026-12-21', trend: 'shorter' },
+    ]);
+    // Days that keep shrinking, and polar night, are no turning point.
+    expect(solstice(33_400, 33_360, 33_330)).toEqual([]);
+    expect(solstice(0, 0, 0)).toEqual([]);
   });
 });

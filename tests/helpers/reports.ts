@@ -1,4 +1,8 @@
-import type { Location, WeatherReport } from '../../src/core/models.ts';
+import type {
+  Forecast,
+  Location,
+  WeatherReport,
+} from '../../src/core/models.ts';
 import { createWeatherService } from '../../src/core/weather-service.ts';
 import { getMessages, type Lang } from '../../src/i18n/index.ts';
 import { toForecast } from '../../src/providers/open-meteo/mappers.ts';
@@ -16,8 +20,15 @@ const GEONAMES = {
 };
 
 /** A provider that answers from saved forecast fixtures. */
-export function fixtureWeather(name: string): WeatherProvider {
-  const forecasts = forecastResponse.parse(fixture(name)).map(toForecast);
+export function fixtureWeather(
+  name: string,
+  adjust: (forecast: Forecast) => Forecast = forecast => forecast,
+  fetchedAt = new Date('2026-09-26T21:30:00Z')
+): WeatherProvider {
+  const forecasts = forecastResponse
+    .parse(fixture(name))
+    .map(toForecast)
+    .map(adjust);
   return {
     id: 'fixture',
     attribution: {
@@ -31,7 +42,7 @@ export function fixtureWeather(name: string): WeatherProvider {
       Promise.resolve({
         forecasts: forecasts.slice(0, points.length),
         freshness: {
-          fetchedAt: new Date('2026-09-26T21:30:00Z'),
+          fetchedAt,
           cached: false,
           stale: false,
         },
@@ -56,6 +67,34 @@ export async function istanbulReport(
   const [report] = await service.reports(
     [place(lang === 'tr' ? 'geo-istanbul-tr' : 'geo-istanbul-en')],
     { current: true, days: 7, hours: 48 },
+    { units }
+  );
+  return report!;
+}
+
+/**
+ * Istanbul at 23:45 on 13 December 2026, asked with yesterday (past_days=1):
+ * colder than the day before, with a waxing crescent moon.
+ */
+export async function decemberReport(
+  units: 'metric' | 'imperial' = 'metric',
+  lang: Lang = 'en'
+): Promise<WeatherReport> {
+  const service = createWeatherService({
+    weather: fixtureWeather(
+      'forecast-istanbul-past-day',
+      ({ daily: [yesterday, ...daily], ...forecast }) => ({
+        ...forecast,
+        daily,
+        ...(yesterday && { yesterday }),
+      }),
+      new Date('2026-12-13T20:45:00Z')
+    ),
+    geocodingAttribution: GEONAMES,
+  });
+  const [report] = await service.reports(
+    [place(lang === 'tr' ? 'geo-istanbul-tr' : 'geo-istanbul-en')],
+    { current: true, days: 2, hours: 13, yesterday: true },
     { units }
   );
   return report!;

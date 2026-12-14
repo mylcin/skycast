@@ -70,8 +70,15 @@ function fromNow(
 ): Forecast {
   const hour = localHour(now, forecast.utcOffsetSeconds);
   const today = hour.slice(0, 10);
+  const previous = new Date(Date.parse(`${today}T00:00:00Z`) - 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+  const yesterday = request.yesterday
+    ? forecast.daily.find(day => day.date === previous)
+    : undefined;
   return {
     ...forecast,
+    ...(yesterday && { yesterday }),
     daily: forecast.daily
       .filter(day => day.date >= today)
       .slice(0, request.days),
@@ -101,6 +108,7 @@ export function createOpenMeteoWeather({
     // A spare day and hour: fromNow() trims what is already past, and a
     // cached answer read just after midnight still has a full window.
     params.set('forecast_days', String(Math.min(request.days + 1, MAX_DAYS)));
+    if (request.yesterday) params.set('past_days', '1');
     if (request.hours > 0) {
       params.set('hourly', HOURLY_VARIABLES.join(','));
       params.set(

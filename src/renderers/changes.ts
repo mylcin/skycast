@@ -48,6 +48,8 @@ export function describeChange(
       const signed = `${difference > 0 ? '+' : ''}${difference}${symbols.degree}`;
       return difference > 0 ? c.warmer(high, signed) : c.colder(high, signed);
     }
+    case 'daylight':
+      return change.trend === 'longer' ? c.shortestDay : c.longestDay;
   }
 }
 

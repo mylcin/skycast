@@ -56,6 +56,16 @@ export const en: Messages = {
   },
   unknownCondition: 'Unknown',
   compass: ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'],
+  moonPhases: {
+    new: 'New moon',
+    'waxing-crescent': 'Waxing crescent',
+    'first-quarter': 'First quarter',
+    'waxing-gibbous': 'Waxing gibbous',
+    full: 'Full moon',
+    'waning-gibbous': 'Waning gibbous',
+    'last-quarter': 'Last quarter',
+    'waning-crescent': 'Waning crescent',
+  },
   uv: {
     low: 'low',
     moderate: 'moderate',
@@ -67,6 +77,7 @@ export const en: Messages = {
     kmh: 'km/h',
     mph: 'mph',
     mm: 'mm',
+    cm: 'cm',
     in: 'in',
     hPa: 'hPa',
     inHg: 'inHg',
@@ -83,6 +94,15 @@ export const en: Messages = {
     polarNight: 'Polar night',
     midnightSun: 'Midnight sun',
     todayRange: (low, high) => `Today ${low} to ${high}`,
+    warmerThanYesterday: difference => `${difference} warmer than yesterday`,
+    colderThanYesterday: difference => `${difference} colder than yesterday`,
+    daylight: 'Daylight',
+    duration: (hours, minutes) =>
+      hours === 0 ? `${minutes}m` : `${hours}h ${minutes}m`,
+    durationChange: (sign, minutes, seconds) =>
+      minutes === 0 ? `${sign}${seconds}s` : `${sign}${minutes}m ${seconds}s`,
+    moon: 'Moon',
+    moonLit: percent => `${percent} lit`,
     chanceOfRain: value => `rain ${value}`,
     noData: 'No data for this period yet.',
   },
@@ -102,6 +122,8 @@ export const en: Messages = {
     warmer: (high, difference) => `Warmer tomorrow: ${high} (${difference})`,
     colder: (high, difference) => `Colder tomorrow: ${high} (${difference})`,
     tomorrowAt: time => `${time} tomorrow`,
+    shortestDay: 'Shortest day of the year: days get longer from tomorrow',
+    longestDay: 'Longest day of the year: days get shorter from tomorrow',
   },
 
   forecast: {
@@ -113,6 +135,7 @@ export const en: Messages = {
     rain: 'Rain',
     precipitation: 'Amount',
     wind: 'Wind',
+    gusts: 'Gusts',
   },
 
   hourly: {

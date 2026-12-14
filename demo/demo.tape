@@ -41,22 +41,38 @@ Sleep 300ms
 Enter
 Sleep 5s
 
-Type "clear && skycast forecast Istanbul --days 5"
+Hide
+Type "clear"
+Enter
+Show
+Type "skycast forecast Istanbul --days 5"
 Sleep 300ms
 Enter
 Sleep 3.5s
 
-Type "clear && skycast air Istanbul"
+Hide
+Type "clear"
+Enter
+Show
+Type "skycast air Istanbul"
 Sleep 300ms
 Enter
 Sleep 3.5s
 
-Type "clear && skycast compare Istanbul 'Paris, France' 'New York'"
+Hide
+Type "clear"
+Enter
+Show
+Type "skycast compare Istanbul 'Paris, France' 'New York'"
 Sleep 300ms
 Enter
 Sleep 3.5s
 
-Type "clear && skycast now Istanbul --format 3"
+Hide
+Type "clear"
+Enter
+Show
+Type "skycast now Istanbul --format 3"
 Sleep 300ms
 Enter
 Sleep 1s

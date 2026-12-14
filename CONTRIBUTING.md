@@ -171,8 +171,9 @@ npm run build
 vhs demo/demo.tape
 ```
 
-The "Demo GIF" workflow does the same in CI and uploads the GIF as an
-artifact.
+Commit the new `docs/demo.gif`; the README opens with it. The "Demo GIF"
+workflow does the same in CI and uploads the GIF as an artifact, for when
+vhs isn't installed locally.
 
 ## Be kind
 

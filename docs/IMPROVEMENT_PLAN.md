@@ -68,7 +68,7 @@ renderer.
 | JSON, compact, colour, ASCII    | `renderers/json.ts`, `cli/terminal.ts`, `renderers/symbols.ts`                                                 | `schemaVersion: 1`; errors as one JSON line on stderr                                                                 |
 | Shell completion                | `cli/completion.ts`                                                                                            | Generated from the command tree for bash 3.2+, zsh, fish                                                              |
 | Tooling                         | `vitest.config.ts`, `eslint.config.js`, `.github/workflows/*.yml`                                              | Coverage gates 95/95/95/85; CI on Linux/macOS/Windows × Node 20/22/24; tarball install smoke test                     |
-| Screenshots and demo            | `scripts/screenshot.ts` (real CLI → SVG), `demo/demo.tape` (vhs, CI `workflow_dispatch`, GIF is not committed) | The README shows the SVGs, so art changes mean regenerating them with `npm run screenshots`                           |
+| Screenshots and demo            | `scripts/screenshot.ts` (real CLI → SVG), `demo/demo.tape` (vhs, CI `workflow_dispatch`, GIF committed in 0.4) | The README shows the SVGs, so art changes mean regenerating them with `npm run screenshots`                           |
 
 ## 3. Architecture and data flow
 
@@ -812,10 +812,11 @@ One tip at most, never in `--format`, `--compact` or the Waybar tooltip.
 - `README.tr.md` is a shorter Turkish README with Turkish examples; the
   reference pages stay in English.
 - `demo/demo.tape` now shows `now --animate --simulate rain`, `air`,
-  `--format` and `--lang tr`, and unsets `CI` so vhs-action can animate.
-  The GIF itself is still to be recorded (vhs isn't installed locally,
-  and the workflow needs the branch pushed). The SVG screenshots were
-  regenerated and now show the air-quality line.
+  `--format` and `--lang tr`, unsets `CI` so vhs-action can animate, and
+  clears the screen off camera so each command stays above its output.
+  `docs/demo.gif` (vhs 2.0, 38 s, 181 kB) is now committed and leads the
+  README; the `now` screenshot moved to the usage section. The SVG
+  screenshots were regenerated and now show the air-quality line.
 
 **Not done, on purpose:** the P2 and P3 items are proposals with
 acceptance criteria above.

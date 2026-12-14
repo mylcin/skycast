@@ -28,24 +28,25 @@ Env SKYCAST_CACHE_DIR "/tmp/skycast-demo/cache"
 Hide
 Type "PORT=4580 node scripts/fixture-server.ts > /dev/null 2>&1 &"
 Enter
-Type "alias skycast='node dist/cli.mjs'"
+# vhs-action runs with CI set, and skycast never animates in CI.
+Type "unset CI; alias skycast='node dist/cli.mjs'"
 Enter
 Sleep 1s
 Type "clear"
 Enter
 Show
 
-Type "skycast now Istanbul"
+Type "skycast now Istanbul --animate --simulate rain"
 Sleep 300ms
 Enter
-Sleep 3.5s
+Sleep 5s
 
 Type "clear && skycast forecast Istanbul --days 5"
 Sleep 300ms
 Enter
 Sleep 3.5s
 
-Type "clear && skycast hourly Istanbul --hours 24 --compact"
+Type "clear && skycast air Istanbul"
 Sleep 300ms
 Enter
 Sleep 3.5s
@@ -55,12 +56,22 @@ Sleep 300ms
 Enter
 Sleep 3.5s
 
-Type "clear && skycast now İstanbul --lang tr --compact"
+Type "clear && skycast now Istanbul --format 3"
+Sleep 300ms
+Enter
+Sleep 1s
+
+Type "skycast now Istanbul --format '%c %t %w %h'"
+Sleep 300ms
+Enter
+Sleep 2s
+
+Type "skycast now İstanbul --lang tr --compact"
 Sleep 300ms
 Enter
 Sleep 2.5s
 
-Type "skycast now Istanbul --json | head -n 14"
+Type "skycast now Istanbul --json | jq .current.temperature"
 Sleep 300ms
 Enter
-Sleep 4s
+Sleep 3s

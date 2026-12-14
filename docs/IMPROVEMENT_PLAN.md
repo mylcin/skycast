@@ -527,6 +527,8 @@ No second test framework is needed.
 | 16    | B8, R4     | P3       | XS     | Remove dead strings, type the JSON printers                 | Done           |
 | 17    | F11, F12   | P3       | M      | Animation and `live`; tips and unofficial advisories        | Done           |
 | 18    | F10, F4    | P3       | S–M    | Sunrise scenes, 15-minute timing                            | Validate first |
+| 19    | –          | P2       | M      | `skycast mcp` for AI assistants                             | Done           |
+| 20    | –          | P1       | S      | README pitch and comparison, Turkish README, docs pages     | Done           |
 
 ## 11. Acceptance criteria and verification commands
 
@@ -795,6 +797,25 @@ One tip at most, never in `--format`, `--compact` or the Waybar tooltip.
   client (a devDependency only). `docs/mcp.md` covers Claude Code, Claude
   Desktop, Cursor and VS Code; `server.json` is the MCP Registry entry,
   kept at package.json's version by `npm run version-packages`.
+
+**Step 16 — README and docs.**
+
+- The README opens with one sentence that places skycast next to
+  wttr.in, the OpenSSF Scorecard badge and `npx skycast Istanbul` as the
+  first command, adds "No telemetry" to the features and a comparison with
+  wttr.in, weathr and linecast that says where each is stronger (from
+  their READMEs, December 2026).
+- The long reference sections moved out: `docs/status-bars.md` (codes,
+  tmux, Waybar, polybar, starship, and a Home Assistant command line
+  sensor reading `--json`) and `docs/json.md`. The README keeps a short
+  version of each with a link.
+- `README.tr.md` is a shorter Turkish README with Turkish examples; the
+  reference pages stay in English.
+- `demo/demo.tape` now shows `now --animate --simulate rain`, `air`,
+  `--format` and `--lang tr`, and unsets `CI` so vhs-action can animate.
+  The GIF itself is still to be recorded (vhs isn't installed locally,
+  and the workflow needs the branch pushed). The SVG screenshots were
+  regenerated and now show the air-quality line.
 
 **Not done, on purpose:** the P2 and P3 items are proposals with
 acceptance criteria above.

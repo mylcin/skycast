@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
+import { REFRESH_MS } from '../../src/cli/commands/live.ts';
 import { CancelledError } from '../../src/core/errors.ts';
 import { mockApi } from '../helpers/api.ts';
 import { fakeKeyboard, runCli, tempHome } from '../helpers/cli.ts';
@@ -284,18 +287,43 @@ describe('live', () => {
     async colorDepth => {
       const log = mockApi();
       const keyboard = fakeKeyboard();
+      const home = tempHome();
       let clock = Date.parse('2026-09-26T21:30:00Z');
+      let due = clock + REFRESH_MS;
       let waits = 0;
+      const cache = join(home, 'cache', 'http');
+      /** Whether an answer fetched at this time has reached the cache. */
+      const cachedAt = (at: number): boolean =>
+        readdirSync(cache)
+          .filter(name => name.endsWith('.json'))
+          .some(
+            name =>
+              (
+                JSON.parse(readFileSync(join(cache, name), 'utf8')) as {
+                  storedAt?: unknown;
+                }
+              ).storedAt === at
+          );
       await runCli(['live', 'Istanbul'], {
         ...terminal,
         colorDepth,
+        home,
         stdin: keyboard.stdin,
         hooks: {
           now: () => new Date(clock),
           sleep: async () => {
-            clock += 4 * 60_000;
-            // Let a refresh in the background finish.
+            // A refresh started on this frame runs in the background: wait
+            // until its answer is in the cache, however slow the machine,
+            // and a moment more for it to settle, before time moves on.
+            if (clock >= due) {
+              due = clock + REFRESH_MS;
+              const at = clock;
+              await vi.waitFor(() => {
+                expect(cachedAt(at)).toBe(true);
+              });
+            }
             await new Promise(resolve => setTimeout(resolve, 5));
+            clock += 4 * 60_000;
             if (++waits === 9) keyboard.press('q');
           },
         },

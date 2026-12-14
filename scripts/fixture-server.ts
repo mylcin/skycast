@@ -5,6 +5,7 @@
  *
  *   node scripts/fixture-server.ts            # prints the base URL, runs until stopped
  *   FIXTURE_DAYLIGHT=1 node scripts/fixture-server.ts   # day or night by the sun, for the demo
+ *   FIXTURE_CONDITION=rain node scripts/fixture-server.ts   # raining now, for the demo
  *   SKYCAST_FORECAST_URL=<base>/v1/forecast SKYCAST_GEOCODING_URL=<base>/v1/search \
  *   SKYCAST_AIR_QUALITY_URL=<base>/v1/air-quality skycast now Istanbul
  */
@@ -12,6 +13,11 @@ import { readFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { pathToFileURL } from 'node:url';
+import {
+  isSimulatedCondition,
+  SIMULATED,
+  type SimulatedCondition,
+} from '../src/core/simulate.ts';
 import { sunPosition } from '../src/core/sun.ts';
 
 const fixtures = new URL('../tests/fixtures/open-meteo/', import.meta.url);
@@ -104,6 +110,23 @@ export function withDaylight(point: Json): Json {
 }
 
 /**
+ * The current condition replaced, as `--simulate` does in the CLI, so the
+ * demo shows rain with the command a reader would type. Only the current
+ * code changes; the hours and days stay as saved.
+ */
+export function withCondition(
+  point: Json,
+  condition: SimulatedCondition
+): Json {
+  const current = point.current as Json | undefined;
+  if (!current) return point;
+  return {
+    ...point,
+    current: { ...current, weather_code: SIMULATED[condition] },
+  };
+}
+
+/**
  * The same for the air-quality answer: the current hour by whole hours,
  * the hourly series by whole days, so each day still runs 00:00 to 23:00.
  */
@@ -146,11 +169,23 @@ export interface FixtureServer {
 export async function startFixtureServer(
   port = 0,
   now: () => Date = () => new Date(),
-  { daylight = false }: { readonly daylight?: boolean } = {}
+  {
+    daylight = false,
+    condition,
+  }: {
+    readonly daylight?: boolean;
+    /** Istanbul's current condition, wherever Istanbul is served. */
+    readonly condition?: SimulatedCondition | undefined;
+  } = {}
 ): Promise<FixtureServer> {
+  const istanbul = load('forecast-istanbul') as Json;
+  const isIstanbul = (point: Json): boolean =>
+    point.latitude === istanbul.latitude &&
+    point.longitude === istanbul.longitude;
   const fetched = (point: Json, at: Date): Json => {
     const moved = asIfFetchedAt(point, at);
-    return daylight ? withDaylight(moved) : moved;
+    const lit = daylight ? withDaylight(moved) : moved;
+    return condition && isIstanbul(lit) ? withCondition(lit, condition) : lit;
   };
   const server: Server = createServer((request, response) => {
     const url = new URL(request.url ?? '/', 'http://localhost');
@@ -169,7 +204,7 @@ export async function startFixtureServer(
       if (latitudes.includes(HANGING_LATITUDE)) return; // never answer
       const at = now();
       if (latitudes.length <= 1) {
-        send(200, fetched(load('forecast-istanbul') as Json, at));
+        send(200, fetched(istanbul, at));
         return;
       }
       const many = load('forecast-compare') as Json[];
@@ -207,10 +242,16 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
+  const condition = process.env.FIXTURE_CONDITION;
+  if (condition !== undefined && !isSimulatedCondition(condition)) {
+    throw new Error(
+      `FIXTURE_CONDITION must be one of ${Object.keys(SIMULATED).join(', ')}`
+    );
+  }
   const server = await startFixtureServer(
     Number(process.env.PORT ?? 0),
     undefined,
-    { daylight: process.env.FIXTURE_DAYLIGHT === '1' }
+    { daylight: process.env.FIXTURE_DAYLIGHT === '1', condition }
   );
   process.stdout.write(`${server.url}\n`);
 }

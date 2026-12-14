@@ -18,6 +18,9 @@ Set TypingSpeed 40ms
 Set CursorBlink false
 
 Env TZ "Europe/Istanbul"
+# vhs's terminal draws 24-bit colour but says only 256, and the sky looks
+# best, and as most terminals show it, in full colour.
+Env COLORTERM "truecolor"
 Env LANG "en_GB.UTF-8"
 Env SKYCAST_FORECAST_URL "http://127.0.0.1:4580/v1/forecast"
 Env SKYCAST_GEOCODING_URL "http://127.0.0.1:4580/v1/search"
@@ -26,8 +29,12 @@ Env SKYCAST_CONFIG_DIR "/tmp/skycast-demo/config"
 Env SKYCAST_CACHE_DIR "/tmp/skycast-demo/cache"
 
 Hide
-# Day or night by the sun at recording time, so the sky matches the clock.
-Type "PORT=4580 FIXTURE_DAYLIGHT=1 node scripts/fixture-server.ts > /dev/null 2>&1 & server=$!"
+# A cache left by an earlier recording would replay its weather.
+Type "rm -rf /tmp/skycast-demo"
+Enter
+# Day or night by the sun at recording time, so the sky matches the clock,
+# and raining, so the plain command shows the sky at its busiest.
+Type "PORT=4580 FIXTURE_DAYLIGHT=1 FIXTURE_CONDITION=rain node scripts/fixture-server.ts > /dev/null 2>&1 & server=$!"
 Enter
 # vhs-action runs with CI set, and skycast never animates in CI.
 Type "unset CI; alias skycast='node dist/cli.mjs'"
@@ -37,7 +44,7 @@ Type "clear"
 Enter
 Show
 
-Type "skycast now Istanbul --simulate rain"
+Type "skycast now Istanbul"
 Sleep 300ms
 Enter
 Sleep 5s

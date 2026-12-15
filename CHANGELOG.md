@@ -1,5 +1,15 @@
 # skycast
 
+## 0.4.2
+
+### Patch Changes
+
+- [#29](https://github.com/mylcin/skycast/pull/29) [`d23b35b`](https://github.com/mylcin/skycast/commit/d23b35b9431f50fab839d9260585dd259b431caf) Thanks [@mylcin](https://github.com/mylcin)! - A place on its own takes `now`'s options too: `skycast Istanbul --animate`, `--format`, `--waybar`, `--simulate` and `--lat`/`--lon` used to stop with "unknown option". A mistyped command is still caught: `skycast forcast` asks whether you meant `forecast`.
+
+- [#29](https://github.com/mylcin/skycast/pull/29) [`0be393e`](https://github.com/mylcin/skycast/commit/0be393e1258a466cb2e6c7408ef7dc6187fc1b06) Thanks [@mylcin](https://github.com/mylcin)! - Air quality shows again when the European CAMS forecast falls behind. Open-Meteo then answers with zeros for the missing hours, so since 0.4.1 the air line was left out nearly everywhere; skycast now asks the global CAMS forecast for those hours instead. It is coarser and has no pollen, so the European one is still asked first.
+
+- [#29](https://github.com/mylcin/skycast/pull/29) [`fa81418`](https://github.com/mylcin/skycast/commit/fa81418d213b8046ad04f1337830edf16d00c61c) Thanks [@mylcin](https://github.com/mylcin)! - An overcast sky looks like one: a grey deck from overhead to the horizon, its rolls crowding together into haze as they recede, instead of a blur with blue holes. Under a whole deck, or behind rain and snow, the moon only lightens the cloud a little instead of making a bright smudge; the sun lightens it by day and warms its far edge at sunset; at night the lights below glow faintly on it. At 256 colours, cloudy greys stay grey instead of turning teal or lavender.
+
 ## 0.4.1
 
 ### Patch Changes

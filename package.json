@@ -1,6 +1,6 @@
 {
   "name": "skycast",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "mcpName": "io.github.mylcin/skycast",
   "description": "Weather for your terminal, status bar and AI assistant: ASCII skies, wttr.in-style one-line formats, forecasts, air quality and an MCP server. No API key, and it answers from its cache when offline.",
   "keywords": [

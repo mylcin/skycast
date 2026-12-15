@@ -167,20 +167,36 @@ export function createOpenMeteoAirQuality({
       names: ['CAMS (Copernicus)', 'Open-Meteo.com'],
     },
     async airQuality(point, signal) {
-      const query = new URL(url);
-      const params = query.searchParams;
-      params.set('latitude', String(Number(point.latitude.toFixed(4))));
-      params.set('longitude', String(Number(point.longitude.toFixed(4))));
-      params.set('current', CURRENT_VARIABLES.join(','));
-      params.set('hourly', HOURLY_VARIABLES.join(','));
-      // Today, tomorrow and a spare day for an answer cached before midnight.
-      params.set('forecast_days', '3');
-      params.set('timezone', 'auto');
-      const { data, freshness } = await http.getJson(query, {
-        parse,
-        cache: CACHE,
-        ...(signal && { signal }),
-      });
+      const ask = (domains?: 'cams_global') => {
+        const query = new URL(url);
+        const params = query.searchParams;
+        params.set('latitude', String(Number(point.latitude.toFixed(4))));
+        params.set('longitude', String(Number(point.longitude.toFixed(4))));
+        params.set('current', CURRENT_VARIABLES.join(','));
+        params.set('hourly', HOURLY_VARIABLES.join(','));
+        // Today, tomorrow and a spare day for an answer cached before midnight.
+        params.set('forecast_days', '3');
+        params.set('timezone', 'auto');
+        if (domains) params.set('domains', domains);
+        return http.getJson(query, {
+          parse,
+          cache: CACHE,
+          ...(signal && { signal }),
+        });
+      };
+      let { data, freshness } = await ask();
+      // The European data can fall a day behind: on 14 December 2026 it
+      // ended at midnight and every hour after read 0, everywhere. The
+      // global data, coarser and without pollen, had those hours, so it is
+      // asked when Europe has no index for now. Failing that, the European
+      // answer stands and says there is no reading.
+      if (index(data.current?.european_aqi ?? null) === null) {
+        try {
+          ({ data, freshness } = await ask('cams_global'));
+        } catch (error) {
+          if (signal?.aborted) throw error;
+        }
+      }
       const air = toAirQuality(data);
       const today = localDate(now(), air.utcOffsetSeconds);
       return {

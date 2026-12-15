@@ -347,6 +347,39 @@ describe('Sky', () => {
     expect(disc(1)).toBe(0);
   });
 
+  /** The sky's pixels, without the ground row. */
+  const skyPixels = (change: Partial<SkyScene>): SkyCell['fg'][] =>
+    warmSky(scene(change), 7, 30, 8)
+      .draw()
+      .slice(0, 7)
+      .flatMap(row =>
+        row.flatMap(cell =>
+          cell.ch === '▀' ? [cell.fg, cell.bg] : [cell.bg, cell.bg]
+        )
+      );
+  const brightest = (pixels: SkyCell['fg'][]): number =>
+    Math.max(
+      ...pixels.map(([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b)
+    );
+
+  it('draws an overcast sky as one grey deck, with no blue showing', () => {
+    const chroma = (pixels: SkyCell['fg'][]): number =>
+      Math.max(...pixels.map(c => Math.max(...c) - Math.min(...c)));
+    expect(chroma(skyPixels({ cover: 1 }))).toBeLessThanOrEqual(24);
+    expect(chroma(skyPixels({ cover: 0.45 }))).toBeGreaterThan(60);
+  });
+
+  it('lets the moon only lighten an overcast night a little', () => {
+    const night = { elevation: -25, x: 0.5 };
+    const moon = { elevation: 30, x: 0.5, phase: 0.5 };
+    const dark = brightest(skyPixels({ cover: 1, sun: night }));
+    const behind = brightest(skyPixels({ cover: 1, sun: night, moon }));
+    const out = brightest(skyPixels({ cover: 0.45, sun: night, moon }));
+    expect(behind).toBeGreaterThan(dark);
+    expect(behind).toBeLessThan(0.45 * 255);
+    expect(out).toBeGreaterThan(0.8 * 255);
+  });
+
   it('shows stars only on a clear night', () => {
     const stars = (s: SkyScene): number =>
       chars(warmSky(s, 9, 60, 12).draw())
@@ -477,6 +510,19 @@ describe('the sky as text', () => {
     expect(ansi256([255, 0, 0])).toBe(196);
     expect(ansi256([128, 128, 128])).toBe(244);
     expect(ansi256([0, 95, 175])).toBe(25);
+  });
+
+  it('keeps the greys of a cloudy sky grey at 256 colours', () => {
+    // The nearest cube colour by RGB distance is teal or lavender, the
+    // bands old Terminal.app showed in an overcast sky.
+    const grey = (c: readonly [number, number, number]): boolean =>
+      ansi256(c) >= 232;
+    expect(grey([154, 166, 190])).toBe(true);
+    expect(grey([160, 168, 184])).toBe(true);
+    expect(grey([58, 63, 75])).toBe(true);
+    // A blue sky stays blue.
+    expect(grey([42, 100, 168])).toBe(false);
+    expect(grey([155, 197, 234])).toBe(false);
   });
 
   it('makes lines as wide as the sky', async () => {

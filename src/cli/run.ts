@@ -83,6 +83,46 @@ function checkTypo(
 }
 
 /**
+ * `skycast Istanbul --animate` is short for `skycast now Istanbul
+ * --animate`: the arguments go to now when the first word isn't a command,
+ * or when there is no word but now's own options are given. A bare
+ * `skycast`, with global options at most, stays home.
+ */
+export function shortForNow(
+  argv: readonly string[],
+  program: CommandUnknownOpts
+): boolean {
+  const now = program.commands.find(command => command.name() === 'now');
+  if (!now) return false;
+  const commands = new Set(
+    program.commands.flatMap(command => [command.name(), ...command.aliases()])
+  );
+  commands.add('help');
+  const flags = (options: typeof now.options): string[] =>
+    options
+      .flatMap(option => [option.long, option.short])
+      .filter(f => f !== undefined);
+  const valued = new Set(
+    flags(
+      [...program.options, ...now.options].filter(o => o.required || o.optional)
+    )
+  );
+  const own = new Set(flags(now.options));
+  let nowOnly = false;
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i] ?? '';
+    if (arg === '--') return i + 1 < argv.length || nowOnly;
+    if (!arg.startsWith('-') || arg === '-') return !commands.has(arg);
+    const [flag = arg] = arg.split('=');
+    if (own.has(flag)) nowOnly = true;
+    // -l tr, or bundled short flags ending in one that takes a value.
+    const short = !arg.startsWith('--') ? `-${arg.slice(-1)}` : flag;
+    if (!arg.includes('=') && valued.has(short)) i++;
+  }
+  return nowOnly;
+}
+
+/**
  * Runs the CLI with the given arguments and resolves to the exit code. It
  * never calls process.exit, so output is flushed and tests can call it.
  */
@@ -183,25 +223,10 @@ export async function run(
     io.stdout.write(globalsOf(command).json ? renderJson(json) : `${text}\n`);
   };
 
+  // Set when the arguments were short for now: see shortForNow.
+  let bare = false;
   const actions: Actions = {
-    async home(words, command) {
-      if (words.length > 0) {
-        try {
-          const saved = settings();
-          const current = session(command, saved);
-          await weather.now(
-            current,
-            { words, animate: animates(current, saved) },
-            defaultCity
-          );
-        } catch (error) {
-          // Only a word that isn't a place can be a mistyped command.
-          if (error instanceof LocationNotFoundError)
-            checkTypo(words, command, t);
-          throw error;
-        }
-        return;
-      }
+    async home(_words, command) {
       const current = session(command);
       if (await home(current, settings())) return;
       if (current.json) {
@@ -211,19 +236,26 @@ export async function run(
       io.stdout.write(`${t.cli.home.empty}\n\n`);
       command.outputHelp();
     },
-    now(words, flags, command) {
+    async now(words, flags, command) {
       const saved = settings();
       const statusLine = flags.format !== undefined || flags.waybar === true;
       const current = session(command, saved, { cacheFirst: statusLine });
-      return weather.now(
-        current,
-        {
-          words,
-          ...flags,
-          animate: !statusLine && animates(current, saved, flags.animate),
-        },
-        defaultCity
-      );
+      try {
+        await weather.now(
+          current,
+          {
+            words,
+            ...flags,
+            animate: !statusLine && animates(current, saved, flags.animate),
+          },
+          defaultCity
+        );
+      } catch (error) {
+        // Only a bare word that isn't a place can be a mistyped command.
+        if (bare && error instanceof LocationNotFoundError)
+          checkTypo(words, command.parent ?? command, t);
+        throw error;
+      }
     },
     async live(words, flags, command) {
       const { live } = await import('./commands/live.ts');
@@ -357,7 +389,10 @@ export async function run(
   });
 
   try {
-    await program.parseAsync([...argv], { from: 'user' });
+    bare = shortForNow(argv, program);
+    await program.parseAsync(bare ? ['now', ...argv] : [...argv], {
+      from: 'user',
+    });
     return exitCode;
   } catch (error) {
     if (error instanceof CommanderError) {

@@ -63,6 +63,89 @@ describe('Open-Meteo air quality', () => {
     expect(params?.get('hourly')?.split(',')).toContain('olive_pollen');
     expect(params?.get('forecast_days')).toBe('3');
     expect(params?.get('timezone')).toBe('auto');
+    // The European data was there: no second question.
+    expect(params?.has('domains')).toBe(false);
+    expect(requests).toHaveLength(1);
+  });
+
+  /**
+   * As Open-Meteo answered on 14 December 2026: the European data ended at
+   * midnight and every hour after read 0, while the global data had them.
+   */
+  const behind = (): AirPoint => {
+    const point = fixture('air-istanbul') as AirPoint;
+    const hourly = point.hourly!;
+    const zero = (values: readonly (number | null)[]) => values.map(() => 0);
+    return {
+      ...point,
+      current: {
+        ...point.current!,
+        european_aqi: 0,
+        pm2_5: 0,
+        pm10: 0,
+        ozone: 0,
+        nitrogen_dioxide: 0,
+        dust: 0,
+      },
+      hourly: {
+        ...hourly,
+        european_aqi: zero(hourly.european_aqi),
+        grass_pollen: zero(hourly.grass_pollen),
+      },
+    };
+  };
+
+  /** Answers from the European data unless asked for the global one. */
+  function serveBehind(global: () => Response): URLSearchParams[] {
+    const requests: URLSearchParams[] = [];
+    server.use(
+      mock.get(AIR_QUALITY_URL, ({ request }) => {
+        const params = new URL(request.url).searchParams;
+        requests.push(params);
+        return params.get('domains') === 'cams_global'
+          ? global()
+          : HttpResponse.json(behind() as never);
+      })
+    );
+    return requests;
+  }
+
+  it('asks the global data when the European data has no index for now', async () => {
+    const requests = serveBehind(() =>
+      HttpResponse.json(fixture('air-istanbul') as never)
+    );
+    const provider = createOpenMeteoAirQuality({ http, now: at() });
+    const { air, freshness } = await provider.airQuality(istanbul);
+    expect(air.current).toMatchObject({ europeanAqi: 52, pm25: 32 });
+    expect(air.daily[0]).toMatchObject({ europeanAqiMax: 122 });
+    expect(freshness.stale).toBe(false);
+    expect(requests.map(params => params.get('domains'))).toEqual([
+      null,
+      'cams_global',
+    ]);
+    // The same question otherwise.
+    const [first, second] = requests;
+    second?.delete('domains');
+    expect(second?.toString()).toBe(first?.toString());
+  });
+
+  it('keeps the European answer when the global data can’t be had', async () => {
+    serveBehind(() => HttpResponse.json({ reason: 'down' }, { status: 503 }));
+    const provider = createOpenMeteoAirQuality({ http, now: at() });
+    const { air } = await provider.airQuality(istanbul);
+    expect(air.current).toMatchObject({ europeanAqi: null, pm25: null });
+  });
+
+  it('stops when the question is called off while asking again', async () => {
+    const controller = new AbortController();
+    serveBehind(() => {
+      controller.abort();
+      return HttpResponse.error();
+    });
+    const provider = createOpenMeteoAirQuality({ http, now: at() });
+    await expect(
+      provider.airQuality(istanbul, controller.signal)
+    ).rejects.toThrow();
   });
 
   it('drops days that are past at the place', async () => {

@@ -302,6 +302,9 @@ function skyColours(scene: SkyScene): { top: Rgb; horizon: Rgb } {
   };
 }
 
+/** How much of the sky is one deck of cloud, rather than clouds. */
+const overcastOf = (scene: SkyScene): number => smooth(0.75, 0.95, scene.cover);
+
 function cloudColours(scene: SkyScene): { lit: Rgb; shade: Rgb } {
   const e = scene.sun.elevation;
   const dusk = smooth(-6, 0, e);
@@ -310,6 +313,19 @@ function cloudColours(scene: SkyScene): { lit: Rgb; shade: Rgb } {
   let shade = mix(hex(0x232733), hex(0x6a5370), dusk);
   lit = mix(lit, hex(0xf2f5f9), day);
   shade = mix(shade, hex(0x9aa4b0), day);
+  // The sun can't reach the underside of a whole deck: it stays grey, a
+  // little lighter overhead by day, without the sunset's colours.
+  const overcast = overcastOf(scene);
+  lit = mix(
+    lit,
+    mix(mix(hex(0x3a3f4b), hex(0x6c707c), dusk), hex(0xd6dbe2), day),
+    overcast
+  );
+  shade = mix(
+    shade,
+    mix(mix(hex(0x1b1e26), hex(0x3d404b), dusk), hex(0x858d98), day),
+    overcast
+  );
   // Rain clouds are darker, storm clouds darker still.
   const wet = (scene.fall ? 0.45 : 0) + (scene.storm ? 0.35 : 0);
   const light = smooth(-6, 4, e);
@@ -683,8 +699,9 @@ export class Sky {
       const [mx, my] = moonAt;
       const k = Math.cos(2 * Math.PI * scene.moon.phase);
       const waxing = scene.moon.phase < 0.5;
-      const shown =
-        (1 - smooth(0.7, 0.95, scene.cover)) * (1 - 0.6 * scene.fog);
+      // Falling rain or snow veils it as heavier cloud would.
+      const veiled = Math.max(scene.cover, scene.fall ? 0.92 : 0);
+      const shown = (1 - smooth(0.7, 0.95, veiled)) * (1 - 0.6 * scene.fog);
       for (let y = 0; y < skyPx; y++)
         for (let x = 0; x < w; x++) {
           const u = (x + 0.5 - mx) / moonRadius;
@@ -724,8 +741,28 @@ export class Sky {
     const clearing = 1 - smooth(0.6, 0.85, scene.cover);
     const body = moonAt ?? sunAt;
     const night = scene.sun.elevation < -6;
-    // An overcast sky has light and dark masses of its own, drifting.
-    const overcast = smooth(0.75, 0.95, scene.cover);
+    // An overcast sky is one deck from overhead to the horizon, with rolls
+    // that crowd together into haze as they recede.
+    const overcast = overcastOf(scene);
+    // Rain and snow fall from thick cloud, whatever the cover: the moon
+    // glows through it as little as through a whole deck.
+    const thick = Math.max(overcast, scene.fall ? 0.85 : 0);
+    const deck = night ? 0.95 : 0.98;
+    const dusk = 1 - smooth(4, 10, scene.sun.elevation);
+    const dark = 1 - smooth(-8, -3, scene.sun.elevation);
+    // A full moon lights the deck more than a crescent.
+    const moonLight = scene.moon
+      ? (1 - Math.cos(2 * Math.PI * scene.moon.phase)) / 2
+      : 0;
+    // Seen from below, rows further down are further away: the rolls
+    // crowd together towards the horizon and drift more slowly there.
+    // Broad and soft, as the finer octaves read as specks at this size.
+    const rolls = (x: number, y: number): number => {
+      const depth = 1 / (1.12 - y / skyPx);
+      const u = ((x - (drift * t) / depth) * 0.9) / skyPx + 31;
+      const v = depth * 1.4 + 7;
+      return 0.7 * noise(u, v) + 0.3 * noise(u * 2.03, v * 2.03);
+    };
     const cloudAlpha = new Float32Array(w * skyPx);
     for (let y = 0; y < skyPx; y++)
       for (let x = 0; x < w; x++) {
@@ -739,6 +776,7 @@ export class Sky {
           alpha +=
             smooth(threshold, threshold + 0.12, density(x + ox, y + oy)) / 4;
         alpha *= (night ? 0.85 : 0.97) * weight(y + 0.5);
+        alpha += (deck - alpha) * overcast;
         if (body)
           alpha *=
             1 -
@@ -751,19 +789,37 @@ export class Sky {
         if (alpha <= 0) continue;
         const above = density(x + 0.5, y - 1.5) * weight(y - 1.5);
         let shading = clamp((above - threshold) * 3.2) * 0.85;
+        const far = smooth(0.55, 1, (y + 0.5) / skyPx);
         if (overcast > 0) {
-          const masses = smooth(0.3, 0.72, density(x * 0.6 + 31, y * 0.8 + 7));
-          shading += (0.1 + 0.75 * masses - shading) * overcast;
+          const roll =
+            0.15 + 0.65 * smooth(0.32, 0.72, rolls(x + 0.5, y + 0.5));
+          shading += (roll + (0.42 - roll) * far - shading) * overcast;
         }
         let colour = mix(lit, shade, shading);
-        if (moonAt) {
-          const glow =
-            clamp(
-              1 -
-                Math.hypot(x + 0.5 - moonAt[0], y + 0.5 - moonAt[1]) / (h * 1.4)
-            ) ** 2;
-          colour = mix(colour, hex(0xc9d0ea), glow * 0.7);
-        }
+        // Light through the cloud: a bright patch round the moon, but under
+        // a whole deck only a faint lightening, strongest where it is thin.
+        const through = (at: readonly [number, number], reach: number) =>
+          clamp(1 - Math.hypot(x + 0.5 - at[0], y + 0.5 - at[1]) / reach) ** 2 *
+          (1 - 0.6 * overcast * shading);
+        if (moonAt)
+          colour = mix(
+            colour,
+            hex(0xc9d0ea),
+            through(moonAt, h * (1.4 + thick)) *
+              0.7 *
+              (1 - thick * (0.8 - 0.3 * moonLight))
+          );
+        // The sun only lightens the deck by day; low down, it warms the
+        // far edge, where the deck may end.
+        if (sunAt && overcast > 0)
+          colour = add(
+            colour,
+            mix(hex(0x1e1d1a), hex(0x8a4420), dusk),
+            through(sunAt, h * 2) * overcast * (1 - dusk + dusk * far)
+          );
+        // Under a night deck, the lights below glow on its far edge.
+        if (overcast > 0 && dark > 0)
+          colour = add(colour, hex(0x3b2f26), far * 0.5 * overcast * dark);
         set(x, y, mix(at(x, y), colour, alpha));
         cloudAlpha[y * w + x] = alpha;
       }
@@ -982,7 +1038,26 @@ export function warmSky(
 
 // ------------------------------------------------------------ to text
 
-/** The nearest of the 256 colours: the 6 × 6 × 6 cube or the grey ramp. */
+/** CIELAB, where distances follow what the eye sees. */
+function lab([r, g, b]: Rgb): Rgb {
+  const linear = (v: number): number => {
+    const c = v / 255;
+    return c <= 0.040_45 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  const [lr, lg, lb] = [linear(r), linear(g), linear(b)];
+  const f = (t: number): number =>
+    t > 0.008_856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+  const x = f((0.4124 * lr + 0.3576 * lg + 0.1805 * lb) / 0.950_47);
+  const y = f(0.2126 * lr + 0.7152 * lg + 0.0722 * lb);
+  const z = f((0.0193 * lr + 0.1192 * lg + 0.9505 * lb) / 1.088_83);
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+}
+
+/**
+ * The nearest of the 256 colours: the 6 × 6 × 6 cube or the grey ramp,
+ * whichever looks closer. By plain RGB distance a cloudy sky's bluish
+ * greys go teal or lavender.
+ */
 export function ansi256([r, g, b]: Rgb): number {
   const step = (v: number): number =>
     v < 48 ? 0 : v < 115 ? 1 : Math.min(5, Math.floor((v - 35) / 40));
@@ -992,8 +1067,11 @@ export function ansi256([r, g, b]: Rgb): number {
   const average = (r + g + b) / 3;
   const greyIndex = Math.max(0, Math.min(23, Math.round((average - 8) / 10)));
   const grey = 8 + greyIndex * 10;
-  const distance = (c: Rgb): number =>
-    (c[0] - r) ** 2 + (c[1] - g) ** 2 + (c[2] - b) ** 2;
+  const target = lab([r, g, b]);
+  const distance = (c: Rgb): number => {
+    const [l, a, bb] = lab(c);
+    return (l - target[0]) ** 2 + (a - target[1]) ** 2 + (bb - target[2]) ** 2;
+  };
   return distance([grey, grey, grey]) < distance(cube)
     ? 232 + greyIndex
     : 16 + 36 * cr + 6 * cg + cb;

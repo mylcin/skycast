@@ -1,3 +1,4 @@
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { WMO_CODES } from '../../../src/core/conditions.ts';
 import type { WeatherReport } from '../../../src/core/models.ts';
@@ -6,6 +7,7 @@ import {
   renderStatusLine,
   STATUS_CODES,
   StatusFormatError,
+  type StatusPart,
 } from '../../../src/renderers/status-line.ts';
 import {
   context,
@@ -58,6 +60,55 @@ describe('parseStatusFormat', () => {
   it('rejects codes it does not know, and a % with no code', () => {
     expect(failure('%t %q')).toMatchObject({ code: 'q' });
     expect(failure('100%')).toMatchObject({ code: '' });
+  });
+
+  /** Any text, with plenty of the characters that mean something here. */
+  const prose = fc.string({
+    unit: fc.oneof(
+      fc.constantFrom('%', ' ', '\\'),
+      fc.string({ unit: 'grapheme', minLength: 1, maxLength: 1 })
+    ),
+  });
+
+  it('reads back any format written as text and codes', () => {
+    const piece = fc.oneof(
+      prose.map(text => ({ text })),
+      fc.constantFrom(...STATUS_CODES).map(code => ({ code }))
+    );
+    fc.assert(
+      fc.property(fc.array(piece), pieces => {
+        const spec = pieces
+          .map(p => ('code' in p ? `%${p.code}` : p.text.replaceAll('%', '%%')))
+          .join('');
+        // Presets and the trailing \n have their own tests.
+        fc.pre(!/^\s*[1-4]\s*$/.test(spec) && !spec.endsWith('\\n'));
+        // Neighbouring text runs together; empty text leaves no part.
+        const parts: StatusPart[] = [];
+        for (const p of pieces) {
+          const last = parts.at(-1);
+          if ('code' in p) parts.push(p);
+          else if (last && 'text' in last)
+            parts[parts.length - 1] = { text: last.text + p.text };
+          else if (p.text) parts.push(p);
+        }
+        expect(parseStatusFormat(spec)).toEqual(parts);
+      })
+    );
+  });
+
+  it('names the first unknown code in any format', () => {
+    const unknown = fc
+      .integer({ min: 0, max: 0xffff })
+      .map(unit => String.fromCharCode(unit))
+      .filter(
+        c => c !== '%' && !(STATUS_CODES as readonly string[]).includes(c)
+      );
+    fc.assert(
+      fc.property(prose, unknown, (before, code) => {
+        const spec = `${before.replaceAll('%', '%%')}%${code}`;
+        expect(failure(spec)).toMatchObject({ code });
+      })
+    );
   });
 });
 

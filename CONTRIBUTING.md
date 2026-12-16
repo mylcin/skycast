@@ -14,8 +14,8 @@ npm install      # also installs the git hooks (lefthook)
 ```
 
 The published CLI supports Node 22.13 and later, and CI tests it on
-Node 22, 24 and 26 on Linux, macOS and Windows. The development tools need
-Node 22.18 or later.
+Node 22, 24 and 26 on Linux and Windows, and on Node 24 on macOS. The
+development tools need Node 22.18 or later.
 
 ## Everyday commands
 

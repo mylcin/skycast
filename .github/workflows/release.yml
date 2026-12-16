@@ -6,21 +6,25 @@ on:
 
 concurrency: ${{ github.workflow }}-${{ github.ref }}
 
+# Read-only by default: the one job below asks for what it writes.
 permissions:
-  contents: write
-  pull-requests: write
-  # npm trusted publishing (OIDC): no npm token is stored in the repository,
-  # and every release gets a provenance statement.
-  id-token: write
+  contents: read
 
 jobs:
   release:
     name: Version or publish
     runs-on: ubuntu-latest
+    permissions:
+      # The version pull request, its commit, and the tag and GitHub release.
+      contents: write
+      pull-requests: write
+      # npm trusted publishing (OIDC): no npm token is stored in the repository,
+      # and every release gets a provenance statement.
+      id-token: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Node 24 ships npm 11, which trusted publishing needs.
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -32,7 +36,7 @@ jobs:
         run: npm run check
       - name: Build and run the bundle end to end
         run: npm run build && npm run test:e2e
-      - uses: changesets/action@v2
+      - uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         with:
           # `changeset version` bumps package.json only; the npm script also
           # writes the new version into server.json (the MCP Registry entry)

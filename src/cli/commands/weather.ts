@@ -24,7 +24,12 @@ import {
 } from '../../renderers/status-line.ts';
 import { renderWaybar } from '../../renderers/waybar.ts';
 import { describeError, type Failure } from '../errors.ts';
-import { locate, resolvePlace, type PlaceInput } from '../locate.ts';
+import {
+  locate,
+  resolvePlace,
+  type Fallback,
+  type PlaceInput,
+} from '../locate.ts';
 import type { Session } from '../session.ts';
 import { staleNotice } from '../stale.ts';
 import { airOrNull } from './air.ts';
@@ -50,8 +55,6 @@ export async function fetchReports(
     session.spinner.stop();
   }
 }
-
-type Fallback = () => Location | undefined;
 
 /**
  * What `now` asks for: the current hour, the next ones, yesterday and

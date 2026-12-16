@@ -29,6 +29,7 @@ import { editDistance } from '../utils/edit-distance.ts';
 import { completionScript } from './completion.ts';
 import { describeError, translateCommanderError } from './errors.ts';
 import { REFRESH_ENV, type Hooks, type Io } from './io.ts';
+import { placeFromTimeZone, type Fallback } from './locate.ts';
 import { buildProgram, type Actions } from './program.ts';
 import { createSession, type GlobalOptions, type Session } from './session.ts';
 import {
@@ -36,6 +37,7 @@ import {
   resolveAnimation,
   resolveLang,
   scanLang,
+  systemTimeZone,
 } from './settings.ts';
 import { canAnimate, colorLevel } from './terminal.ts';
 
@@ -196,6 +198,18 @@ export async function run(
     return created;
   };
   const defaultCity = () => config.city;
+  /**
+   * The saved place or, in output people read, the place the time zone is
+   * named after (see placeFromTimeZone). JSON, status lines and MCP never
+   * guess: a program gets the error and says which place it means.
+   */
+  const placeFor =
+    (current: Session, guess = !current.json): Fallback =>
+    async () =>
+      config.city ??
+      (guess
+        ? await placeFromTimeZone(current, systemTimeZone(io.env))
+        : undefined);
   /** The full `now` view animates on a terminal when asked to or set to. */
   const animates = (current: Session, saved: Config, flag?: boolean): boolean =>
     !current.json &&
@@ -228,9 +242,20 @@ export async function run(
   const actions: Actions = {
     async home(_words, command) {
       const current = session(command);
-      if (await home(current, settings())) return;
+      const saved = settings();
+      if (await home(current, saved)) return;
       if (current.json) {
         io.stdout.write(renderJson({ city: null, favorites: [] }));
+        return;
+      }
+      // Nothing saved: the time zone's place, else how to set one up.
+      const guessed = await placeFromTimeZone(current, systemTimeZone(io.env));
+      if (guessed) {
+        await weather.now(
+          current,
+          { words: [], animate: animates(current, saved) },
+          () => guessed
+        );
         return;
       }
       io.stdout.write(`${t.cli.home.empty}\n\n`);
@@ -248,7 +273,7 @@ export async function run(
             ...flags,
             animate: !statusLine && animates(current, saved, flags.animate),
           },
-          defaultCity
+          placeFor(current, !statusLine && !current.json)
         );
       } catch (error) {
         // Only a bare word that isn't a place can be a mistyped command.
@@ -259,14 +284,21 @@ export async function run(
     },
     async live(words, flags, command) {
       const { live } = await import('./commands/live.ts');
-      await live(session(command), { words, ...flags }, defaultCity);
+      const current = session(command);
+      await live(current, { words, ...flags }, placeFor(current));
     },
-    forecast: (words, flags, command) =>
-      weather.forecast(session(command), { words, ...flags }, defaultCity),
-    hourly: (words, flags, command) =>
-      weather.hourly(session(command), { words, ...flags }, defaultCity),
-    air: (words, flags, command) =>
-      airCommand.air(session(command), { words, ...flags }, defaultCity),
+    forecast(words, flags, command) {
+      const current = session(command);
+      return weather.forecast(current, { words, ...flags }, placeFor(current));
+    },
+    hourly(words, flags, command) {
+      const current = session(command);
+      return weather.hourly(current, { words, ...flags }, placeFor(current));
+    },
+    air(words, flags, command) {
+      const current = session(command);
+      return airCommand.air(current, { words, ...flags }, placeFor(current));
+    },
     async mcp(command) {
       const { serve } = await import('./mcp/server.ts');
       const globals = globalsOf(command);

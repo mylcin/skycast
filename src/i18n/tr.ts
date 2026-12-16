@@ -339,6 +339,10 @@ export const tr: Messages = {
     hoursAgo: hours => `${hours} saat önce`,
     noCity:
       'Hangi yer? “skycast now İstanbul” deneyin ya da varsayılan bir yer seçin: “skycast config set city İstanbul”.',
+    placeFromTimeZone: (place, zone) =>
+      `Yer verilmedi: saat diliminize (${zone}) göre ${place} gösteriliyor. Kendi yerinizi “skycast config set city <yer>” ile seçin.`,
+    noPlaceInTimeZone: zone =>
+      `${zone} saat dilimi için gösterilecek bir yer yok`,
     latLonPair: '--lat ve --lon birlikte kullanılır.',
     cityOrCoordinates:
       'Ya bir yer adı ya da --lat/--lon verin, ikisini birden değil.',

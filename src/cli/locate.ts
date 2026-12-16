@@ -1,4 +1,4 @@
-import { UsageError } from '../core/errors.ts';
+import { CancelledError, UsageError } from '../core/errors.ts';
 import { coordinateLocation, splitQuery } from '../core/location.ts';
 import type { Location } from '../core/models.ts';
 import { placeTitle } from '../renderers/place.ts';
@@ -59,13 +59,50 @@ export async function resolvePlace(
 }
 
 /**
+ * With no place given and none saved: the place the system time zone is
+ * named after, said in a notice. Undefined when the zone names no place,
+ * nothing found keeps its clock, or the search fails, so the command goes
+ * on as if there were no guess.
+ */
+export async function placeFromTimeZone(
+  session: Session,
+  zone: string | undefined
+): Promise<Location | undefined> {
+  if (!zone) return undefined;
+  const { t, render } = session;
+  try {
+    const location = await session.services.locations.fromTimeZone(zone, {
+      language: session.lang,
+      at: session.now(),
+      ...(session.signal && { signal: session.signal }),
+    });
+    if (!location) {
+      session.log(t.cli.noPlaceInTimeZone(zone));
+      return undefined;
+    }
+    session.notice(
+      t.cli.placeFromTimeZone(placeTitle(location, t, render.symbols), zone)
+    );
+    return location;
+  } catch (error) {
+    if (error instanceof CancelledError) throw error;
+    session.log(t.cli.noPlaceInTimeZone(zone));
+    return undefined;
+  }
+}
+
+/** The saved default place, or a guess at one; see placeFromTimeZone. */
+export type Fallback = () =>
+  Location | undefined | Promise<Location | undefined>;
+
+/**
  * The location for a single-place command. `fallback` supplies the saved
  * default place when nothing was given.
  */
 export async function locate(
   session: Session,
   input: PlaceInput,
-  fallback?: () => Location | undefined
+  fallback?: Fallback
 ): Promise<Location> {
   const { t } = session;
   const query = queryOf(input.words);
@@ -82,7 +119,7 @@ export async function locate(
       countryFlag: true,
     });
   }
-  const saved = fallback?.();
+  const saved = await fallback?.();
   if (saved) return saved;
   throw new UsageError(t.cli.noCity);
 }

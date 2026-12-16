@@ -142,6 +142,8 @@ Releases are automated with [Changesets](https://github.com/changesets/changeset
    opens or updates a "chore: version packages" pull request. It bumps the
    version in `package.json`, `package-lock.json` and `server.json` and
    updates `CHANGELOG.md` (`npm run version-packages`).
+   That pull request is opened with the workflow's own token, which starts
+   no workflows, so the Release workflow starts CI on it by hand.
 2. Merging that pull request publishes to npm from GitHub Actions, through
    npm trusted publishing. No npm token is stored, and each release gets a
    provenance statement. The workflow then packs the version again, checks

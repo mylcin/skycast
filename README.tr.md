@@ -145,10 +145,11 @@ tahminle aynı anda ister; bu istek başarısız olursa satırı atlar
 <img src="docs/demo.gif" alt="Bir terminal oturumu: ölçümlerin yanındaki küçük piksel gökyüzünden yağmurun yağdığı skycast now, beş günlük tahmin, hava kalitesi, üç şehrin karşılaştırması, durum çubuğu satırları, Türkçe tek satır ve jq'ya aktarılan JSON" width="740">
 
 ```sh
-skycast now İstanbul                # dört saniye oynar; herhangi bir tuş bitirir
-skycast now İstanbul --no-animate   # bir kezlik animasyonsuz
-skycast config set animation off    # hiç oynamasın
-skycast live İstanbul               # tam ekran; q, Esc ya da Ctrl+C ile çıkılır
+skycast now İstanbul                  # hava yeniyse oynar; herhangi bir tuş bitirir
+skycast now İstanbul --animate        # yeni olsun olmasın bu kez oynar
+skycast now İstanbul --no-animate     # bir kezlik animasyonsuz
+skycast config set animation always   # her seferinde; off ile hiç
+skycast live İstanbul                 # tam ekran; q, Esc ya da Ctrl+C ile çıkılır
 ```
 
 256 ya da daha fazla renk ve Unicode destekleyen bir terminalde resim,
@@ -160,15 +161,22 @@ evresiyle, bulut örtüsü, yağmurun ya da karın şiddeti, dolu, sis ve
 yerdeki kar. Daha az renkte, `--ascii` ya da `NO_COLOR` ile veya 73
 sütundan dar pencerede ASCII resim gelir.
 
+Hava sizin için yeniyse oynar: bir yere o yerin takvim gününde ilk kez
+baktığınızda ve havanın türü değiştiğinde; yağmurun başlaması ya da
+dinmesi, kar, sis gibi. Gecenin çökmesi yenilik sayılmaz. `now`'ın her yer
+için en son gösterdiği önbellek klasöründe tutulur, `cache clear` bunu da
+unutur. `--simulate` her seferinde oynar.
+
 Animasyon önce raporun tamamını yazar, sonra resmin yalnızca değişen
-hücrelerini yerinde, saniyede 20 kez çizer ve son karede ya da bir tuşa
-bastığınız anda durur (Ctrl+C dahil; burada hata sayılmaz); ekranda kalan,
-animasyonsuz hâliyle aynıdır. Bu sırada yazdıklarınız resmin üstüne
-basılmaz. Boruda, klavyesiz (stdin terminal değilken), CI'da, `TERM=dumb`
-ile ya da `--json`, `--compact`, `--format`, `--waybar` ile hiç çalışmaz.
-Tek seferlik kapatmak için `--no-animate` ya da `SKYCAST_ANIMATION=0`,
-kalıcı olarak `config set animation off`; kabuğunuz her açılışta skycast
-çalıştırıyorsa bunu öneririz.
+hücrelerini yerinde, saniyede 20 kez, iki saniyeden kısa bir süre çizer ve
+son karede ya da bir tuşa bastığınız anda durur (Ctrl+C dahil; burada hata
+sayılmaz); ekranda kalan, animasyonsuz hâliyle aynıdır. Bu sırada
+yazdıklarınız resmin üstüne basılmaz. Boruda, klavyesiz (stdin terminal
+değilken), CI'da, `TERM=dumb` ile ya da `--json`, `--compact`, `--format`,
+`--waybar` ile hiç çalışmaz. Tek seferlik kapatmak için `--no-animate` ya
+da `SKYCAST_ANIMATION=0`, kalıcı olarak `config set animation off`; her
+seferinde oynatmak için `--animate`, `SKYCAST_ANIMATION=always` ya da
+`config set animation always`.
 
 Bugün gökyüzünde olmayan bir durumu görmek için (demo ya da ekran
 görüntüsü) ikisi de `--simulate <durum>` (`rain`, `snow`, `thunderstorm`,

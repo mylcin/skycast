@@ -103,18 +103,26 @@ describe('resolveAnimation', () => {
       expect(animationEnv({ SKYCAST_ANIMATION: value })).toBe('on');
     for (const value of ['0', 'off', 'false', 'No'])
       expect(animationEnv({ SKYCAST_ANIMATION: value })).toBe('off');
+    for (const value of ['always', ' Always '])
+      expect(animationEnv({ SKYCAST_ANIMATION: value })).toBe('always');
     for (const value of ['', 'maybe', undefined])
       expect(animationEnv({ SKYCAST_ANIMATION: value })).toBeUndefined();
   });
 
   it('takes the flag, then the environment, then the setting; on by default', () => {
     const env = { SKYCAST_ANIMATION: 'on' };
-    expect(resolveAnimation({ env: {} })).toBe(true);
-    expect(resolveAnimation({ env: {}, saved: 'off' })).toBe(false);
-    expect(resolveAnimation({ env: { SKYCAST_ANIMATION: '0' } })).toBe(false);
-    expect(resolveAnimation({ env: {}, saved: 'on' })).toBe(true);
-    expect(resolveAnimation({ env, saved: 'off' })).toBe(true);
-    expect(resolveAnimation({ flag: false, env, saved: 'on' })).toBe(false);
-    expect(resolveAnimation({ flag: true, env: {} })).toBe(true);
+    expect(resolveAnimation({ env: {} })).toBe('on');
+    expect(resolveAnimation({ env: {}, saved: 'off' })).toBe('off');
+    expect(resolveAnimation({ env: {}, saved: 'always' })).toBe('always');
+    expect(resolveAnimation({ env: { SKYCAST_ANIMATION: '0' } })).toBe('off');
+    expect(
+      resolveAnimation({ env: { SKYCAST_ANIMATION: 'always' }, saved: 'off' })
+    ).toBe('always');
+    expect(resolveAnimation({ env, saved: 'off' })).toBe('on');
+    expect(resolveAnimation({ flag: false, env, saved: 'always' })).toBe('off');
+    // --animate plays every time, whatever the weather or the setting.
+    expect(resolveAnimation({ flag: true, env: {}, saved: 'off' })).toBe(
+      'always'
+    );
   });
 });

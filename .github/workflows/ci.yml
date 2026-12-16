@@ -64,8 +64,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
         node: [22, 24, 26]
+        # macOS once: what differs there is the system (BSD script for the
+        # pseudo-terminal tests, paths), not the Node line, which Linux and
+        # Windows already cover. Hosted macOS runners are scarce, and every
+        # macOS job can wait in line or never start.
+        include:
+          - os: macos-latest
+            node: 24
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -109,7 +116,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # npm links a global bin the same way on macOS as on Linux; Windows
+        # gets its own .cmd shim.
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

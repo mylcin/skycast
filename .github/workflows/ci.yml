@@ -13,7 +13,9 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A new push makes a branch's older run moot, but every commit on main
+  # keeps its own result.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   check:
@@ -64,6 +66,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # Linux and Windows run every supported Node line. The tests need
+        # Node 22.18 or later, so the install job checks the oldest version
+        # package.json allows.
         os: [ubuntu-latest, windows-latest]
         node: [22, 24, 26]
         # macOS once: what differs there is the system (BSD script for the
@@ -80,7 +85,6 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           cache: npm
-      # Every supported Node line: 22 (maintenance LTS), 24 and 26 (LTS).
       - run: npm ci
       - name: Shells for completion syntax checks
         if: runner.os == 'Linux'
@@ -112,7 +116,7 @@ jobs:
           retention-days: 7
 
   install:
-    name: Install the tarball (${{ matrix.os }})
+    name: Install the tarball (${{ matrix.os }}, oldest Node)
     strategy:
       fail-fast: false
       matrix:
@@ -128,9 +132,28 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm pack
-      - name: Install globally into a scratch prefix and run it
+      # Packed with the dev tools above, run on the oldest Node that
+      # "engines" allows, which no other job uses.
+      - name: Oldest Node that package.json allows
+        id: engines
         shell: bash
         run: |
+          range=$(node -p "require('./package.json').engines.node")
+          version=${range#>=}
+          if ! [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::engines.node is \"$range\"; expected >=X.Y.Z"
+            exit 1
+          fi
+          echo "node=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ steps.engines.outputs.node }}
+      - name: Install globally into a scratch prefix and run it
+        shell: bash
+        env:
+          OLDEST: ${{ steps.engines.outputs.node }}
+        run: |
+          [ "$(node --version)" = "v$OLDEST" ] || { echo "::error::running $(node --version), not v$OLDEST"; exit 1; }
           prefix="$RUNNER_TEMP/prefix"
           npm install --global --prefix "$prefix" ./skycast-*.tgz
           if [ "$RUNNER_OS" = "Windows" ]; then bin="$prefix/skycast.cmd"; else bin="$prefix/bin/skycast"; fi

@@ -99,7 +99,7 @@ describe('built CLI', () => {
     expect(code).toBe(0);
     expect(stderr).toBe('');
     expect(stdout).toContain('Istanbul, Türkiye');
-    expect(stdout).toContain(`Air Moderate ${DOT} EAQI 52`);
+    expect(stdout).toContain(`Air quality moderate ${DOT} EAQI 52`);
     expect(stdout).not.toContain('\u001b[');
   });
 

@@ -81,7 +81,7 @@ describe('air view', () => {
 
   it('says one line when no pollen is in the air', async () => {
     const view = renderAir(await airReport(), 'metric', context(), AIR_AT);
-    expect(view).toContain('\nPollen none\n');
+    expect(view).toContain('\nNo pollen in the air.\n');
   });
 
   it('explains places without a pollen forecast', async () => {
@@ -139,15 +139,16 @@ describe('air line in now', () => {
   it('names the band and the index, and pollen from moderate up', async () => {
     const plain = await airReport();
     expect(airLine(plain, 'metric', context(), '2026-12-14', 80)).toBe(
-      'Air Moderate · EAQI 52'
+      'Air quality moderate · EAQI 52'
     );
     const spring = await airReport(springPollen);
     expect(airLine(spring, 'metric', context(), '2026-12-14', 80)).toBe(
-      'Air Moderate · EAQI 52 · birch pollen high'
+      'Air quality moderate · EAQI 52 · birch pollen high'
     );
+    // Not "Hava Orta": on its own, "hava" reads as the weather.
     expect(
       airLine(spring, 'metric', context({ lang: 'tr' }), '2026-12-14', 80)
-    ).toBe('Hava Orta · EAQI 52 · huş poleni yüksek');
+    ).toBe('Hava kalitesi orta · EAQI 52 · huş poleni yüksek');
     // Low pollen alone is not worth a mention.
     const olive = await airReport(air => {
       const spring = springPollen(air);
@@ -160,7 +161,7 @@ describe('air line in now', () => {
       };
     });
     expect(airLine(olive, 'metric', context(), '2026-12-14', 80)).toBe(
-      'Air Moderate · EAQI 52'
+      'Air quality moderate · EAQI 52'
     );
   });
 
@@ -168,8 +169,12 @@ describe('air line in now', () => {
     const none = await airReport(air => ({ ...air, current: null }));
     expect(airLine(none, 'metric', context(), '2026-12-14', 80)).toBeNull();
     const spring = await airReport(springPollen);
+    expect(airLine(spring, 'metric', context(), '2026-12-14', 30)).toBe(
+      'Air quality moderate · EAQI 52'
+    );
+    // Narrower still, the band stays and the number goes.
     expect(airLine(spring, 'metric', context(), '2026-12-14', 26)).toBe(
-      'Air Moderate · EAQI 52'
+      'Air quality moderate'
     );
   });
 
@@ -181,7 +186,7 @@ describe('air line in now', () => {
       '2026-12-14',
       80
     );
-    expect(line).toContain('\u001b[38;2;215;190;60mModerate');
+    expect(line).toContain('\u001b[38;2;215;190;60mmoderate');
   });
 });
 

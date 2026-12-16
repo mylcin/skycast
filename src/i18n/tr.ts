@@ -127,7 +127,7 @@ export const tr: Messages = {
     likely: (what, when, probability) =>
       `${sentence(when)} itibarıyla ${what} olası (${probability})`,
     easing: (what, when, probability) =>
-      `${sentence(when)} itibarıyla ${what} azalıyor (${probability})`,
+      `${sentence(when)} itibarıyla ${what} azalıyor (sonra ${probability})`,
     gusts: (speed, when) =>
       `${sentence(when)} itibarıyla kuvvetli hamleler, en çok ${speed}`,
     warmer: (high, difference) => `Yarın daha sıcak: ${high} (${difference})`,
@@ -188,7 +188,7 @@ export const tr: Messages = {
 
   air: {
     title: 'Hava kalitesi',
-    label: 'Hava',
+    label: 'Hava kalitesi',
     europeanAqiLevels: {
       good: 'İyi',
       fair: 'Makul',
@@ -232,6 +232,7 @@ export const tr: Messages = {
     pollenLine: (kind, level) => `${kind} poleni ${level}`,
     noPollen:
       'Burada polen tahmini yok: CAMS polen tahminini yalnızca Avrupa için, mevsiminde yapıyor.',
+    pollenNone: 'Havada polen yok.',
     noData: 'Bu yer için hava kalitesi verisi yok.',
     noReading: 'Bu saat için henüz ölçüm yok.',
   },
@@ -245,7 +246,7 @@ export const tr: Messages = {
 
   cli: {
     description:
-      'Terminalde hava durumu: ASCII çizimler, renk kodlu tahminler ve şehirleri yan yana karşılaştırma.',
+      'Terminal, durum çubuğu ve yapay zekâ asistanları için hava durumu: verilerden çizilen gökyüzü, tahminler, hava kalitesi ve yerleri yan yana karşılaştırma. API anahtarı gerekmez.',
     headings: {
       'Usage:': 'Kullanım:',
       'Arguments:': 'Argümanlar:',

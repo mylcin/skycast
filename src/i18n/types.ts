@@ -152,7 +152,7 @@ export interface Messages {
 
   readonly air: {
     readonly title: string;
-    /** The label of the line in `now`. */
+    /** The label of the line in `now`: "Air quality", not a bare "Air". */
     readonly label: string;
     readonly europeanAqiLevels: Readonly<Record<EuropeanAqiLevel, string>>;
     readonly usAqiLevels: Readonly<Record<UsAqiLevel, string>>;
@@ -174,6 +174,8 @@ export interface Messages {
     /** "grass pollen moderate", with the kind already in lower case. */
     pollenLine(kind: string, level: string): string;
     readonly noPollen: string;
+    /** Pollen is forecast here, but none of it is in the air. */
+    readonly pollenNone: string;
     readonly noData: string;
     /** No index for this hour, while the coming hours have one. */
     readonly noReading: string;

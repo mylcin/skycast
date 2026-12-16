@@ -152,7 +152,7 @@ describe('content', () => {
         air: await airReport(),
       })
     );
-    expect(output).toContain('Air Moderate');
+    expect(output).toContain('Air quality moderate');
     expect(output).toContain(
       'Data: Open-Meteo.com · GeoNames.org · CAMS (Copernicus) · CC BY 4.0\n'
     );

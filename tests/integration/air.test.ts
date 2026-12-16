@@ -30,7 +30,7 @@ describe('skycast air', () => {
     expect(stdout).toContain(
       'Today     Extremely poor · peak EAQI 122 at 23:00'
     );
-    expect(stdout).toContain('Pollen none');
+    expect(stdout).toContain('No pollen in the air.');
     expect(stdout).toContain('CAMS (Copernicus)');
     expect(log.air).toHaveLength(1);
     expect(log.forecast).toHaveLength(0);
@@ -59,7 +59,7 @@ describe('skycast air', () => {
       attribution: [{ text: expect.stringContaining('CAMS') as string }],
     });
     const compact = await runCli(['air', 'Istanbul', '-c'], { hooks });
-    expect(compact.stdout).toBe('Istanbul  Air Moderate · EAQI 52\n');
+    expect(compact.stdout).toBe('Istanbul  Air quality moderate · EAQI 52\n');
   });
 
   it('fails like the other commands when the service does', async () => {
@@ -85,7 +85,7 @@ describe('air quality in now', () => {
   it('adds a line and the CAMS credit, fetched alongside the forecast', async () => {
     const log = mockApi();
     const { stdout } = await runCli(['now', 'Istanbul'], { hooks });
-    expect(stdout).toContain('Air Moderate · EAQI 52');
+    expect(stdout).toContain('Air quality moderate · EAQI 52');
     expect(stdout).toContain('CAMS');
     expect(log.air).toHaveLength(1);
     expect(log.forecast).toHaveLength(1);
@@ -131,6 +131,6 @@ describe('air quality in now', () => {
     expect(log.air).toHaveLength(1);
     expect(
       (JSON.parse(waybar.stdout) as { tooltip: string }).tooltip
-    ).toContain('Air Moderate');
+    ).toContain('Air quality moderate');
   });
 });

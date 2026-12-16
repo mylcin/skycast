@@ -23,6 +23,8 @@ jobs:
       # the provenance attached to the GitHub release.
       id-token: write
       attestations: write
+      # Starts CI on the version pull request (see below).
+      actions: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Node 24 ships npm 11, which trusted publishing needs.
@@ -51,6 +53,13 @@ jobs:
           pr-title: 'chore: version packages'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Workflows don't start on what this workflow's token pushes, so the
+      # version pull request would have no CI. A dispatch is the exception.
+      - name: Run CI on the version pull request
+        if: steps.changesets.outputs.has-changesets == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref changeset-release/main
       # The files on disk are the ones npm publish just packed, so packing them
       # again gives the same tarball; the registry has to agree before it is
       # attested and attached to the GitHub release.

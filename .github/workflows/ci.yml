@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The Release workflow starts it on the version pull request, which
+  # pull_request doesn't (see release.yml).
+  workflow_dispatch:
 
 permissions:
   contents: read

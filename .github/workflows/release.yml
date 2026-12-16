@@ -6,21 +6,29 @@ on:
 
 concurrency: ${{ github.workflow }}-${{ github.ref }}
 
+# Read-only by default: the one job below asks for what it writes.
 permissions:
-  contents: write
-  pull-requests: write
-  # npm trusted publishing (OIDC): no npm token is stored in the repository,
-  # and every release gets a provenance statement.
-  id-token: write
+  contents: read
 
 jobs:
   release:
     name: Version or publish
     runs-on: ubuntu-latest
+    permissions:
+      # The version pull request, its commit, and the tag and GitHub release.
+      contents: write
+      pull-requests: write
+      # npm trusted publishing (OIDC): no npm token is stored in the repository,
+      # and every release gets a provenance statement. The same token signs
+      # the provenance attached to the GitHub release.
+      id-token: write
+      attestations: write
+      # Starts CI on the version pull request (see below).
+      actions: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Node 24 ships npm 11, which trusted publishing needs.
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -32,7 +40,8 @@ jobs:
         run: npm run check
       - name: Build and run the bundle end to end
         run: npm run build && npm run test:e2e
-      - uses: changesets/action@v2
+      - uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
+        id: changesets
         with:
           # `changeset version` bumps package.json only; the npm script also
           # writes the new version into server.json (the MCP Registry entry)
@@ -44,3 +53,55 @@ jobs:
           pr-title: 'chore: version packages'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Workflows don't start on what this workflow's token pushes, so the
+      # version pull request would have no CI. A dispatch is the exception.
+      - name: Run CI on the version pull request
+        if: steps.changesets.outputs.has-changesets == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref changeset-release/main
+      # The files on disk are the ones npm publish just packed, so packing them
+      # again gives the same tarball; the registry has to agree before it is
+      # attested and attached to the GitHub release.
+      - name: Pack the version just published
+        id: pack
+        if: steps.changesets.outputs.published == 'true'
+        run: |
+          npm pack --ignore-scripts --json > pack.json
+          version=$(jq -r '.[0].version' pack.json)
+          tarball=$(jq -r '.[0].filename' pack.json)
+          integrity=$(jq -r '.[0].integrity' pack.json)
+          # npm's registry can take a few minutes to list a new version.
+          for attempt in $(seq 30); do
+            published=$(npm view "skycast@$version" dist.integrity 2>/dev/null || true)
+            [ -n "$published" ] && break
+            sleep 10
+          done
+          if [ -z "$published" ]; then
+            echo "::error::npm doesn't list skycast@$version after five minutes"
+            exit 1
+          fi
+          if [ "$published" != "$integrity" ]; then
+            echo "::error::$tarball ($integrity) differs from skycast@$version on npm ($published)"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tarball=$tarball" >> "$GITHUB_OUTPUT"
+      - name: Attest the package's build provenance
+        id: attest
+        if: steps.changesets.outputs.published == 'true'
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ steps.pack.outputs.tarball }}
+      - name: Attach the package and its provenance to the GitHub release
+        if: steps.changesets.outputs.published == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.pack.outputs.version }}
+          TARBALL: ${{ steps.pack.outputs.tarball }}
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          # One signed in-toto statement a line, under the name Scorecard looks
+          # for; `gh attestation verify --bundle` reads it.
+          jq -c . "$BUNDLE" > "$TARBALL.intoto.jsonl"
+          gh release upload "v$VERSION" "$TARBALL" "$TARBALL.intoto.jsonl" --clobber

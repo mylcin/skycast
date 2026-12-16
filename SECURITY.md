@@ -40,3 +40,19 @@ reporting include:
 
 Wrong forecasts and missing places come from the data, not from skycast;
 those belong with [Open-Meteo](https://github.com/open-meteo/open-meteo).
+
+## Verifying a release
+
+npm checks the provenance of what you installed with `npm audit signatures`.
+Releases after 0.4.2 also carry the npm tarball and a signed build
+provenance attestation for it on their GitHub release. To check version
+`X.Y.Z` with the GitHub CLI:
+
+```sh
+gh release download vX.Y.Z --repo mylcin/skycast --pattern 'skycast-*'
+gh attestation verify skycast-X.Y.Z.tgz --repo mylcin/skycast
+```
+
+`--bundle skycast-X.Y.Z.tgz.intoto.jsonl` checks the attached attestation
+instead of asking GitHub for it. The tarball is byte for byte the one on
+npm (`npm pack skycast@X.Y.Z`).

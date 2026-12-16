@@ -31,6 +31,7 @@ import {
   type PlaceInput,
 } from '../locate.ts';
 import type { Session } from '../session.ts';
+import type { Animation } from '../settings.ts';
 import { staleNotice } from '../stale.ts';
 import { airOrNull } from './air.ts';
 
@@ -74,8 +75,13 @@ export async function now(
     Simulation & {
       format?: StatusFormat | undefined;
       waybar?: true | undefined;
-      /** Play the picture after printing; already checked against the terminal. */
-      animate?: boolean | undefined;
+      /**
+       * How to animate the picture after printing it; set only where it
+       * can play (see run.ts).
+       */
+      animate?: Animation | undefined;
+      /** Whether this weather is new to the user (seen.ts), for `on`. */
+      isNew?: ((report: WeatherReport) => Promise<boolean>) | undefined;
     },
   fallback?: Fallback
 ): Promise<void> {
@@ -125,9 +131,17 @@ export async function now(
     });
     session.out(view.text);
     if (input.animate && view.picture) {
-      const { playPicture, playSky } = await import('../animate.ts');
-      if (view.picture.kind === 'sky' && sky) await playSky(session, view, sky);
-      else await playPicture(session, view);
+      // Asked whatever the setting, so weather seen once with --no-animate
+      // doesn't play the next time. Simulated weather is there to try the
+      // animations: always new, and never remembered as seen.
+      const fresh =
+        report !== fetched || ((await input.isNew?.(report)) ?? true);
+      if (input.animate === 'always' || (input.animate === 'on' && fresh)) {
+        const { playPicture, playSky } = await import('../animate.ts');
+        if (view.picture.kind === 'sky' && sky)
+          await playSky(session, view, sky);
+        else await playPicture(session, view);
+      }
     }
   }
 }

@@ -170,10 +170,11 @@ alongside the forecast and leaves the line out if that request fails
 ### Animation
 
 ```sh
-skycast now Istanbul                # plays for four seconds; any key ends it
-skycast now Istanbul --no-animate   # once without it
-skycast config set animation off    # never
-skycast live Istanbul               # full screen; q, Esc or Ctrl+C quits
+skycast now Istanbul                  # plays when the weather is new; any key ends it
+skycast now Istanbul --animate        # plays this time, new or not
+skycast now Istanbul --no-animate     # once without it
+skycast config set animation always   # every time; off for never
+skycast live Istanbul                 # full screen; q, Esc or Ctrl+C quits
 ```
 
 In a terminal with 256 colours or more and Unicode, the picture is a
@@ -185,16 +186,24 @@ cover, how hard it rains or snows, hail, fog and lying snow. With fewer
 colours, `--ascii`, `NO_COLOR` or under 73 columns you get the ASCII
 picture instead.
 
+It plays when the weather is new to you: the first time you look at a
+place on its own calendar day, and again when the kind of weather changes,
+such as rain starting or stopping, snow or fog. Night falling isn't news.
+What `now` last showed for each place is kept in the cache folder, and
+`cache clear` forgets it. `--simulate` plays every time.
+
 The animated view prints the whole static report first, then changes only
-the cells of the picture that move, in place, 20 times a second, and stops
-on its last frame, or as soon as you press a key (Ctrl+C included, which
-here is no error), so what stays on screen is the same as without it. What
-you type meanwhile isn't echoed over the picture. It never runs in a pipe,
-without a keyboard on stdin, in CI, with `TERM=dumb`, or with `--json`,
-`--compact`, `--format` or `--waybar`, and skips itself when the report is
-taller than the window. `--no-animate` or `SKYCAST_ANIMATION=0` turns it
-off for one run and `config set animation off` for good, which is worth
-doing if your shell runs skycast every time it starts.
+the cells of the picture that move, in place, 20 times a second for under
+two seconds, and stops on its last frame, or as soon as you press a key
+(Ctrl+C included, which here is no error), so what stays on screen is the
+same as without it. What you type meanwhile isn't echoed over the picture.
+It never runs in a pipe, without a keyboard on stdin, in CI, with
+`TERM=dumb`, or with `--json`, `--compact`, `--format` or `--waybar`, and
+skips itself when the report is taller than the window. `--no-animate` or
+`SKYCAST_ANIMATION=0` turns it off for one run and
+`config set animation off` for good; `--animate`,
+`SKYCAST_ANIMATION=always` and `config set animation always` play it every
+time.
 
 `skycast live` draws on the terminal's alternate screen, so your shell
 comes back as it was. It follows the window when you resize it and fetches
@@ -311,7 +320,7 @@ and the time zone are American, because many people elsewhere keep an
 | Variable                                                                   | Effect                                            |
 | -------------------------------------------------------------------------- | ------------------------------------------------- |
 | `SKYCAST_LANG`, `SKYCAST_UNITS`                                            | Language and units, below the flags               |
-| `SKYCAST_ANIMATION`                                                        | `1` or `0`: animation on or off, below the flags  |
+| `SKYCAST_ANIMATION`                                                        | `1`, `0` or `always`, below the flags             |
 | `SKYCAST_CONFIG_DIR`, `SKYCAST_CACHE_DIR`                                  | Where settings and cache live                     |
 | `SKYCAST_FORECAST_URL`, `SKYCAST_GEOCODING_URL`, `SKYCAST_AIR_QUALITY_URL` | Another Open-Meteo server, e.g. a self-hosted one |
 | `NO_COLOR`, `FORCE_COLOR`                                                  | Turn colour off, or force it on for pipes         |

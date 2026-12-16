@@ -64,9 +64,16 @@ describe('config', () => {
       (await me.run(['config', 'get', 'animation'], { SKYCAST_ANIMATION: '1' }))
         .stdout
     ).toBe('on (from SKYCAST_ANIMATION)\n');
+    // Every time, not only when the weather is new.
+    expect((await me.run(['config', 'set', 'animation', 'always'])).code).toBe(
+      0
+    );
+    expect((await me.run(['config', 'get', 'animation'])).stdout).toBe(
+      'always\n'
+    );
     const bad = await me.run(['config', 'set', 'animation', 'maybe']);
     expect(bad.code).toBe(2);
-    expect(bad.stderr).toContain('on, off');
+    expect(bad.stderr).toContain('on, always, off');
     await me.run(['config', 'unset', 'animation']);
     expect((await me.run(['config', 'get', 'animation'])).stdout).toBe(
       'on (automatic)\n'

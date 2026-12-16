@@ -10,6 +10,7 @@ import {
   LocationNotFoundError,
   UsageError,
 } from '../core/errors.ts';
+import type { WeatherReport } from '../core/models.ts';
 import { getMessages, type Messages } from '../i18n/index.ts';
 import {
   createConfigStore,
@@ -31,8 +32,10 @@ import { describeError, translateCommanderError } from './errors.ts';
 import { REFRESH_ENV, type Hooks, type Io } from './io.ts';
 import { placeFromTimeZone, type Fallback } from './locate.ts';
 import { buildProgram, type Actions } from './program.ts';
+import { isNewWeather } from './seen.ts';
 import { createSession, type GlobalOptions, type Session } from './session.ts';
 import {
+  type Animation,
   optionArgs,
   resolveAnimation,
   resolveLang,
@@ -143,6 +146,8 @@ export async function run(
   const paths = resolvePaths(io.env, io.platform, hooks.homedir ?? homedir());
   const store = createConfigStore(join(paths.config, 'config.json'));
   const fileCache = createFileCache(join(paths.cache, 'http'), hooks.now);
+  // What `now` last showed for each place, so it animates only what's new.
+  const seenCache = createFileCache(join(paths.cache, 'seen'), hooks.now);
 
   // A broken settings file must not stop `config reset`, help or completion,
   // so the error is kept and raised only by commands that read settings.
@@ -210,12 +215,23 @@ export async function run(
       (guess
         ? await placeFromTimeZone(current, systemTimeZone(io.env))
         : undefined);
-  /** The full `now` view animates on a terminal when asked to or set to. */
-  const animates = (current: Session, saved: Config, flag?: boolean): boolean =>
-    !current.json &&
-    !current.compact &&
-    canAnimate(io) &&
-    resolveAnimation({ flag, env: io.env, saved: saved.animation });
+  /**
+   * How the full `now` view animates, where it can: on a terminal that
+   * shows frames, and not with --json or --compact.
+   */
+  const animation = (
+    current: Session,
+    saved: Config,
+    flag?: boolean
+  ): Animation | undefined =>
+    !current.json && !current.compact && canAnimate(io)
+      ? resolveAnimation({ flag, env: io.env, saved: saved.animation })
+      : undefined;
+  /** Whether the weather is new to the user; see seen.ts. */
+  const isNew =
+    (current: Session) =>
+    (report: WeatherReport): Promise<boolean> =>
+      isNewWeather(seenCache, report, current.now());
   /**
    * Settings commands work from whatever still validates, so a bad value
    * can be fixed with `config set` instead of only by editing the file.
@@ -253,7 +269,11 @@ export async function run(
       if (guessed) {
         await weather.now(
           current,
-          { words: [], animate: animates(current, saved) },
+          {
+            words: [],
+            animate: animation(current, saved),
+            isNew: isNew(current),
+          },
           () => guessed
         );
         return;
@@ -271,7 +291,10 @@ export async function run(
           {
             words,
             ...flags,
-            animate: !statusLine && animates(current, saved, flags.animate),
+            animate: statusLine
+              ? undefined
+              : animation(current, saved, flags.animate),
+            isNew: isNew(current),
           },
           placeFor(current, !statusLine && !current.json)
         );
@@ -382,7 +405,11 @@ export async function run(
     },
     cache: {
       async clear(command) {
-        const count = await fileCache.clear();
+        // What `now` last showed goes too: it says which places you looked at.
+        const [count] = await Promise.all([
+          fileCache.clear(),
+          seenCache.clear(),
+        ]);
         print(command, { cleared: count }, t.cli.cacheCleared(count));
       },
       path(command) {

@@ -448,8 +448,9 @@ export class Sky {
   constructor(scene: SkyScene, seed: number, width: number, height: number) {
     this.scene = scene;
     this.next = random(seed);
-    // The first flash comes after the still picture, during the animation.
-    this.nextFlash = SKY_WARM_UP + 0.8 + this.next() * 1.5;
+    // The first flash comes after the still picture, and early enough to
+    // be seen in the short animation `now` plays (under two seconds).
+    this.nextFlash = SKY_WARM_UP + 0.4 + this.next() * 0.8;
     this.resize(width, height);
   }
 

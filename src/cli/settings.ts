@@ -86,16 +86,27 @@ export function resolveUnits({
   return saved ?? unitsForLocale(systemLocale(env), systemTimeZone(env));
 }
 
-/** SKYCAST_ANIMATION as on or off: 1, on, true, yes; 0, off, false, no. */
-export function animationEnv(env: Io['env']): 'on' | 'off' | undefined {
+/**
+ * When `now` animates its picture: `on` when the weather is new to you (see
+ * seen.ts), `always` every time, `off` never. A weather tool runs several
+ * times a day, and the prompt waits while the picture plays.
+ */
+export type Animation = 'on' | 'always' | 'off';
+
+/** SKYCAST_ANIMATION: 1, on, true, yes; 0, off, false, no; or always. */
+export function animationEnv(env: Io['env']): Animation | undefined {
   const value = env.SKYCAST_ANIMATION?.trim().toLowerCase();
   if (value === undefined || value === '') return undefined;
   if (['1', 'on', 'true', 'yes'].includes(value)) return 'on';
   if (['0', 'off', 'false', 'no'].includes(value)) return 'off';
+  if (value === 'always') return 'always';
   return undefined;
 }
 
-/** --animate or --no-animate, then SKYCAST_ANIMATION, then the setting; on by default. */
+/**
+ * --animate (every time) or --no-animate, then SKYCAST_ANIMATION, then the
+ * setting; on by default.
+ */
 export function resolveAnimation({
   flag,
   env,
@@ -103,8 +114,8 @@ export function resolveAnimation({
 }: {
   readonly flag?: boolean | undefined;
   readonly env: Io['env'];
-  readonly saved?: 'on' | 'off' | undefined;
-}): boolean {
-  if (flag !== undefined) return flag;
-  return (animationEnv(env) ?? saved ?? 'on') === 'on';
+  readonly saved?: Animation | undefined;
+}): Animation {
+  if (flag !== undefined) return flag ? 'always' : 'off';
+  return animationEnv(env) ?? saved ?? 'on';
 }

@@ -18,7 +18,7 @@ export type ConfigKey = (typeof CONFIG_KEYS)[number];
 const ALLOWED = {
   units: ['metric', 'imperial'],
   lang: ['en', 'tr'],
-  animation: ['on', 'off'],
+  animation: ['on', 'always', 'off'],
 } as const;
 const ENV = {
   units: 'SKYCAST_UNITS',
@@ -102,7 +102,7 @@ function settings({ session, config, env }: ConfigCommand): Setting[] {
     described(
       'animation',
       config.animation,
-      resolveAnimation({ env, saved: config.animation }) ? 'on' : 'off'
+      resolveAnimation({ env, saved: config.animation })
     ),
   ];
 }

@@ -150,12 +150,14 @@ describe('config store', () => {
       city: paris,
       units: 'imperial',
       lang: 'tr',
+      animation: 'always',
       favorites: [paris],
     }));
     expect(await store.load()).toEqual({
       city: paris,
       units: 'imperial',
       lang: 'tr',
+      animation: 'always',
       favorites: [paris],
     });
     expect(JSON.parse(readFileSync(store.path, 'utf8'))).toMatchObject({
@@ -240,11 +242,12 @@ describe('config store', () => {
       JSON.stringify({
         units: 'Metric',
         lang: 'tr',
+        animation: 'always',
         favorites: [paris, { name: 'x' }],
       })
     );
     expect(await createConfigStore(path).salvage()).toEqual({
-      config: { lang: 'tr', favorites: [paris] },
+      config: { lang: 'tr', animation: 'always', favorites: [paris] },
       dropped: ['units', 'favorites.1'],
     });
   });

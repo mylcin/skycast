@@ -25,7 +25,7 @@ const fields = {
   city: location,
   units: z.enum(['metric', 'imperial']),
   lang: z.enum(['en', 'tr']),
-  animation: z.enum(['on', 'off']),
+  animation: z.enum(['on', 'always', 'off']),
 } as const;
 
 const KNOWN_KEYS = new Set(['version', 'favorites', ...Object.keys(fields)]);
@@ -44,8 +44,8 @@ export interface Config {
   readonly city?: Location;
   readonly units?: UnitSystem;
   readonly lang?: 'en' | 'tr';
-  /** Animated weather in `now`; off unless turned on. */
-  readonly animation?: 'on' | 'off';
+  /** When `now` animates: on (when the weather is new), always or off. */
+  readonly animation?: 'on' | 'always' | 'off';
   readonly favorites: readonly Location[];
 }
 
@@ -116,7 +116,7 @@ export function createConfigStore(path: string): ConfigStore {
     let city: Location | undefined;
     let units: UnitSystem | undefined;
     let lang: 'en' | 'tr' | undefined;
-    let animation: 'on' | 'off' | undefined;
+    let animation: 'on' | 'always' | 'off' | undefined;
     const invalid = (key: string): void => {
       if (strict) throw new ConfigError(path, 'invalid-value', key);
       dropped.push(key);

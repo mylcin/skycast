@@ -1,3 +1,4 @@
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   MOON_PHASES,
@@ -36,5 +37,34 @@ describe('moon', () => {
     expect(moonAge(0.13)).toBe(3);
     expect(moonAge(0.5)).toBe(14);
     expect(moonAge(0.999)).toBe(29);
+  });
+
+  it('stays in range for any phase', () => {
+    fc.assert(
+      fc.property(
+        fc.double({ noNaN: true, noDefaultInfinity: true }),
+        phase => {
+          expect(MOON_PHASES).toContain(moonPhase(phase));
+          const lit = moonIllumination(phase);
+          expect(lit).toBeGreaterThanOrEqual(0);
+          expect(lit).toBeLessThanOrEqual(1);
+          const age = moonAge(phase);
+          expect(Number.isInteger(age)).toBe(true);
+          expect(age).toBeGreaterThanOrEqual(0);
+          expect(age).toBeLessThanOrEqual(29);
+        }
+      )
+    );
+  });
+
+  it('lights the waxing and the waning moon alike', () => {
+    fc.assert(
+      fc.property(fc.double({ min: 0, max: 1, noNaN: true }), phase => {
+        expect(moonIllumination(1 - phase)).toBeCloseTo(
+          moonIllumination(phase),
+          12
+        );
+      })
+    );
   });
 });

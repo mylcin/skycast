@@ -57,6 +57,18 @@ describe('parseStatusFormat', () => {
     expect(parseStatusFormat(' 3 ')).toEqual(parseStatusFormat('3'));
   });
 
+  it('reads the names every object has as text, not as presets', () => {
+    for (const name of [
+      'valueOf',
+      'toString',
+      'constructor',
+      '__proto__',
+      'hasOwnProperty',
+    ]) {
+      expect(parseStatusFormat(name)).toEqual([{ text: name }]);
+    }
+  });
+
   it('rejects codes it does not know, and a % with no code', () => {
     expect(failure('%t %q')).toMatchObject({ code: 'q' });
     expect(failure('100%')).toMatchObject({ code: '' });

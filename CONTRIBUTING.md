@@ -144,7 +144,10 @@ Releases are automated with [Changesets](https://github.com/changesets/changeset
    updates `CHANGELOG.md` (`npm run version-packages`).
 2. Merging that pull request publishes to npm from GitHub Actions, through
    npm trusted publishing. No npm token is stored, and each release gets a
-   provenance statement.
+   provenance statement. The workflow then packs the version again, checks
+   the tarball is the one npm has, and attaches it to the GitHub release
+   with a signed build provenance attestation
+   (`skycast-<version>.tgz.intoto.jsonl`).
 3. After npm has the release, the MCP Registry entry is updated from
    `server.json` with `mcp-publisher publish`, signed in with GitHub.
 

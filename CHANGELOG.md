@@ -1,5 +1,11 @@
 # skycast
 
+## 0.4.3
+
+### Patch Changes
+
+- [#33](https://github.com/mylcin/skycast/pull/33) [`a4ef216`](https://github.com/mylcin/skycast/commit/a4ef216856df6fa161c7da062f6e22f1bb934aa5) Thanks [@mylcin](https://github.com/mylcin)! - `now --format` prints a format such as `toString`, `valueOf` or `constructor` as text, like any other word. These names used to stop skycast with "Something went wrong: e.map is not a function".
+
 ## 0.4.2
 
 ### Patch Changes

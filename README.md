@@ -153,15 +153,16 @@ EAQI 52 · US AQI 119 Unhealthy for sensitive groups
 PM2.5 32.0 µg/m³ · PM10 45.6 µg/m³ · NO₂ 46.7 µg/m³ · Ozone 10.0 µg/m³
 Dust 0.0 µg/m³
 
-Today     Extremely poor · peak EAQI 122
-Tomorrow  Extremely poor · peak EAQI 116
+Today     Extremely poor · peak EAQI 122 at 23:00
+Tomorrow  Extremely poor · peak EAQI 116 at 00:00
 
 Pollen  Today     Tomorrow
 Birch   high      very high
 Grass   moderate  moderate
 ```
 
-The European index comes first, the US one with `--units imperial`.
+Today's peak counts the hours still ahead. The European index comes first,
+the US one with `--units imperial`.
 Pollen is forecast for Europe only, in season. `now` asks for air quality
 alongside the forecast and leaves the line out if that request fails
 (`--verbose` says why); `--format` and `--compact` don't ask for it.

@@ -43,7 +43,40 @@ describe('air view', () => {
     const view = renderAir(await airReport(), 'imperial', context(), AIR_AT);
     expect(view).toContain('Unhealthy for sensitive groups\nUS AQI 119');
     expect(view).toContain('EAQI 52 Moderate');
-    expect(view).toContain('peak US AQI 155');
+    expect(view).toContain('peak US AQI 155 at 23:00');
+  });
+
+  it('says when each day is at its worst', async () => {
+    const en = renderAir(await airReport(), 'metric', context(), AIR_AT);
+    expect(en).toContain('Today     Extremely poor · peak EAQI 122 at 23:00');
+    expect(en).toContain('Tomorrow  Extremely poor · peak EAQI 116 at 00:00');
+    const tr = renderAir(
+      await airReport(undefined, 'tr'),
+      'metric',
+      context({ lang: 'tr' }),
+      AIR_AT
+    );
+    expect(tr).toContain(
+      'Bugün  Son derece kötü · en yüksek EAQI 122, saat 23:00'
+    );
+  });
+
+  it('keeps the peak and drops its hour where both don’t fit', async () => {
+    const report = await airReport();
+    const at = (width: number) =>
+      renderAir(report, 'metric', context({ width }), AIR_AT);
+    expect(at(49)).toContain(
+      'Today     Extremely poor · peak EAQI 122 at 23:00\n'
+    );
+    expect(at(48)).toContain('Today     Extremely poor · peak EAQI 122\n');
+    expect(at(39)).toContain('Today     Extremely poor\n');
+    const tr = renderAir(
+      await airReport(undefined, 'tr'),
+      'metric',
+      context({ lang: 'tr', width: 50 }),
+      AIR_AT
+    );
+    expect(tr).toContain('Bugün  Son derece kötü · en yüksek EAQI 122\n');
   });
 
   it('says one line when no pollen is in the air', async () => {
@@ -163,7 +196,11 @@ describe('air JSON', () => {
     expect(json.daily).toMatchObject([
       {
         date: '2026-12-14',
-        europeanAqiMax: { value: 122, level: 'extremely-poor' },
+        europeanAqiMax: {
+          value: 122,
+          level: 'extremely-poor',
+          time: '2026-12-14T23:00',
+        },
         pollen: {
           birch: { grains: 85, level: 'high' },
           grass: { grains: 24, level: 'moderate' },

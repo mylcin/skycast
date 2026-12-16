@@ -207,7 +207,7 @@ export const tr: Messages = {
     },
     europeanAqi: value => `EAQI ${value}`,
     usAqi: value => `ABD AQI ${value}`,
-    peak: index => `en yüksek ${index}`,
+    peak: (index, time) => `en yüksek ${index}${time ? `, saat ${time}` : ''}`,
     pm25: 'PM2,5',
     pm10: 'PM10',
     ozone: 'Ozon',

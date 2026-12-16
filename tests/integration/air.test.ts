@@ -27,7 +27,9 @@ describe('skycast air', () => {
     expect(stdout).toContain('Air quality');
     expect(stdout).toContain('Moderate\nEAQI 52 · US AQI 119');
     expect(stdout).toContain('PM2.5 32.0 µg/m³');
-    expect(stdout).toContain('Today     Extremely poor · peak EAQI 122');
+    expect(stdout).toContain(
+      'Today     Extremely poor · peak EAQI 122 at 23:00'
+    );
     expect(stdout).toContain('Pollen none');
     expect(stdout).toContain('CAMS (Copernicus)');
     expect(log.air).toHaveLength(1);

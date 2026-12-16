@@ -13,9 +13,10 @@ nvm use          # Node 22.18 or later: the build and release tools need it
 npm install      # also installs the git hooks (lefthook)
 ```
 
-The published CLI supports Node 22.13 and later, and CI tests it on
-Node 22, 24 and 26 on Linux and Windows, and on Node 24 on macOS. The
-development tools need Node 22.18 or later.
+The published CLI supports Node 22.13 and later. CI tests it on Node 22,
+24 and 26 on Linux and Windows and on Node 24 on macOS, and installs and
+runs the packed tarball on Node 22.13. The development tools need Node
+22.18 or later.
 
 ## Everyday commands
 

@@ -10,6 +10,7 @@ Türkçe ve İngilizce.
 [![npm](https://img.shields.io/npm/v/skycast)](https://www.npmjs.com/package/skycast)
 [![Node](https://img.shields.io/node/v/skycast)](https://nodejs.org)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/mylcin/skycast/badge)](https://scorecard.dev/viewer/?uri=github.com/mylcin/skycast)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18241/badge)](https://www.bestpractices.dev/projects/18241)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 ```sh

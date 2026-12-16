@@ -68,10 +68,21 @@ const POLLEN: Readonly<Record<PollenKind, keyof z.infer<typeof hourly>>> = {
 const known = (values: readonly (number | null)[]): number[] =>
   values.filter((v): v is number => v !== null);
 
-const max = (values: readonly (number | null)[]): number | null => {
-  const numbers = known(values);
-  return numbers.length > 0 ? Math.max(...numbers) : null;
-};
+/** The highest value and its hour, the first of equals; nulls when none. */
+function worst(
+  times: readonly string[],
+  values: readonly (number | null)[]
+): { value: number | null; time: string | null } {
+  let value: number | null = null;
+  let time: string | null = null;
+  values.forEach((candidate, i) => {
+    if (candidate !== null && (value === null || candidate > value)) {
+      value = candidate;
+      time = times[i] ?? null;
+    }
+  });
+  return { value, time };
+}
 
 /** One decimal: classes start at whole grains. */
 const mean = (values: readonly (number | null)[]): number | null => {
@@ -112,6 +123,9 @@ export function toAirQuality(point: AirPoint): AirQuality {
 
   const daily: AirDay[] = [];
   const hours = point.hourly;
+  // Today's peak is the worst hour still to come: "Extremely poor" at
+  // 21:00 for a 03:00 peak would warn about what is over.
+  const thisHour = reading?.time.slice(0, 13);
   if (hours) {
     const dates = [...new Set(hours.time.map(time => time.slice(0, 10)))];
     for (const date of dates) {
@@ -120,10 +134,24 @@ export function toAirQuality(point: AirPoint): AirQuality {
       );
       const pick = (values: readonly (number | null)[]) =>
         indexes.map(i => values[i] ?? null);
+      const ahead = indexes.filter(
+        i =>
+          thisHour === undefined ||
+          (hours.time[i] ?? '').slice(0, 13) >= thisHour
+      );
+      const peak = (values: readonly (number | null)[]) =>
+        worst(
+          ahead.map(i => hours.time[i] ?? ''),
+          ahead.map(i => index(values[i] ?? null))
+        );
+      const european = peak(hours.european_aqi);
+      const us = peak(hours.us_aqi);
       daily.push({
         date,
-        europeanAqiMax: max(pick(hours.european_aqi).map(index)),
-        usAqiMax: max(pick(hours.us_aqi).map(index)),
+        europeanAqiMax: european.value,
+        usAqiMax: us.value,
+        europeanAqiMaxTime: european.time,
+        usAqiMaxTime: us.time,
         pollen: Object.fromEntries(
           Object.entries(POLLEN).map(([kind, key]) => [
             kind,

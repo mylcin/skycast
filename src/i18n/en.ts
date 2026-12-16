@@ -200,7 +200,7 @@ export const en: Messages = {
     },
     europeanAqi: value => `EAQI ${value}`,
     usAqi: value => `US AQI ${value}`,
-    peak: index => `peak ${index}`,
+    peak: (index, time) => `peak ${index}${time ? ` at ${time}` : ''}`,
     pm25: 'PM2.5',
     pm10: 'PM10',
     ozone: 'Ozone',

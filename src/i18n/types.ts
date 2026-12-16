@@ -158,8 +158,11 @@ export interface Messages {
     readonly usAqiLevels: Readonly<Record<UsAqiLevel, string>>;
     europeanAqi(value: string): string;
     usAqi(value: string): string;
-    /** The day's worst hour: "peak EAQI 84". */
-    peak(index: string): string;
+    /**
+     * The day's worst hour still ahead: "peak EAQI 84 at 18:00", or
+     * "peak EAQI 84" where the time doesn't fit.
+     */
+    peak(index: string, time?: string): string;
     readonly pm25: string;
     readonly pm10: string;
     readonly ozone: string;

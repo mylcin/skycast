@@ -131,11 +131,12 @@ Orta
 EAQI 52 · ABD AQI 119 Hassas gruplar için sağlıksız
 PM2,5 32,0 µg/m³ · PM10 45,6 µg/m³ · NO₂ 46,7 µg/m³ · Ozon 10,0 µg/m³ · Toz 0,0 µg/m³
 
-Bugün  Son derece kötü · en yüksek EAQI 122
-Yarın  Son derece kötü · en yüksek EAQI 116
+Bugün  Son derece kötü · en yüksek EAQI 122, saat 23:00
+Yarın  Son derece kötü · en yüksek EAQI 116, saat 00:00
 ```
 
-Polen tahmini yalnızca Avrupa için ve mevsiminde var. `now` hava kalitesini
+Bugünün en yüksek değeri kalan saatlerden hesaplanır. Polen tahmini
+yalnızca Avrupa için ve mevsiminde var. `now` hava kalitesini
 tahminle aynı anda ister; bu istek başarısız olursa satırı atlar
 (`--verbose` nedenini yazar).
 

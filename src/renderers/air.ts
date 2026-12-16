@@ -90,6 +90,8 @@ export function airLine(
   const reading =
     report.current && indexReading(primary(report.current, units), units, t);
   if (!reading) return null;
+  // "Air quality moderate": the level as a word in a sentence, like UV's.
+  const level = reading.level.toLocaleLowerCase(t.locale);
   const day = report.daily.find(entry => entry.date === today);
   const [worst] = day ? pollenOn(day) : [];
   const pollen =
@@ -104,7 +106,7 @@ export function airLine(
       : null;
   return fitLine(
     [
-      `${paint.dim(t.air.label)} ${paint.severity(reading.rank, reading.level)}`,
+      `${paint.dim(t.air.label)} ${paint.severity(reading.rank, level)}`,
       paint.dim(reading.text),
       ...(pollen ? [pollen] : []),
     ],
@@ -242,7 +244,7 @@ export function renderAir(
       ];
       body.push(
         ...(kinds.length === 0
-          ? [`${paint.dim(t.air.pollen)} ${t.air.pollenLevels.none}`]
+          ? [paint.dim(t.air.pollenNone)]
           : renderTable(kinds, columns, {
               width: ctx.width,
               ellipsis: symbols.ellipsis,

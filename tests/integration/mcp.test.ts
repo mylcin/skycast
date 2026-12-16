@@ -187,7 +187,7 @@ describe('skycast mcp', () => {
       ['Atlantis', false],
     ]);
     expect(result(2).content[0]?.text).toContain('Atlantis: No place called');
-    expect(result(3).content[0]?.text).toContain('Orta');
+    expect(result(3).content[0]?.text).toContain('Hava kalitesi orta');
     const search = result(4).structuredContent as {
       ambiguous: boolean;
       places: { name: string; countryCode: string }[];

@@ -62,14 +62,15 @@ npx skycast Istanbul
   and presets, so a tmux or Waybar line moves over unchanged. It answers
   from the cache at once and refreshes it in the background.
 - **Remembers you.** A default place, favourites, units and language. Plain
-  `skycast` shows your places.
+  `skycast` shows your places, and before you save any, the place your time
+  zone is named after.
 - **Keeps working offline, briefly.** Answers are cached for 10 minutes and
   shown with a notice for up to a day when the network is down.
 - **English and Turkish.** Everything, from weather descriptions to error
   messages and help.
 - **No telemetry.** skycast sends nothing but the weather requests:
   coordinates, and the place names you look up, go to Open-Meteo. No
-  analytics, no accounts.
+  analytics, no accounts, no IP lookup.
 
 ## How it compares
 
@@ -281,6 +282,13 @@ skycast fav add Tokyo
 skycast            # your default place in full, then favourites side by side
 skycast config     # what is set, and what is automatic
 ```
+
+Before you save a place, skycast uses the one your time zone is named
+after: Europe/Istanbul is Istanbul, America/New_York is New York. It says
+so on stderr, and only takes a place on the zone's clock. Zones such as
+`UTC` name no place, so plain `skycast` explains how to set one up instead.
+`--json`, `--format`, `--waybar` and MCP never guess: a program names its
+place.
 
 `config reset` clears the settings and keeps your favourites. A settings
 file that is no longer valid JSON is kept as `config.json.bak`. Changes are

@@ -60,12 +60,13 @@ belgeleri (durum çubuğu kodları, JSON alanları, MCP araçları) İngilizce.
   kapatır, `--json` ile sürümlü JSON yazar, anlamlı çıkış kodları döndürür,
   bash, zsh ve fish'te tamamlanır.
 - **Sizi hatırlar.** Varsayılan yer, favoriler, birimler ve dil. Yalnızca
-  `skycast` yazmak yerlerinizi gösterir.
+  `skycast` yazmak yerlerinizi, henüz yer kaydetmediyseniz saat diliminizin
+  adını taşıyan yeri gösterir.
 - **Kısa süre çevrimdışı da çalışır.** Cevaplar 10 dakika önbellekte kalır;
   ağ kesikse bir güne kadar bir notla gösterilir.
 - **Telemetri yok.** skycast yalnızca hava durumu isteklerini gönderir:
   koordinatlar ve aradığınız yer adları Open-Meteo'ya gider. Analitik yok,
-  hesap yok.
+  hesap yok, IP'den konum bulma yok.
 
 ## Kurulum
 
@@ -216,6 +217,13 @@ skycast fav add Tokyo
 skycast            # varsayılan yeriniz, ardından favoriler yan yana
 skycast config     # neyin ayarlı, neyin otomatik olduğu
 ```
+
+Yer kaydetmediyseniz skycast saat diliminizin adını taşıyan yeri kullanır:
+Europe/Istanbul İstanbul'dur, America/New_York New York. Bunu stderr'e
+yazar ve yalnızca saat diliminin saatini tutan bir yeri kabul eder. `UTC`
+gibi bir yer adı taşımayan dilimlerde yalnızca `skycast` yazmak nasıl yer
+seçileceğini anlatır. `--json`, `--format`, `--waybar` ve MCP tahmin yapmaz;
+bir program yerini kendisi söyler.
 
 Bir ayar şu sırayla seçilir: bayrak, ortam değişkeni (`SKYCAST_LANG`,
 `SKYCAST_UNITS`, `SKYCAST_ANIMATION`), kaydedilmiş değer, otomatik

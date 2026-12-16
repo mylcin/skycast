@@ -273,6 +273,10 @@ export interface CliMessages {
   minutesAgo(minutes: number): string;
   hoursAgo(hours: number): string;
   readonly noCity: string;
+  /** No place given or saved, so the time zone's place is shown. */
+  placeFromTimeZone(place: string, zone: string): string;
+  /** For --verbose: the time zone gave no place to show. */
+  noPlaceInTimeZone(zone: string): string;
   readonly latLonPair: string;
   readonly cityOrCoordinates: string;
   invalidLatitude(value: string): string;

@@ -7,6 +7,7 @@ import {
   GEOCODING_URL,
 } from '../../src/providers/open-meteo/index.ts';
 import { mockApi } from '../helpers/api.ts';
+import { fixture } from '../helpers/fixtures.ts';
 import { runCli, tempHome } from '../helpers/cli.ts';
 import { server } from '../helpers/msw.ts';
 
@@ -272,6 +273,121 @@ describe('plain skycast', () => {
     };
     expect(json.city.location.name).toBe('Istanbul');
     expect(json.favorites).toHaveLength(1);
+  });
+});
+
+describe('a place from the time zone', () => {
+  const ISTANBUL = { TZ: 'Europe/Istanbul' };
+  const NOTICE =
+    'No place given: showing Istanbul, Türkiye, from your time zone (Europe/Istanbul). Set yours with “skycast config set city <place>”.';
+
+  it('shows the place the zone is named after, and says so', async () => {
+    const log = mockApi();
+    const { code, stdout, stderr } = await runCli([], { env: ISTANBUL });
+    expect(code).toBe(0);
+    expect(stdout).toContain('Istanbul, Türkiye');
+    expect(stdout).toContain('feels like');
+    expect(stdout).not.toContain('Usage: skycast');
+    expect(stderr).toBe(`${NOTICE}\n`);
+    expect(log.geocoding.map(params => params.get('name'))).toEqual([
+      'Istanbul',
+    ]);
+  });
+
+  it('serves the commands that need a place too', async () => {
+    mockApi();
+    for (const command of ['now', 'forecast', 'hourly', 'air']) {
+      const { code, stdout, stderr } = await runCli([command], {
+        env: ISTANBUL,
+      });
+      expect(code, command).toBe(0);
+      expect(stdout, command).toContain('Istanbul');
+      expect(stderr, command).toBe(`${NOTICE}\n`);
+    }
+  });
+
+  it('says it in the chosen language', async () => {
+    mockApi();
+    const { stdout, stderr } = await runCli(['--lang', 'tr'], {
+      env: ISTANBUL,
+    });
+    expect(stdout).toContain('hissedilen');
+    expect(stderr).toBe(
+      'Yer verilmedi: saat diliminize (Europe/Istanbul) göre İstanbul, Türkiye gösteriliyor. Kendi yerinizi “skycast config set city <yer>” ile seçin.\n'
+    );
+  });
+
+  it('never overrides a saved place', async () => {
+    const log = mockApi();
+    const me = user();
+    await me.run(['config', 'set', 'city', 'Paris, France']);
+    log.geocoding.length = 0;
+    const { stdout, stderr } = await me.run(['forecast'], ISTANBUL);
+    expect(stdout).toContain('Paris');
+    expect(stderr).toBe('');
+    expect(log.geocoding).toEqual([]);
+  });
+
+  it('leaves programs to name the place', async () => {
+    const log = mockApi();
+    const json = await runCli(['--json'], { env: ISTANBUL });
+    expect(JSON.parse(json.stdout)).toEqual({
+      schemaVersion: 1,
+      city: null,
+      favorites: [],
+    });
+    const now = await runCli(['now', '--json'], { env: ISTANBUL });
+    expect(now.code).toBe(2);
+    const line = await runCli(['now', '--format', '{temp}'], {
+      env: ISTANBUL,
+    });
+    expect(line.code).toBe(2);
+    expect(line.stdout).toBe('');
+    expect(log.geocoding).toEqual([]);
+  });
+
+  it('falls back to the setup help when the zone gives nothing', async () => {
+    mockApi();
+    // No zone, no place in the zone's name, nothing found by that name.
+    for (const zone of [':', 'UTC', 'Etc/GMT-3', 'Asia/Kolkata']) {
+      const { code, stdout, stderr } = await runCli([], { env: { TZ: zone } });
+      expect(code, zone).toBe(0);
+      expect(stdout, zone).toMatch(/^Set a default place/);
+      expect(stderr, zone).toBe('');
+    }
+    const forecast = await runCli(['forecast'], {
+      env: { TZ: 'Asia/Kolkata' },
+    });
+    expect(forecast.code).toBe(2);
+    expect(forecast.stderr).toContain('config set city');
+  });
+
+  it('falls back when the search fails, and explains with --verbose', async () => {
+    server.use(mock.get(GEOCODING_URL, () => HttpResponse.error()));
+    const { code, stdout, stderr } = await runCli(['--verbose'], {
+      env: ISTANBUL,
+    });
+    expect(code).toBe(0);
+    expect(stdout).toMatch(/^Set a default place/);
+    expect(stderr).toContain(
+      'no place to show for the time zone Europe/Istanbul'
+    );
+  });
+
+  it('stops on Ctrl+C while it looks', async () => {
+    const controller = new AbortController();
+    server.use(
+      mock.get(GEOCODING_URL, () => {
+        controller.abort();
+        return HttpResponse.json(fixture('geo-istanbul-en'));
+      })
+    );
+    const { code, stdout } = await runCli([], {
+      env: ISTANBUL,
+      signal: controller.signal,
+    });
+    expect(code).toBe(130);
+    expect(stdout).toBe('');
   });
 });
 

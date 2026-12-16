@@ -333,6 +333,9 @@ export const en: Messages = {
     hoursAgo: hours => (hours === 1 ? '1 hour ago' : `${hours} hours ago`),
     noCity:
       'Which place? Try “skycast now Istanbul”, or set a default with “skycast config set city Istanbul”.',
+    placeFromTimeZone: (place, zone) =>
+      `No place given: showing ${place}, from your time zone (${zone}). Set yours with “skycast config set city <place>”.`,
+    noPlaceInTimeZone: zone => `no place to show for the time zone ${zone}`,
     latLonPair: '--lat and --lon go together.',
     cityOrCoordinates: 'Give either a place name or --lat/--lon, not both.',
     invalidLatitude: value =>

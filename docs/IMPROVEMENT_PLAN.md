@@ -368,14 +368,19 @@ Checked and **not** a problem, so nobody re-audits them:
 
 ## 6. UX and visual-design opportunities
 
-| ID  | Priority | Opportunity                                                                                                                                                                            |
-| --- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| U1  | P1       | Adopt the visual system in §4: redrawn moon, partly cloudy, overcast, heavy rain and thunder; re-centred rain and sleet; new showers (day/night), snow showers (day/night) and hail.   |
-| U2  | P1       | Honest sparkline scale: at least 5 °C (9 °F) of range, centred on the data (B3).                                                                                                       |
-| U3  | P2       | Condition-aware precipitation words in English: "snow 80%" when the day's code is snow, "precip." otherwise ambiguous (B6). Needs a wording decision.                                  |
-| U4  | P2       | Light palette as a setting (`config set theme light`, `SKYCAST_THEME`), not a guess.                                                                                                   |
-| U5  | P3       | "Feels like" is printed even when it equals the temperature ("19°C feels like 19°"). Show it only when it differs by 2° or more, or keep it for scanability: a preference, left as is. |
-| U6  | P3       | Below 56 columns the picture disappears. A one-row, five-column glyph (`\|/`, `.--.`, `/ /`) could keep a hint of the sky in narrow panes; low value, more snapshots.                  |
+| ID  | Priority | Opportunity                                                                                                                                                                                                                                                                                                                                                                                                               |
+| --- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| U1  | P1       | Adopt the visual system in §4: redrawn moon, partly cloudy, overcast, heavy rain and thunder; re-centred rain and sleet; new showers (day/night), snow showers (day/night) and hail.                                                                                                                                                                                                                                      |
+| U2  | P1       | Honest sparkline scale: at least 5 °C (9 °F) of range, centred on the data (B3).                                                                                                                                                                                                                                                                                                                                          |
+| U3  | P2       | Condition-aware precipitation words in English: "snow 80%" when the day's code is snow, "precip." otherwise ambiguous (B6). Needs a wording decision.                                                                                                                                                                                                                                                                     |
+| U4  | P2       | Light palette as a setting (`config set theme light`, `SKYCAST_THEME`), not a guess.                                                                                                                                                                                                                                                                                                                                      |
+| U5  | P3       | "Feels like" is printed even when it equals the temperature ("19°C feels like 19°"). Show it only when it differs by 2° or more, or keep it for scanability: a preference, left as is.                                                                                                                                                                                                                                    |
+| U6  | P3       | Below 56 columns the picture disappears. A one-row, five-column glyph (`\|/`, `.--.`, `/ /`) could keep a hint of the sky in narrow panes; low value, more snapshots.                                                                                                                                                                                                                                                     |
+| U7  | P1       | `skycast air` took today's peak from all 24 hours and gave no time, so in the evening it could report a morning peak long gone. Count from the current hour and say when (§12 step 19).                                                                                                                                                                                                                                   |
+| U8  | P2       | Ambiguous words: "Hava Orta" (read as "the weather is average") for the Turkish air line, "Rain easing from 17:00 (0%)" (read as a 0% chance of easing), "Pollen none", and a `--help` description from 0.2 (§12 step 19).                                                                                                                                                                                                |
+| U9  | P1       | The animation plays on every `now` in a terminal: the prompt waits about 4 s, several times a day, and the key that ends it is read in raw mode, so the first letter of the next command is lost. Play it only when the weather is new (the place's first view of the day, or the condition changed), for about 1.5–2 s; `--animate` and `config set animation always` play it every time. A decision for the maintainer. |
+| U10 | P2       | Advisories use fixed thresholds (frost ≤ 0 °C, heat ≥ 35 °C, PM10 ≥ 45 µg/m³), so where they are normal they fire every day and stop meaning anything. Until normals exist (F16), show one only when it is new since yesterday or worse.                                                                                                                                                                                  |
+| U11 | P2       | No way to leave the picture out for good: a screen reader reads eight rows of half blocks beside the readings. `--no-picture` and `config set picture off`.                                                                                                                                                                                                                                                               |
 
 ## 7. New feature proposals
 
@@ -450,6 +455,55 @@ Validate that people want it before building.
 umbrella day") chosen from the same thresholds as F1, behind
 `config set notes on`. Never on in scripts, JSON or compact output.
 
+**F13. A place from the time zone** — P1, S. Plain `skycast` with nothing
+saved printed a setup hint and the whole help, so a first `npx skycast`
+showed no weather. Use the place the system time zone is named after
+(`Europe/Istanbul` → Istanbul), checked against the zone's clock, with a
+notice that says where it came from. No IP lookup: that would send the
+address to a third party, against "No telemetry". (Implemented, §12 step
+19.)
+
+**F14. Fixtures from other climates** — P3, S. The fixture server knows
+one Istanbul answer from September and moves its dates to today but not
+its sun times, so the demo GIF shows a December date beside a September
+sunset and 19 °C. Add a few climates (Helsinki in January, Riyadh in
+July) and compute sunrise and sunset for the moved date with
+`core/sun.ts`; then record the GIF again.
+
+**F15. A 1.0 contract** — P1, M. A published JSON Schema for `--json`,
+frozen status-line codes and exit codes, a versioned settings file, a
+deprecation policy, and MCP `outputSchema` with `structuredContent`.
+Scripts and assistants can then rely on 1.0.
+
+**F16. Compared with normal** — P1, M. "6° above normal for the date",
+from ERA5 daily highs and lows for 1991–2020. About 156 weighted calls
+once per place (Open-Meteo's formula; 78 measured for one variable over
+30 years), cached for good per ERA5 grid cell, with a notice on the first
+fetch. The context apps give most often, and the base for F17.
+
+**F17. Advisories relative to climate** — P2, S. Heat and frost
+thresholds from percentiles of the place's normals (F16), replacing the
+fixed ones (U10).
+
+**F18. Forecast confidence** — P2, M. A word per day ("confidence: high,
+medium, low") from the Ensemble Mean API's `_spread`, about one weighted
+call. meteoblue and Acme show uncertainty; no terminal tool does. The
+thresholds need validating against real spreads first.
+
+**F19. Official alerts** — P2, M–L. The US (NWS, by point) first, then
+MeteoAlarm (39 European countries, CC BY 4.0). There is no documented
+feed for Türkiye, and the README should say so. Derived advisories keep
+their "not official" label.
+
+**F20. `skycast check`** — P2, S–M. `skycast check rain --within 3h
+--over 50%` exits 0 or 1, with the reason in `--json`: the custom alerts
+of weather apps without a daemon, for cron, systemd timers and
+`notify-send`.
+
+**F21. Installs without npm** — P2, M. A Homebrew tap and a Scoop bucket
+first, then a single binary built with Node's single executable
+applications, so people without Node 22 can install skycast.
+
 Considered and **not** recommended:
 
 - **A TUI framework** (ink, blessed) for an interactive browser: it would
@@ -522,13 +576,26 @@ No second test framework is needed.
 | 11    | F3         | P2       | S      | `--format` for status lines                                 | Done           |
 | 12    | F5         | P2       | S      | Snowfall and gusts in the daily view                        | Done           |
 | 13    | R2         | P2       | S      | Race-free stale-lock takeover                               | Done (#11)     |
-| 14    | U4, F8     | P2       | S      | Light palette setting                                       | Proposed       |
+| 14    | U4, F8     | P1       | S–M    | Light palette setting (0.5: decision)                       | Proposed       |
 | 15    | F9         | P2       | S      | `cache info`                                                | Proposed       |
 | 16    | B8, R4     | P3       | XS     | Remove dead strings, type the JSON printers                 | Done           |
 | 17    | F11, F12   | P3       | M      | Animation and `live`; tips and unofficial advisories        | Done           |
 | 18    | F10, F4    | P3       | S–M    | Sunrise scenes, 15-minute timing                            | Validate first |
 | 19    | –          | P2       | M      | `skycast mcp` for AI assistants                             | Done           |
 | 20    | –          | P1       | S      | README pitch and comparison, Turkish README, docs pages     | Done           |
+| 21    | F13        | P1       | S      | A place from the time zone when none is given or saved      | Done (0.5)     |
+| 22    | U7         | P1       | S      | Today's air peak from the hours ahead, with its time        | Done (0.5)     |
+| 23    | U8         | P2       | XS     | Clearer air, easing and pollen wording; current `--help`    | Done (0.5)     |
+| 24    | U9         | P1       | S      | Animation only when the weather is new, shorter             | Decision (0.5) |
+| 25    | U10        | P2       | S      | Show an advisory only when new or worse                     | Proposed (0.5) |
+| 26    | U11        | P2       | XS     | `--no-picture`                                              | Proposed (0.5) |
+| 27    | F14        | P3       | S      | Fixtures from other climates; record the GIF again          | Proposed (0.5) |
+| 28    | F15        | P1       | M      | The 1.0 contract: JSON Schema, frozen codes, MCP schemas    | Proposed (1.0) |
+| 29    | F16, F17   | P1       | M      | Compared with normal; advisories relative to climate        | Proposed (1.0) |
+| 30    | F18        | P2       | M      | Forecast confidence from ensemble spread                    | Proposed (1.0) |
+| 31    | F19        | P2       | M–L    | Official alerts: NWS, then MeteoAlarm                       | Proposed (1.0) |
+| 32    | F20        | P2       | S–M    | `skycast check` with exit codes                             | Proposed (1.0) |
+| 33    | F21        | P2       | M      | Homebrew tap, Scoop, a single binary                        | Proposed (1.0) |
 
 ## 11. Acceptance criteria and verification commands
 
@@ -896,6 +963,46 @@ default in a terminal; `--no-animate`, `SKYCAST_ANIMATION=0` and
   cloudy with the sun going down, and `now-tr.svg` at 21:30 under a clear
   sky with the full moon. The tables keep the night, unchanged, and the
   alt texts no longer describe an ASCII cloud.
+
+**Step 19 — 0.5: a place from the time zone, the air's peak hour, clearer
+words.** After a review of 0.4.3: the built CLI against the fixture
+server, in `--lang tr`, `--ascii`, `NO_COLOR`, 30 and 50 columns and a
+real terminal.
+
+- F13: with no place given and none saved, plain `skycast` printed a setup
+  hint and the whole help, so a first `npx skycast` showed no weather.
+  `core/time-zone.ts` now names the place the system time zone is named
+  after: Intl's canonical name first (`US/Eastern` is
+  `America/New_York`), then the last part, with ICU's old names mapped to
+  the ones a search knows (`Asia/Calcutta` → Kolkata, `Europe/Kiev` →
+  Kyiv). `LocationService.fromTimeZone` searches for it as usual and keeps
+  the best-ranked match whose zone has the same UTC offset at that moment,
+  so `America/Chicago` cannot land on a Chicago elsewhere. A notice on
+  stderr names the place and the zone and how to save one. `now`,
+  `forecast`, `hourly`, `air` and `live` use the guess too. `--json`,
+  `--format`, `--waybar` and MCP never guess: a program gets the usage
+  error and names its place. Zones such as `UTC` and `Etc/GMT-3` name no
+  place, and a failed search says why under `--verbose`; both keep the
+  old help. There is no IP lookup, which would send the address to a third
+  party, against "No telemetry". The in-memory test CLI now sets
+  `TZ=UTC`, so no test depends on the machine's zone.
+- U7: `skycast air` took today's peak from all 24 hours and gave no time,
+  so in the evening it could report a morning peak long gone. Today's
+  peak now counts from the current hour, and both days say when ("peak
+  EAQI 122 at 23:00", "en yüksek EAQI 122, saat 23:00"). Where the hour
+  doesn't fit, the line keeps the peak without it, as before. JSON adds
+  `time` to each day's `europeanAqiMax` and `usAqiMax`; docs/json.md says
+  that today's counts only the hours ahead. Pollen stays the day's mean.
+- U8: "Hava Orta" read as "the weather is average" in Turkish; the line is
+  "Hava kalitesi orta · EAQI 52" now, and "Air quality moderate" in
+  English. "Rain easing from 17:00 (0%)" read as a 0% chance of easing;
+  it says "(then 0%)". "Pollen none" became "No pollen in the air.", and
+  `--help` describes the sky, forecasts, air quality, comparisons, status
+  bars and AI assistants instead of 0.2's features.
+- Measured on the built CLI (Node 22.23, Apple M1, median of 20
+  runs): `--version` 98 ms, `now --format 3` from the cache 105 ms, `now`
+  from the cache 117 ms, against 42 ms for `node -e 0`. The entry chunk
+  grew from 259.0 to 261.8 kB of its 270 kB budget.
 
 **Not done, on purpose:** the P2 and P3 items are proposals with
 acceptance criteria above.

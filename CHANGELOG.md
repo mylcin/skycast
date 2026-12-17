@@ -1,5 +1,21 @@
 # skycast
 
+## 0.5.0
+
+### Minor Changes
+
+- [#36](https://github.com/mylcin/skycast/pull/36) [`1725a5a`](https://github.com/mylcin/skycast/commit/1725a5a4f5e8895414e5f4680ecae8a79a90e613) Thanks [@mylcin](https://github.com/mylcin)! - `skycast air` says when each day is at its worst: "Today Extremely poor · peak EAQI 122 at 23:00". Today's peak counts only the hours still ahead, the current one included, so a bad night that is over no longer sets the day's band; tomorrow's covers the whole day. In `--json`, `europeanAqiMax` and `usAqiMax` in each day gain the `time` of the peak, and today's follow the same rule.
+
+- [#36](https://github.com/mylcin/skycast/pull/36) [`16a03f4`](https://github.com/mylcin/skycast/commit/16a03f483de88491f89b61391c1422ad90f3275a) Thanks [@mylcin](https://github.com/mylcin)! - `skycast now` animates its picture only when the weather is new to you: the first time you look at a place on its own calendar day, and again when the kind of weather changes, such as rain starting or stopping, snow or fog. Night falling isn't news. It plays for under two seconds instead of four, and a storm's first lightning comes within them. `--animate`, `SKYCAST_ANIMATION=always` and `skycast config set animation always` play it every time, and `off` still never does. What `now` last showed for each place is kept in the cache folder; `skycast cache clear` forgets it. `--simulate` plays every time.
+
+- [#36](https://github.com/mylcin/skycast/pull/36) [`e6bfa68`](https://github.com/mylcin/skycast/commit/e6bfa683d4b72530e3f8560df83fb4c5555be82f) Thanks [@mylcin](https://github.com/mylcin)! - A light theme for terminals with a light background: `skycast config set theme light`, or `SKYCAST_THEME=light`. Temperatures, UV, air quality, rain and the ASCII picture take darker colours that keep text at 4.5:1 contrast and the picture at 3:1, on white and on Solarized Light, at 256 colours as well as in full colour. Terminals that report their background in `COLORFGBG`, such as rxvt and Konsole, get it without the setting; elsewhere skycast still assumes a dark background.
+
+- [#36](https://github.com/mylcin/skycast/pull/36) [`44ece18`](https://github.com/mylcin/skycast/commit/44ece18bd7bfe5569e5abf577d408ac2dd7bfa04) Thanks [@mylcin](https://github.com/mylcin)! - With no place given and none saved, skycast shows the place your time zone is named after instead of the help: `skycast` (or `npx skycast`) on a machine set to Europe/Istanbul shows the weather in Istanbul, and says on stderr where it came from and how to save your own place. `now`, `forecast`, `hourly`, `air` and `live` do the same. Nothing is sent but the usual place search: no IP lookup and no location service. The place found has to keep the zone's clock, so America/Chicago never lands on a Chicago elsewhere. Zones named after no place, such as `UTC` or `Etc/GMT-3`, and failed searches still show the help. `--json`, `--format`, `--waybar` and the MCP server never guess: a program names its place.
+
+### Patch Changes
+
+- [#36](https://github.com/mylcin/skycast/pull/36) [`58b04bd`](https://github.com/mylcin/skycast/commit/58b04bd347887d57e37449e832b13760eea2367b) Thanks [@mylcin](https://github.com/mylcin)! - Clearer wording. The air line reads "Air quality moderate · EAQI 52" ("Hava kalitesi orta" in Turkish, where "Hava Orta" read as "the weather is average"). A shower that is easing gives the chance after it: "Rain easing from 17:00 (then 10%)". `skycast air` says "No pollen in the air." on its own line, and `skycast --help` describes what skycast does today: the sky, forecasts, air quality, comparisons, status bars and AI assistants.
+
 ## 0.4.3
 
 ### Patch Changes

@@ -288,7 +288,7 @@ export const tr: Messages = {
       city: 'yer adı; kesin olmak için ülkeyi ekleyin: "Paris, Fransa"',
       cities: 'iki ya da daha fazla yer; boşluk içerenleri tırnak içine alın',
       shell: 'bash, zsh ya da fish',
-      key: 'city, units, lang ya da animation',
+      key: 'city, units, lang, animation ya da theme',
       value: 'yeni değer',
       favorite: '"fav list" çıktısındaki ad ya da numara',
     },

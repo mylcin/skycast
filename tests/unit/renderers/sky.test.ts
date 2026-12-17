@@ -10,8 +10,8 @@ import {
   sunPosition,
   sunTimesOn,
 } from '../../../src/core/sun.ts';
+import { ansi256 } from '../../../src/renderers/ansi256.ts';
 import {
-  ansi256,
   cellsToText,
   cellStyle,
   fallLean,

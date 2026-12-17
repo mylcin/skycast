@@ -9,21 +9,32 @@ import {
   animationEnv,
   resolveAnimation,
   resolveLang,
+  resolveTheme,
   resolveUnits,
+  terminalTheme,
+  themeEnv,
 } from '../settings.ts';
 
-export const CONFIG_KEYS = ['city', 'units', 'lang', 'animation'] as const;
+export const CONFIG_KEYS = [
+  'city',
+  'units',
+  'lang',
+  'animation',
+  'theme',
+] as const;
 export type ConfigKey = (typeof CONFIG_KEYS)[number];
 
 const ALLOWED = {
   units: ['metric', 'imperial'],
   lang: ['en', 'tr'],
   animation: ['on', 'always', 'off'],
+  theme: ['dark', 'light'],
 } as const;
 const ENV = {
   units: 'SKYCAST_UNITS',
   lang: 'SKYCAST_LANG',
   animation: 'SKYCAST_ANIMATION',
+  theme: 'SKYCAST_THEME',
 } as const;
 
 /** The environment's value for a setting, if it is one the setting takes. */
@@ -32,6 +43,7 @@ function fromEnv(
   env: ConfigCommand['env']
 ): string | undefined {
   if (key === 'animation') return animationEnv(env);
+  if (key === 'theme') return themeEnv(env);
   const value = env[ENV[key]] ?? '';
   return (ALLOWED[key] as readonly string[]).includes(value)
     ? value
@@ -60,7 +72,9 @@ function settings({ session, config, env }: ConfigCommand): Setting[] {
   const described = (
     key: keyof typeof ENV,
     saved: string | undefined,
-    effective: string
+    effective: string,
+    /** The variable an automatic value was read from, if any. */
+    detected?: string
   ): Setting => {
     const variable = ENV[key];
     if (fromEnv(key, env) !== undefined) {
@@ -76,7 +90,9 @@ function settings({ session, config, env }: ConfigCommand): Setting[] {
       key,
       value: effective,
       source: 'automatic',
-      label: t.cli.config.automatic(effective),
+      label: detected
+        ? t.cli.config.fromEnv(effective, detected)
+        : t.cli.config.automatic(effective),
     };
   };
   return [
@@ -103,6 +119,12 @@ function settings({ session, config, env }: ConfigCommand): Setting[] {
       'animation',
       config.animation,
       resolveAnimation({ env, saved: config.animation })
+    ),
+    described(
+      'theme',
+      config.theme,
+      resolveTheme({ env, saved: config.theme }),
+      terminalTheme(env) ? 'COLORFGBG' : undefined
     ),
   ];
 }
@@ -186,6 +208,7 @@ export async function unset(
     ...(key !== 'lang' && config.lang && { lang: config.lang }),
     ...(key !== 'animation' &&
       config.animation && { animation: config.animation }),
+    ...(key !== 'theme' && config.theme && { theme: config.theme }),
   }));
   session.out(
     session.json

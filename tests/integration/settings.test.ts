@@ -32,6 +32,7 @@ describe('config', () => {
         'units      metric (automatic)',
         'lang       en (automatic)',
         'animation  on (automatic)',
+        'theme      dark (automatic)',
         '',
       ].join('\n')
     );
@@ -43,6 +44,7 @@ describe('config', () => {
         'units      imperial',
         'lang       en (automatic)',
         'animation  on (automatic)',
+        'theme      dark (automatic)',
         '',
       ].join('\n')
     );
@@ -53,6 +55,7 @@ describe('config', () => {
       units: { value: 'imperial', source: 'saved' },
       lang: { value: 'en', source: 'automatic' },
       animation: { value: 'on', source: 'automatic' },
+      theme: { value: 'dark', source: 'automatic' },
     });
   });
 
@@ -78,6 +81,34 @@ describe('config', () => {
     expect((await me.run(['config', 'get', 'animation'])).stdout).toBe(
       'on (automatic)\n'
     );
+  });
+
+  it('picks the theme: SKYCAST_THEME, then the setting, then COLORFGBG', async () => {
+    const me = user();
+    const theme = async (env: Record<string, string> = {}) =>
+      (await me.run(['config', 'get', 'theme'], env)).stdout;
+    expect(await theme()).toBe('dark (automatic)\n');
+    // What the terminal says, where it says anything.
+    expect(await theme({ COLORFGBG: '0;15' })).toBe('light (from COLORFGBG)\n');
+    expect(
+      JSON.parse(
+        (
+          await me.run(['config', 'get', 'theme', '--json'], {
+            COLORFGBG: '0;15',
+          })
+        ).stdout
+      )
+    ).toMatchObject({ theme: { value: 'light', source: 'automatic' } });
+    expect((await me.run(['config', 'set', 'theme', 'light'])).code).toBe(0);
+    expect(await theme({ COLORFGBG: '15;0' })).toBe('light\n');
+    expect(await theme({ SKYCAST_THEME: 'dark' })).toBe(
+      'dark (from SKYCAST_THEME)\n'
+    );
+    const bad = await me.run(['config', 'set', 'theme', 'solarized']);
+    expect(bad.code).toBe(2);
+    expect(bad.stderr).toContain('dark, light');
+    await me.run(['config', 'unset', 'theme']);
+    expect(await theme()).toBe('dark (automatic)\n');
   });
 
   it('uses the saved place and units when none are given', async () => {
@@ -117,7 +148,7 @@ describe('config', () => {
     expect(bad.stderr).toContain(
       '“kelvin” is not a valid units. Use one of: metric, imperial.'
     );
-    const unknown = await me.run(['config', 'set', 'theme', 'dark']);
+    const unknown = await me.run(['config', 'set', 'font', 'serif']);
     expect(unknown.code).toBe(2);
   });
 

@@ -1,9 +1,57 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+  asIfFetchedAt,
   startFixtureServer,
   withCondition,
   withDaylight,
 } from '../../../scripts/fixture-server.ts';
+
+describe('asIfFetchedAt', () => {
+  const saved = JSON.parse(
+    readFileSync(
+      new URL(
+        '../../fixtures/open-meteo/forecast-istanbul.json',
+        import.meta.url
+      ),
+      'utf8'
+    )
+  ) as Record<string, unknown>;
+  type Daily = Record<'time' | 'sunrise' | 'sunset', string[]> & {
+    daylight_duration: number[];
+  };
+  const daily = (point: Record<string, unknown>, at: string): Daily =>
+    asIfFetchedAt(point, new Date(at)).daily as Daily;
+
+  it('serves the saved days as they are on the day they were saved', () => {
+    expect(daily(saved, '2026-09-27T15:30:00Z')).toEqual(saved.daily);
+  });
+
+  it('gives days it moves their own sunrise and sunset', () => {
+    // Istanbul, on UTC+3 all year: 08:22 and 17:37 on 14 December.
+    const december = daily(saved, '2026-12-14T09:30:00Z');
+    expect(december.time.slice(0, 2)).toEqual(['2026-12-14', '2026-12-15']);
+    expect(december.sunrise[0]).toBe('2026-12-14T08:22');
+    expect(december.sunset[0]).toBe('2026-12-14T17:37');
+    expect(december.sunrise).toHaveLength(december.time.length);
+    expect(december.sunset).toHaveLength(december.time.length);
+    // And the daylight between them: 9 h 15 min, not September's 11 h 57.
+    expect(Math.round((december.daylight_duration[0] ?? 0) / 60)).toBe(555);
+    // Midsummer: 05:33 and 20:40.
+    const june = daily(saved, '2027-06-21T09:30:00Z');
+    expect(june.sunrise[0]).toBe('2027-06-21T05:33');
+    expect(june.sunset[0]).toBe('2027-06-21T20:40');
+  });
+
+  it('keeps the saved time, moved, where the sun neither rises nor sets', () => {
+    // Svalbard in December: polar night.
+    const arctic = { ...saved, latitude: 78.2, longitude: 15.6 };
+    const december = daily(arctic, '2026-12-14T09:30:00Z');
+    expect(december.sunrise[0]).toBe('2026-12-14T06:56');
+    expect(december.sunset[0]).toBe('2026-12-14T18:53');
+    expect(december.daylight_duration[0]).toBe(43_021.32);
+  });
+});
 
 describe('withDaylight', () => {
   const istanbul = (time: string) => ({

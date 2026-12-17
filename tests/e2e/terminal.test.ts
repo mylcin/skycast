@@ -7,9 +7,11 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   HANGING_LATITUDE,
+  SLOW_LATITUDE,
   startFixtureServer,
   type FixtureServer,
 } from '../../scripts/fixture-server.ts';
+import { en } from '../../src/i18n/en.ts';
 
 /**
  * The built CLI in a real pseudo-terminal, through script(1): raw mode,
@@ -138,13 +140,30 @@ async function inTerminal(args: string[], keys: Key[]): Promise<Session> {
   };
 }
 
+/**
+ * What the terminal showed after the spinner. An answer slower than 200 ms
+ * (on a busy CI runner, or from SLOW_LATITUDE) brings up the spinner on
+ * stderr: it hides the cursor and draws its frames with the same marker as
+ * the animation, all before the report. None of that is the animation's.
+ */
+const afterSpinner = (output: string): string =>
+  output.slice(output.lastIndexOf(en.cli.fetching) + 1);
+
+/** Frames drawn after the spinner: the animation's, or live's. */
+const frames = (output: string): number => count(afterSpinner(output), FRAME);
+
+/** A place whose forecast comes late, after the spinner has drawn. */
+const SLOW = ['--lat', SLOW_LATITUDE, '--lon', '0'];
+
 /** Whether the cursor was shown again after it was last hidden. */
 const cursorBack = (output: string): boolean =>
   output.lastIndexOf(SHOW) > output.lastIndexOf(HIDE);
 
 describe.skipIf(!hasScript)('in a real terminal', () => {
   // In raw mode Ctrl+C is a key like any other: it ends the animation,
-  // and the report is already printed, so the command succeeded.
+  // and the report is already printed, so the command succeeded. Keys wait
+  // for the animation's own frames: pressed while the spinner turns, they
+  // would come before raw mode, and Ctrl+C would cancel the request.
   it.each([
     { name: 'Ctrl+C', key: '\u0003' },
     { name: 'a letter', key: 'k' },
@@ -153,17 +172,30 @@ describe.skipIf(!hasScript)('in a real terminal', () => {
     async ({ key }) => {
       const { output, code, lineMode } = await inTerminal(
         ['now', 'Istanbul', '--simulate', 'rain'],
-        [{ when: out => count(out, FRAME) >= 3, key }]
+        [{ when: out => frames(out) >= 3, key }]
       );
-      expect(output).toContain(HIDE);
+      expect(afterSpinner(output)).toContain(HIDE);
       expect(cursorBack(output)).toBe(true);
-      expect(count(output, FRAME)).toBeLessThan(35);
+      expect(frames(output)).toBeLessThan(35);
       expect(code).toBe(0);
       expect(lineMode).toBe(true);
     }
   );
 
-  it.each([
+  it('stops on Ctrl+C after a slow answer, once the spinner has gone', async () => {
+    const { output, code, lineMode } = await inTerminal(
+      ['now', ...SLOW, '--simulate', 'rain'],
+      [{ when: out => frames(out) >= 3, key: '\u0003' }]
+    );
+    expect(output).toContain(en.cli.fetching);
+    expect(afterSpinner(output)).toContain(HIDE);
+    expect(cursorBack(output)).toBe(true);
+    expect(frames(output)).toBeLessThan(35);
+    expect(code).toBe(0);
+    expect(lineMode).toBe(true);
+  });
+
+  const pictures = [
     // 256 colours: the sky, 1.8 seconds at 20 frames a second. The first
     // of the 36 is the still picture, printed with the report. A frame in
     // which no cell changes isn't written, and under a calm overcast night
@@ -171,16 +203,36 @@ describe.skipIf(!hasScript)('in a real terminal', () => {
     // follows the clock), so up to 35 are.
     { flags: [], least: 31, most: 35, sky: true },
     { flags: ['--ascii'], least: 18, most: 18, sky: false },
-  ])(
+  ];
+
+  it.each(pictures)(
     'plays now --animate $flags to the end on its own',
     async ({ flags, least, most, sky }) => {
       const { output, code } = await inTerminal(
         ['now', 'Istanbul', '--animate', '--simulate', 'snow', ...flags],
         []
       );
-      const written = count(output, FRAME);
-      expect(written).toBeGreaterThanOrEqual(least);
-      expect(written).toBeLessThanOrEqual(most);
+      expect(frames(output)).toBeGreaterThanOrEqual(least);
+      expect(frames(output)).toBeLessThanOrEqual(most);
+      expect(output.includes('▀')).toBe(sky);
+      expect(cursorBack(output)).toBe(true);
+      expect(code).toBe(0);
+    }
+  );
+
+  // What stopped the 0.5.0 release: on a busy runner the spinner came up,
+  // and its frames were counted as the sky's.
+  it.each(pictures)(
+    'plays now --animate $flags to the end after a slow answer, past the spinner',
+    async ({ flags, least, most, sky }) => {
+      const { output, code } = await inTerminal(
+        ['now', ...SLOW, '--animate', '--simulate', 'snow', ...flags],
+        []
+      );
+      expect(output).toContain(en.cli.fetching);
+      expect(count(output, FRAME)).toBeGreaterThan(frames(output));
+      expect(frames(output)).toBeGreaterThanOrEqual(least);
+      expect(frames(output)).toBeLessThanOrEqual(most);
       expect(output.includes('▀')).toBe(sky);
       expect(cursorBack(output)).toBe(true);
       expect(code).toBe(0);
@@ -205,7 +257,7 @@ describe.skipIf(!hasScript)('in a real terminal', () => {
     for (const key of ['q', '\u0003']) {
       const { output, code, lineMode } = await inTerminal(
         ['live', 'Istanbul', '--simulate', 'thunderstorm'],
-        [{ when: out => count(out, FRAME) >= 3, key }]
+        [{ when: out => frames(out) >= 3, key }]
       );
       expect(output.indexOf(ALT)).toBeGreaterThanOrEqual(0);
       expect(output.lastIndexOf(MAIN)).toBeGreaterThan(output.lastIndexOf(ALT));

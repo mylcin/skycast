@@ -99,7 +99,7 @@ describe('built CLI', () => {
     expect(code).toBe(0);
     expect(stderr).toBe('');
     expect(stdout).toContain('Istanbul, Türkiye');
-    expect(stdout).toContain(`Air Moderate ${DOT} EAQI 52`);
+    expect(stdout).toContain(`Air quality moderate ${DOT} EAQI 52`);
     expect(stdout).not.toContain('\u001b[');
   });
 
@@ -109,10 +109,10 @@ describe('built CLI', () => {
     expect(stderr).toBe('');
     expect(stdout).toContain(`Moderate\nEAQI 52 ${DOT} US AQI 119`);
     expect(stdout).toMatch(
-      new RegExp(`Today +Extremely poor \\${DOT} peak EAQI 122`)
+      new RegExp(`Today +Extremely poor \\${DOT} peak EAQI 122 at 23:00`)
     );
     expect(stdout).toMatch(
-      new RegExp(`Tomorrow +Extremely poor \\${DOT} peak EAQI 116`)
+      new RegExp(`Tomorrow +Extremely poor \\${DOT} peak EAQI 116 at 00:00`)
     );
   });
 

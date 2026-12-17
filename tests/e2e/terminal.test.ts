@@ -157,20 +157,20 @@ describe.skipIf(!hasScript)('in a real terminal', () => {
       );
       expect(output).toContain(HIDE);
       expect(cursorBack(output)).toBe(true);
-      expect(count(output, FRAME)).toBeLessThan(79);
+      expect(count(output, FRAME)).toBeLessThan(35);
       expect(code).toBe(0);
       expect(lineMode).toBe(true);
     }
   );
 
   it.each([
-    // 256 colours: the sky, 4 seconds at 20 frames a second. The first of
-    // the 80 is the still picture, printed with the report. A frame in
+    // 256 colours: the sky, 1.8 seconds at 20 frames a second. The first
+    // of the 36 is the still picture, printed with the report. A frame in
     // which no cell changes isn't written, and under a calm overcast night
     // one can come round (at some hours of the evening, as the scene
-    // follows the clock), so up to 79 are.
-    { flags: [], least: 75, most: 79, sky: true },
-    { flags: ['--ascii'], least: 25, most: 25, sky: false },
+    // follows the clock), so up to 35 are.
+    { flags: [], least: 31, most: 35, sky: true },
+    { flags: ['--ascii'], least: 18, most: 18, sky: false },
   ])(
     'plays now --animate $flags to the end on its own',
     async ({ flags, least, most, sky }) => {

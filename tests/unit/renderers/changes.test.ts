@@ -45,8 +45,9 @@ describe('describeChange', () => {
       precipitation: 'snow',
       probability: 38,
     };
-    expect(say(change)).toBe('Snow easing from 12:00 (38%)');
-    expect(say(change, 'tr')).toBe('12:00 itibarıyla kar azalıyor (%38)');
+    // The chance after it eases, not of easing.
+    expect(say(change)).toBe('Snow easing from 12:00 (then 38%)');
+    expect(say(change, 'tr')).toBe('12:00 itibarıyla kar azalıyor (sonra %38)');
   });
 
   it('gives gusts in the report’s units', () => {

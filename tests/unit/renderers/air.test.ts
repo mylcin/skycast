@@ -43,12 +43,45 @@ describe('air view', () => {
     const view = renderAir(await airReport(), 'imperial', context(), AIR_AT);
     expect(view).toContain('Unhealthy for sensitive groups\nUS AQI 119');
     expect(view).toContain('EAQI 52 Moderate');
-    expect(view).toContain('peak US AQI 155');
+    expect(view).toContain('peak US AQI 155 at 23:00');
+  });
+
+  it('says when each day is at its worst', async () => {
+    const en = renderAir(await airReport(), 'metric', context(), AIR_AT);
+    expect(en).toContain('Today     Extremely poor · peak EAQI 122 at 23:00');
+    expect(en).toContain('Tomorrow  Extremely poor · peak EAQI 116 at 00:00');
+    const tr = renderAir(
+      await airReport(undefined, 'tr'),
+      'metric',
+      context({ lang: 'tr' }),
+      AIR_AT
+    );
+    expect(tr).toContain(
+      'Bugün  Son derece kötü · en yüksek EAQI 122, saat 23:00'
+    );
+  });
+
+  it('keeps the peak and drops its hour where both don’t fit', async () => {
+    const report = await airReport();
+    const at = (width: number) =>
+      renderAir(report, 'metric', context({ width }), AIR_AT);
+    expect(at(49)).toContain(
+      'Today     Extremely poor · peak EAQI 122 at 23:00\n'
+    );
+    expect(at(48)).toContain('Today     Extremely poor · peak EAQI 122\n');
+    expect(at(39)).toContain('Today     Extremely poor\n');
+    const tr = renderAir(
+      await airReport(undefined, 'tr'),
+      'metric',
+      context({ lang: 'tr', width: 50 }),
+      AIR_AT
+    );
+    expect(tr).toContain('Bugün  Son derece kötü · en yüksek EAQI 122\n');
   });
 
   it('says one line when no pollen is in the air', async () => {
     const view = renderAir(await airReport(), 'metric', context(), AIR_AT);
-    expect(view).toContain('\nPollen none\n');
+    expect(view).toContain('\nNo pollen in the air.\n');
   });
 
   it('explains places without a pollen forecast', async () => {
@@ -106,15 +139,16 @@ describe('air line in now', () => {
   it('names the band and the index, and pollen from moderate up', async () => {
     const plain = await airReport();
     expect(airLine(plain, 'metric', context(), '2026-12-14', 80)).toBe(
-      'Air Moderate · EAQI 52'
+      'Air quality moderate · EAQI 52'
     );
     const spring = await airReport(springPollen);
     expect(airLine(spring, 'metric', context(), '2026-12-14', 80)).toBe(
-      'Air Moderate · EAQI 52 · birch pollen high'
+      'Air quality moderate · EAQI 52 · birch pollen high'
     );
+    // Not "Hava Orta": on its own, "hava" reads as the weather.
     expect(
       airLine(spring, 'metric', context({ lang: 'tr' }), '2026-12-14', 80)
-    ).toBe('Hava Orta · EAQI 52 · huş poleni yüksek');
+    ).toBe('Hava kalitesi orta · EAQI 52 · huş poleni yüksek');
     // Low pollen alone is not worth a mention.
     const olive = await airReport(air => {
       const spring = springPollen(air);
@@ -127,7 +161,7 @@ describe('air line in now', () => {
       };
     });
     expect(airLine(olive, 'metric', context(), '2026-12-14', 80)).toBe(
-      'Air Moderate · EAQI 52'
+      'Air quality moderate · EAQI 52'
     );
   });
 
@@ -135,8 +169,12 @@ describe('air line in now', () => {
     const none = await airReport(air => ({ ...air, current: null }));
     expect(airLine(none, 'metric', context(), '2026-12-14', 80)).toBeNull();
     const spring = await airReport(springPollen);
+    expect(airLine(spring, 'metric', context(), '2026-12-14', 30)).toBe(
+      'Air quality moderate · EAQI 52'
+    );
+    // Narrower still, the band stays and the number goes.
     expect(airLine(spring, 'metric', context(), '2026-12-14', 26)).toBe(
-      'Air Moderate · EAQI 52'
+      'Air quality moderate'
     );
   });
 
@@ -148,7 +186,7 @@ describe('air line in now', () => {
       '2026-12-14',
       80
     );
-    expect(line).toContain('\u001b[38;2;215;190;60mModerate');
+    expect(line).toContain('\u001b[38;2;215;190;60mmoderate');
   });
 });
 
@@ -163,7 +201,11 @@ describe('air JSON', () => {
     expect(json.daily).toMatchObject([
       {
         date: '2026-12-14',
-        europeanAqiMax: { value: 122, level: 'extremely-poor' },
+        europeanAqiMax: {
+          value: 122,
+          level: 'extremely-poor',
+          time: '2026-12-14T23:00',
+        },
         pollen: {
           birch: { grains: 85, level: 'high' },
           grass: { grains: 24, level: 'moderate' },

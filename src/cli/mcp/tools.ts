@@ -334,7 +334,7 @@ export const TOOLS: readonly Tool[] = [
     name: 'get_air_quality',
     title: 'Air quality and pollen',
     description:
-      'Air quality for one place: the European and US AQI now and today’s and tomorrow’s peaks, PM2.5, PM10, NO₂, ozone and dust, and pollen by kind (Europe only, in season). Data from CAMS (Copernicus) via Open-Meteo.',
+      'Air quality for one place: the European and US AQI now, the worst hour still ahead today and tomorrow’s worst (each with its time), PM2.5, PM10, NO₂, ozone and dust, and pollen by kind (Europe only, in season). Data from CAMS (Copernicus) via Open-Meteo.',
     input: placeSchema,
     inputSchema: JSON_PLACE,
     async run(args, context, signal) {

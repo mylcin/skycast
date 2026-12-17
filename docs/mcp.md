@@ -114,7 +114,7 @@ everywhere.
 | `get_forecast`        | Daily highs and lows, conditions, precipitation, snow, wind, UV, sun and moon                                               | `days`: 1–16 (7)    |
 | `get_hourly_forecast` | Temperature, precipitation chance and amount, conditions and wind, hour by hour                                             | `hours`: 1–168 (24) |
 | `compare_weather`     | Conditions and today's range for 2–10 places, one result per place                                                          | `places`            |
-| `get_air_quality`     | European and US AQI, pollutants, today's and tomorrow's peaks, pollen (Europe only)                                         | –                   |
+| `get_air_quality`     | European and US AQI, pollutants, the worst hour ahead today and tomorrow, pollen (Europe only)                              | –                   |
 | `search_places`       | Matching places, best first, with coordinates, region, country and time zone                                                | `query`             |
 
 Each result has:

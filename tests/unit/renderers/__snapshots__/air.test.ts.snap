@@ -9,8 +9,8 @@ EAQI 52 · US AQI 119 Unhealthy for sensitive groups
 PM2.5 32.0 µg/m³ · PM10 45.6 µg/m³ · NO₂ 46.7 µg/m³ · Ozone 10.0 µg/m³
 Dust 0.0 µg/m³
 
-Today     Extremely poor · peak EAQI 122
-Tomorrow  Extremely poor · peak EAQI 116
+Today     Extremely poor · peak EAQI 122 at 23:00
+Tomorrow  Extremely poor · peak EAQI 116 at 00:00
 
 Pollen  Today     Tomorrow
 Birch   high      very high
@@ -30,8 +30,8 @@ EAQI 52 · ABD AQI 119 Hassas gruplar için sağlıksız
 PM2,5 32,0 µg/m³ · PM10 45,6 µg/m³ · NO₂ 46,7 µg/m³ · Ozon 10,0 µg/m³
 Toz 0,0 µg/m³
 
-Bugün  Son derece kötü · en yüksek EAQI 122
-Yarın  Son derece kötü · en yüksek EAQI 116
+Bugün  Son derece kötü · en yüksek EAQI 122, saat 23:00
+Yarın  Son derece kötü · en yüksek EAQI 116, saat 00:00
 
 Polen   Bugün   Yarın
 Huş     yüksek  çok yüksek

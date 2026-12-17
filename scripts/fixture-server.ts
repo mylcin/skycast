@@ -18,7 +18,7 @@ import {
   SIMULATED,
   type SimulatedCondition,
 } from '../src/core/simulate.ts';
-import { sunPosition } from '../src/core/sun.ts';
+import { sunPosition, type SunTimes, sunTimesOn } from '../src/core/sun.ts';
 
 const fixtures = new URL('../tests/fixtures/open-meteo/', import.meta.url);
 const load = (name: string): unknown =>
@@ -58,7 +58,8 @@ function shift(value: unknown, ms: number): unknown {
 /**
  * Moves a saved forecast so it looks fetched now: hours by whole hours,
  * days by whole days. Without this the CLI would drop the saved hours and
- * days as past once the fixture is older than a day.
+ * days as past once the fixture is older than a day. Moved days get their
+ * own sunrise, sunset and daylight: September's are wrong in December.
  */
 export function asIfFetchedAt(point: Json, now: Date): Json {
   const current = point.current as Json | undefined;
@@ -80,11 +81,54 @@ export function asIfFetchedAt(point: Json, now: Date): Json {
     }
     return copy;
   };
+  const place = {
+    latitude: Number(point.latitude),
+    longitude: Number(point.longitude),
+  };
+  const utcOffset = Number(point.utc_offset_seconds ?? 0);
+  const local = (ms: number): string =>
+    new Date(ms + offset).toISOString().slice(0, 16);
+  /**
+   * Each day's own sunrise and sunset, local "2026-12-14T08:22", and the
+   * daylight between them in seconds; the saved values, moved, on a day
+   * the sun neither rises nor sets.
+   */
+  const ownSun = (daily: Json): Json => {
+    const dates = daily.time;
+    if (!Array.isArray(dates)) return daily;
+    const suns = dates.map((date: unknown) =>
+      typeof date === 'string' ? sunTimesOn(date, place, utcOffset) : null
+    );
+    const copy: Json = { ...daily };
+    const each = (
+      key: string,
+      value: (sun: SunTimes) => string | number | null
+    ): void => {
+      const list = copy[key];
+      if (!Array.isArray(list)) return;
+      copy[key] = list.map((saved: unknown, i) => {
+        const sun = suns[i];
+        return (sun && value(sun)) ?? saved;
+      });
+    };
+    each('sunrise', ({ sunrise }) =>
+      sunrise === null ? null : local(sunrise)
+    );
+    each('sunset', ({ sunset }) => (sunset === null ? null : local(sunset)));
+    each('daylight_duration', ({ sunrise, sunset }) =>
+      sunrise === null || sunset === null ? null : (sunset - sunrise) / 1000
+    );
+    return copy;
+  };
+  const daily = series(point.daily, ['time', 'sunrise', 'sunset'], days);
   return {
     ...point,
     current: { ...current, time: shift(current.time, hours) },
     hourly: series(point.hourly, ['time'], hours),
-    daily: series(point.daily, ['time', 'sunrise', 'sunset'], days),
+    daily:
+      days === 0 || !daily || typeof daily !== 'object'
+        ? daily
+        : ownSun(daily as Json),
   };
 }
 

@@ -6,7 +6,7 @@ import {
   locationJson,
   renderJson,
 } from '../../renderers/json.ts';
-import { locate, type PlaceInput } from '../locate.ts';
+import { locate, type Fallback, type PlaceInput } from '../locate.ts';
 import type { Session } from '../session.ts';
 import { staleNotice } from '../stale.ts';
 
@@ -49,7 +49,7 @@ export function airPayload(report: AirReport, session: Session): JsonObject {
 export async function air(
   session: Session,
   input: PlaceInput,
-  fallback?: () => Location | undefined
+  fallback?: Fallback
 ): Promise<void> {
   const location = await locate(session, input, fallback);
   session.spinner.start();

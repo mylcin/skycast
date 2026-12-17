@@ -121,7 +121,7 @@ export const en: Messages = {
     likely: (what, when, probability) =>
       `${what} likely from ${when} (${probability})`,
     easing: (what, when, probability) =>
-      `${what} easing from ${when} (${probability})`,
+      `${what} easing from ${when} (then ${probability})`,
     gusts: (speed, when) => `Gusts up to ${speed} from ${when}`,
     warmer: (high, difference) => `Warmer tomorrow: ${high} (${difference})`,
     colder: (high, difference) => `Colder tomorrow: ${high} (${difference})`,
@@ -181,7 +181,7 @@ export const en: Messages = {
 
   air: {
     title: 'Air quality',
-    label: 'Air',
+    label: 'Air quality',
     europeanAqiLevels: {
       good: 'Good',
       fair: 'Fair',
@@ -200,7 +200,7 @@ export const en: Messages = {
     },
     europeanAqi: value => `EAQI ${value}`,
     usAqi: value => `US AQI ${value}`,
-    peak: index => `peak ${index}`,
+    peak: (index, time) => `peak ${index}${time ? ` at ${time}` : ''}`,
     pm25: 'PM2.5',
     pm10: 'PM10',
     ozone: 'Ozone',
@@ -225,6 +225,7 @@ export const en: Messages = {
     pollenLine: (kind, level) => `${kind} pollen ${level}`,
     noPollen:
       'No pollen forecast here: CAMS forecasts pollen for Europe only, in season.',
+    pollenNone: 'No pollen in the air.',
     noData: 'No air-quality data for this place.',
     noReading: 'No reading for this hour yet.',
   },
@@ -238,7 +239,7 @@ export const en: Messages = {
 
   cli: {
     description:
-      'Weather in your terminal: ASCII art, colour-coded forecasts and side-by-side city comparisons.',
+      'Weather for your terminal, status bar and AI assistant: a sky drawn from the readings, forecasts, air quality and side-by-side comparisons. No API key needed.',
     headings: {
       'Usage:': 'Usage:',
       'Arguments:': 'Arguments:',
@@ -271,7 +272,7 @@ export const en: Messages = {
       waybar:
         'JSON for a Waybar custom module: the --format line, a tooltip and CSS classes',
       animate:
-        'animate the picture, whatever the setting says (terminals only)',
+        'animate the picture, whatever the weather or the setting (terminals only)',
       noAnimate: 'don’t animate, whatever the setting says',
       simulate: 'show this condition instead of the real one, for demos',
       night: 'show it as if it were night',
@@ -280,7 +281,7 @@ export const en: Messages = {
       city: 'place name; add the country to be precise: "Paris, France"',
       cities: 'two or more places; quote names with spaces',
       shell: 'bash, zsh or fish',
-      key: 'city, units, lang or animation',
+      key: 'city, units, lang, animation or theme',
       value: 'the new value',
       favorite: 'name or number from "fav list"',
     },
@@ -333,6 +334,9 @@ export const en: Messages = {
     hoursAgo: hours => (hours === 1 ? '1 hour ago' : `${hours} hours ago`),
     noCity:
       'Which place? Try “skycast now Istanbul”, or set a default with “skycast config set city Istanbul”.',
+    placeFromTimeZone: (place, zone) =>
+      `No place given: showing ${place}, from your time zone (${zone}). Set yours with “skycast config set city <place>”.`,
+    noPlaceInTimeZone: zone => `no place to show for the time zone ${zone}`,
     latLonPair: '--lat and --lon go together.',
     cityOrCoordinates: 'Give either a place name or --lat/--lon, not both.',
     invalidLatitude: value =>

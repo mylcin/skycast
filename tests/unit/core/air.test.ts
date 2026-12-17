@@ -16,6 +16,8 @@ const day = (pollen: Partial<Record<PollenKind, number | null>>): AirDay => ({
   date: '2026-04-10',
   europeanAqiMax: null,
   usAqiMax: null,
+  europeanAqiMaxTime: null,
+  usAqiMaxTime: null,
   pollen: {
     alder: null,
     birch: null,

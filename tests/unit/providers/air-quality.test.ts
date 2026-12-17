@@ -46,7 +46,12 @@ describe('Open-Meteo air quality', () => {
       dust: 0,
     });
     expect(air.daily.map(d => d.date)).toEqual(['2026-12-14', '2026-12-15']);
-    expect(air.daily[0]).toMatchObject({ europeanAqiMax: 122, usAqiMax: 155 });
+    expect(air.daily[0]).toMatchObject({
+      europeanAqiMax: 122,
+      usAqiMax: 155,
+      europeanAqiMaxTime: '2026-12-14T23:00',
+      usAqiMaxTime: '2026-12-14T23:00',
+    });
     expect(air.daily[0]?.pollen.grass).toBe(0);
 
     const params = requests[0];
@@ -215,6 +220,47 @@ describe('Open-Meteo air quality', () => {
       usAqiMax: null,
     });
     expect(air.daily[1]).toMatchObject({ europeanAqiMax: 84 });
+  });
+
+  it('peaks today over the hours still ahead, and says when', () => {
+    const point = fixture('air-istanbul') as AirPoint;
+    const hourly = point.hourly!;
+    // Today: 90 at 03:00, already past at noon; then 60 at 18:00 and
+    // again at 20:00. Tomorrow: 70 at 06:00.
+    const european = hourly.european_aqi.map((_, i) =>
+      i === 3 ? 90 : i === 18 || i === 20 ? 60 : i === 30 ? 70 : 20
+    );
+    const air = toAirQuality({
+      ...point,
+      current: { ...point.current!, time: '2026-12-14T12:00' },
+      hourly: { ...hourly, european_aqi: european },
+    });
+    expect(air.daily[0]).toMatchObject({
+      europeanAqiMax: 60,
+      europeanAqiMaxTime: '2026-12-14T18:00',
+    });
+    expect(air.daily[1]).toMatchObject({
+      europeanAqiMax: 70,
+      europeanAqiMaxTime: '2026-12-15T06:00',
+    });
+    // The current hour still counts: it is the one people are in.
+    const atPeak = toAirQuality({
+      ...point,
+      current: { ...point.current!, time: '2026-12-14T18:00' },
+      hourly: { ...hourly, european_aqi: european },
+    });
+    expect(atPeak.daily[0]?.europeanAqiMaxTime).toBe('2026-12-14T18:00');
+    // Without a current hour, the whole day counts.
+    const withoutNow: AirPoint = { ...point };
+    delete withoutNow.current;
+    const whole = toAirQuality({
+      ...withoutNow,
+      hourly: { ...hourly, european_aqi: european },
+    });
+    expect(whole.daily[0]).toMatchObject({
+      europeanAqiMax: 90,
+      europeanAqiMaxTime: '2026-12-14T03:00',
+    });
   });
 
   it('keeps a real zero next to a real index', () => {

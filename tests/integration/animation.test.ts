@@ -1,10 +1,14 @@
+import { http as mock, HttpResponse } from 'msw';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { REFRESH_MS } from '../../src/cli/commands/live.ts';
 import { CancelledError } from '../../src/core/errors.ts';
+import { FORECAST_URL } from '../../src/providers/open-meteo/index.ts';
 import { mockApi } from '../helpers/api.ts';
 import { fakeKeyboard, runCli, tempHome } from '../helpers/cli.ts';
+import { fixture } from '../helpers/fixtures.ts';
+import { server } from '../helpers/msw.ts';
 import { VirtualTerminal } from '../helpers/terminal.ts';
 
 const HIDE = '\u001b[?25l';
@@ -71,15 +75,15 @@ describe('now --animate', () => {
     expect(report).toContain('Rain');
     expect(report).not.toContain('Overcast');
     expect(report).toContain('   / / / /');
-    expect(frames(played)).toBe(25);
+    expect(frames(played)).toBe(18);
     expect(played.endsWith(SHOW)).toBe(true);
     // Up to the picture (under the two-line header and a blank line) and
     // back down past the view, every frame.
     const height = report.split('\n').length - 1;
     const up = `\u001b[${height - 3}A\r`;
     const down = `\u001b[${height - 3 - 4}B\r`;
-    expect(played.split(up)).toHaveLength(26);
-    expect(played.split(down)).toHaveLength(26);
+    expect(played.split(up)).toHaveLength(19);
+    expect(played.split(down)).toHaveLength(19);
     // The last frame is the still picture again.
     const last = played.split(FRAME).at(-1) ?? '';
     expect(last).toContain('   / / / /   \r\n  / / / /    ');
@@ -98,20 +102,79 @@ describe('now --animate', () => {
       }),
     ])
       expect((await run).stdout).not.toContain(HIDE);
-    // Turned off in the settings: still, unless a flag or the variable says.
+    // Turned off in the settings: still, even for weather that is new,
+    // unless the variable or a flag says. A home each, so it is new.
+    const off = async (argv: string[], env = {}): Promise<boolean> => {
+      const home = tempHome();
+      await runCli(['config', 'set', 'animation', 'off'], { home });
+      const { stdout } = await runCli(argv, { ...animating(), home, env });
+      return stdout.includes(HIDE);
+    };
+    expect(await off(['now', 'Istanbul'])).toBe(false);
+    expect(await off(['now', 'Istanbul'], { SKYCAST_ANIMATION: '1' })).toBe(
+      true
+    );
+    expect(await off(['now', 'Istanbul', '--animate'])).toBe(true);
+  });
+
+  it('plays when the weather is new: the first look today, or another kind', async () => {
+    mockApi();
     const home = tempHome();
-    await runCli(['config', 'set', 'animation', 'off'], { home });
-    const off = await runCli(['now', 'Istanbul'], { ...animating(), home });
-    expect(off.stdout).not.toContain(HIDE);
-    for (const run of [
-      runCli(['now', 'Istanbul', '--animate'], { ...animating(), home }),
-      runCli(['now', 'Istanbul'], {
-        ...animating(),
-        home,
-        env: { SKYCAST_ANIMATION: '1' },
-      }),
-    ])
-      expect((await run).stdout).toContain(HIDE);
+    const played = async (argv: string[], env = {}): Promise<boolean> =>
+      (await runCli(argv, { ...animating(), home, env })).stdout.includes(HIDE);
+    expect(await played(['now', 'Istanbul'])).toBe(true);
+    // The same weather again, in either form, or seen without the picture
+    // moving: nothing new.
+    expect(await played(['Istanbul'])).toBe(false);
+    expect(await played(['now', 'Istanbul'])).toBe(false);
+    // Another place is new to you.
+    expect(await played(['now', '--lat', '48.86', '--lon', '2.35'])).toBe(true);
+    // Simulated weather is for trying the animations: it plays every time
+    // and leaves what you really saw alone.
+    for (let i = 0; i < 2; i++)
+      expect(await played(['now', 'Istanbul', '--simulate', 'snow'])).toBe(
+        true
+      );
+    expect(await played(['now', 'Istanbul'])).toBe(false);
+    // The overcast sky starts to snow: new, with or without the cache.
+    const forecast = fixture('forecast-istanbul') as {
+      current: Record<string, unknown>;
+    };
+    server.use(
+      mock.get(FORECAST_URL, () =>
+        HttpResponse.json({
+          ...forecast,
+          current: { ...forecast.current, weather_code: 73 },
+        })
+      )
+    );
+    expect(await played(['now', 'Istanbul', '--no-cache'])).toBe(true);
+    expect(await played(['now', 'Istanbul', '--no-cache'])).toBe(false);
+    // --animate, SKYCAST_ANIMATION=always and the setting play every time.
+    expect(await played(['now', 'Istanbul', '--animate'])).toBe(true);
+    expect(
+      await played(['now', 'Istanbul'], { SKYCAST_ANIMATION: 'always' })
+    ).toBe(true);
+    await runCli(['config', 'set', 'animation', 'always'], { home });
+    expect(await played(['now', 'Istanbul'])).toBe(true);
+    expect(await played(['now', 'Istanbul'])).toBe(true);
+  });
+
+  it('forgets what was seen when the cache is cleared', async () => {
+    mockApi();
+    const home = tempHome();
+    const played = async (): Promise<boolean> =>
+      (
+        await runCli(['now', 'Istanbul'], { ...animating(), home })
+      ).stdout.includes(HIDE);
+    expect(await played()).toBe(true);
+    expect(await played()).toBe(false);
+    const cleared = await runCli(['cache', 'clear', '--json'], { home });
+    // The place, its forecast and its air; what was seen goes too, but it
+    // is no cached response.
+    expect(JSON.parse(cleared.stdout)).toMatchObject({ cleared: 3 });
+    expect(readdirSync(join(home, 'cache', 'seen'))).toEqual([]);
+    expect(await played()).toBe(true);
   });
 
   it.each([1, 24] as const)(
@@ -437,7 +500,9 @@ describe('the sky picture', () => {
     expect(code).toBe(0);
     const [report = '', played = ''] = stdout.split(HIDE);
     const height = report.split('\n').length - 1;
-    expect(frames(played)).toBeGreaterThan(60);
+    // 36 frames, the first of them the still picture; rain moves in nearly
+    // every one.
+    expect(frames(played)).toBeGreaterThan(30);
     expect(played.endsWith(SHOW)).toBe(true);
 
     const term = new VirtualTerminal(80, 40);

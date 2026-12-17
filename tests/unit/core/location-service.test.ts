@@ -146,3 +146,68 @@ describe('LocationService.resolve', () => {
     ).rejects.toBeInstanceOf(LocationNotFoundError);
   });
 });
+
+describe('LocationService.fromTimeZone', () => {
+  const at = new Date('2026-12-16T12:00:00Z');
+
+  it('finds the place the zone is named after', async () => {
+    const geocoder = fakeGeocoder(() => places('geo-istanbul-en'));
+    const place = await createLocationService(geocoder).fromTimeZone(
+      'Europe/Istanbul',
+      { language: 'en', at }
+    );
+    expect(place).toMatchObject({ name: 'Istanbul', countryCode: 'TR' });
+    expect(geocoder.queries).toEqual([{ name: 'Istanbul', language: 'en' }]);
+  });
+
+  it('keeps to places on the zone’s clock', async () => {
+    // Paris, France outranks the Parises in the US, and only it keeps
+    // Paris time; with the US zones, the best on their clock wins.
+    const service = createLocationService(
+      fakeGeocoder(() => places('geo-paris-en'))
+    );
+    expect(
+      await service.fromTimeZone('Europe/Paris', { language: 'en', at })
+    ).toMatchObject({ countryCode: 'FR' });
+    const knox = (
+      countryCode: string,
+      timezone: string,
+      population: number
+    ) => ({
+      name: 'Knox',
+      latitude: 0,
+      longitude: 0,
+      countryCode,
+      timezone,
+      population,
+      featureCode: 'PPL',
+    });
+    const indiana = createLocationService(
+      fakeGeocoder(() => [
+        knox('AU', 'Australia/Melbourne', 50_000),
+        knox('US', 'America/Chicago', 3_700),
+      ])
+    );
+    expect(
+      await indiana.fromTimeZone('America/Indiana/Knox', { language: 'en', at })
+    ).toMatchObject({ countryCode: 'US' });
+  });
+
+  it('gives up without a place in the zone or on its clock', async () => {
+    const geocoder = fakeGeocoder(() => places('geo-paris-en'));
+    const service = createLocationService(geocoder);
+    expect(
+      await service.fromTimeZone('UTC', { language: 'en', at })
+    ).toBeNull();
+    expect(geocoder.queries).toEqual([]);
+    // Only American Parises, for a zone in Asia.
+    const american = createLocationService(
+      fakeGeocoder(() =>
+        places('geo-paris-en').filter(place => place.countryCode === 'US')
+      )
+    );
+    expect(
+      await american.fromTimeZone('Europe/Paris', { language: 'en', at })
+    ).toBeNull();
+  });
+});

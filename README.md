@@ -248,7 +248,7 @@ skycast now İstanbul --lang tr
 | `skycast air [place]`                                 | Air quality now, today and tomorrow, and pollen                        |
 | `skycast live [place]`                                | Full-screen animated weather until you press `q`                       |
 | `skycast mcp`                                         | Weather tools for AI assistants, over MCP on stdio                     |
-| `skycast config [list\|get\|set\|unset\|reset\|path]` | Default place, units, language and animation                           |
+| `skycast config [list\|get\|set\|unset\|reset\|path]` | Default place, units, language, animation and theme                    |
 | `skycast fav [add\|remove\|list]`                     | Favourite places                                                       |
 | `skycast cache [clear\|path]`                         | Cached answers                                                         |
 | `skycast completion <bash\|zsh\|fish>`                | Shell completion script                                                |
@@ -286,6 +286,7 @@ skycast config set city Istanbul
 skycast config set units imperial
 skycast config set lang tr
 skycast config set animation off
+skycast config set theme light     # for a light terminal background
 skycast fav add "Paris, France"
 skycast fav add Tokyo
 
@@ -311,6 +312,13 @@ system locale. Imperial units are the default only when both the locale
 and the time zone are American, because many people elsewhere keep an
 `en_US` locale.
 
+Colours are made for a dark background. On a light one,
+`config set theme light` switches to darker colours that keep text at 4.5:1
+contrast, and the picture at 3:1, on white and on Solarized Light, at 256
+colours as well as in full colour. Terminals that report their background in
+`COLORFGBG`, such as rxvt and Konsole, get the right theme without the
+setting; where it isn't set, skycast assumes a dark background.
+
 | Where        | Settings                        | Cache                          |
 | ------------ | ------------------------------- | ------------------------------ |
 | Linux, macOS | `~/.config/skycast/config.json` | `~/.cache/skycast`             |
@@ -321,9 +329,11 @@ and the time zone are American, because many people elsewhere keep an
 | -------------------------------------------------------------------------- | ------------------------------------------------- |
 | `SKYCAST_LANG`, `SKYCAST_UNITS`                                            | Language and units, below the flags               |
 | `SKYCAST_ANIMATION`                                                        | `1`, `0` or `always`, below the flags             |
+| `SKYCAST_THEME`                                                            | `dark` or `light`: the colours, above `COLORFGBG` |
 | `SKYCAST_CONFIG_DIR`, `SKYCAST_CACHE_DIR`                                  | Where settings and cache live                     |
 | `SKYCAST_FORECAST_URL`, `SKYCAST_GEOCODING_URL`, `SKYCAST_AIR_QUALITY_URL` | Another Open-Meteo server, e.g. a self-hosted one |
 | `NO_COLOR`, `FORCE_COLOR`                                                  | Turn colour off, or force it on for pipes         |
+| `COLORFGBG`                                                                | Set by some terminals: picks the theme            |
 | `COLUMNS`                                                                  | Layout width                                      |
 
 ## Scripting

@@ -2,6 +2,7 @@ import { conditionGroup, type ConditionGroup } from '../core/conditions.ts';
 import type { WeatherReport } from '../core/models.ts';
 import { SYNODIC_MONTH } from '../core/moon.ts';
 import { moonPosition, sunPosition } from '../core/sun.ts';
+import { ansi256 } from './ansi256.ts';
 import type { ColorLevel } from './paint.ts';
 
 /**
@@ -1038,45 +1039,6 @@ export function warmSky(
 }
 
 // ------------------------------------------------------------ to text
-
-/** CIELAB, where distances follow what the eye sees. */
-function lab([r, g, b]: Rgb): Rgb {
-  const linear = (v: number): number => {
-    const c = v / 255;
-    return c <= 0.040_45 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  };
-  const [lr, lg, lb] = [linear(r), linear(g), linear(b)];
-  const f = (t: number): number =>
-    t > 0.008_856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
-  const x = f((0.4124 * lr + 0.3576 * lg + 0.1805 * lb) / 0.950_47);
-  const y = f(0.2126 * lr + 0.7152 * lg + 0.0722 * lb);
-  const z = f((0.0193 * lr + 0.1192 * lg + 0.9505 * lb) / 1.088_83);
-  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
-}
-
-/**
- * The nearest of the 256 colours: the 6 × 6 × 6 cube or the grey ramp,
- * whichever looks closer. By plain RGB distance a cloudy sky's bluish
- * greys go teal or lavender.
- */
-export function ansi256([r, g, b]: Rgb): number {
-  const step = (v: number): number =>
-    v < 48 ? 0 : v < 115 ? 1 : Math.min(5, Math.floor((v - 35) / 40));
-  const level = (i: number): number => (i === 0 ? 0 : 55 + i * 40);
-  const [cr, cg, cb] = [step(r), step(g), step(b)];
-  const cube: Rgb = [level(cr), level(cg), level(cb)];
-  const average = (r + g + b) / 3;
-  const greyIndex = Math.max(0, Math.min(23, Math.round((average - 8) / 10)));
-  const grey = 8 + greyIndex * 10;
-  const target = lab([r, g, b]);
-  const distance = (c: Rgb): number => {
-    const [l, a, bb] = lab(c);
-    return (l - target[0]) ** 2 + (a - target[1]) ** 2 + (bb - target[2]) ** 2;
-  };
-  return distance([grey, grey, grey]) < distance(cube)
-    ? 232 + greyIndex
-    : 16 + 36 * cr + 6 * cg + cb;
-}
 
 const ESC = '\u001b[';
 export const RESET = `${ESC}0m`;

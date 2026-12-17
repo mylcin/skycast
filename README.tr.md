@@ -206,7 +206,7 @@ VS Code ayarları [docs/mcp.md](docs/mcp.md)'de.
 | `skycast air [yer]`                                   | Şimdi, bugün ve yarın hava kalitesi, polen                     |
 | `skycast live [yer]`                                  | `q`'ya basana kadar tam ekran hareketli hava                   |
 | `skycast mcp`                                         | Yapay zekâ asistanları için hava durumu araçları (MCP, stdio)  |
-| `skycast config [list\|get\|set\|unset\|reset\|path]` | Varsayılan yer, birimler, dil ve animasyon                     |
+| `skycast config [list\|get\|set\|unset\|reset\|path]` | Varsayılan yer, birimler, dil, animasyon ve tema               |
 | `skycast fav [add\|remove\|list]`                     | Favori yerler                                                  |
 | `skycast cache [clear\|path]`                         | Önbellekteki cevaplar                                          |
 | `skycast completion <bash\|zsh\|fish>`                | Kabuk tamamlama betiği                                         |
@@ -220,6 +220,7 @@ metric|imperial`, `--lang tr|en`, `--json`, `--compact`, `--no-color`,
 ```sh
 skycast config set city İstanbul
 skycast config set units metric
+skycast config set theme light   # açık renkli terminal arka planı için
 skycast fav add "Paris, Fransa"
 skycast fav add Tokyo
 
@@ -235,9 +236,15 @@ seçileceğini anlatır. `--json`, `--format`, `--waybar` ve MCP tahmin yapmaz;
 bir program yerini kendisi söyler.
 
 Bir ayar şu sırayla seçilir: bayrak, ortam değişkeni (`SKYCAST_LANG`,
-`SKYCAST_UNITS`, `SKYCAST_ANIMATION`), kaydedilmiş değer, otomatik
-varsayılan. Dosyaların yeri ve bütün değişkenler
+`SKYCAST_UNITS`, `SKYCAST_ANIMATION`, `SKYCAST_THEME`), kaydedilmiş değer,
+otomatik varsayılan. Dosyaların yeri ve bütün değişkenler
 [İngilizce README'de](README.md#settings).
+
+Renkler koyu arka plan için seçildi. Açık renkli bir arka planda
+`config set theme light` daha koyu renklere geçer: metin beyazda da
+Solarized Light'ta da 4,5:1, resim 3:1 karşıtlıkla okunur, 256 renkte de.
+Arka planını `COLORFGBG` ile bildiren terminallerde (rxvt, Konsole) tema
+ayarsız da doğru seçilir; bildirmeyenlerde skycast koyu arka plan varsayar.
 
 ## Durum çubukları
 

@@ -1,6 +1,7 @@
 import type { UnitSystem } from '../core/models.ts';
 import { unitsForLocale } from '../core/units.ts';
 import { isLang, type Lang } from '../i18n/index.ts';
+import type { Theme } from '../renderers/paint.ts';
 import type { Io } from './io.ts';
 
 /** The user's locale as BCP 47 ("tr-TR"), from the environment or Intl. */
@@ -118,4 +119,35 @@ export function resolveAnimation({
 }): Animation {
   if (flag !== undefined) return flag ? 'always' : 'off';
   return animationEnv(env) ?? saved ?? 'on';
+}
+
+/** SKYCAST_THEME: dark or light. */
+export function themeEnv(env: Io['env']): Theme | undefined {
+  const value = env.SKYCAST_THEME?.trim().toLowerCase();
+  return value === 'dark' || value === 'light' ? value : undefined;
+}
+
+/**
+ * The background a terminal reports in COLORFGBG, as vim reads it: the
+ * last field is the background's colour number, light when it is 7 or 9
+ * to 15 ("0;15" is black on white). rxvt and Konsole set it; most
+ * terminals, macOS's among them, don't.
+ */
+export function terminalTheme(env: Io['env']): Theme | undefined {
+  const background = env.COLORFGBG?.split(';').at(-1)?.trim() ?? '';
+  if (!/^\d{1,2}$/.test(background) || Number(background) > 15)
+    return undefined;
+  const colour = Number(background);
+  return colour === 7 || colour >= 9 ? 'light' : 'dark';
+}
+
+/** SKYCAST_THEME, then the setting, then the terminal's word; dark by default. */
+export function resolveTheme({
+  env,
+  saved,
+}: {
+  readonly env: Io['env'];
+  readonly saved?: Theme | undefined;
+}): Theme {
+  return themeEnv(env) ?? saved ?? terminalTheme(env) ?? 'dark';
 }

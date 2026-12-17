@@ -151,6 +151,7 @@ describe('config store', () => {
       units: 'imperial',
       lang: 'tr',
       animation: 'always',
+      theme: 'light',
       favorites: [paris],
     }));
     expect(await store.load()).toEqual({
@@ -158,6 +159,7 @@ describe('config store', () => {
       units: 'imperial',
       lang: 'tr',
       animation: 'always',
+      theme: 'light',
       favorites: [paris],
     });
     expect(JSON.parse(readFileSync(store.path, 'utf8'))).toMatchObject({
@@ -169,14 +171,14 @@ describe('config store', () => {
     const path = file();
     writeFileSync(
       path,
-      JSON.stringify({ version: 1, favorites: [], theme: 'dark' })
+      JSON.stringify({ version: 1, favorites: [], font: 'mono' })
     );
     expect(await createConfigStore(path).load()).toEqual({ favorites: [] });
   });
 
   it('keeps keys from newer versions when it writes', async () => {
     const path = file();
-    const newer = { theme: 'dawn', status: { format: '{temp}' } };
+    const newer = { font: 'serif', status: { format: '{temp}' } };
     writeFileSync(
       path,
       JSON.stringify({ version: 1, units: 'imperial', favorites: [], ...newer })
@@ -199,7 +201,7 @@ describe('config store', () => {
     const path = file();
     writeFileSync(
       path,
-      JSON.stringify({ version: 1, favorites: [paris], theme: 'dawn' })
+      JSON.stringify({ version: 1, favorites: [paris], font: 'serif' })
     );
     await createConfigStore(path).reset();
     expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({
@@ -243,12 +245,13 @@ describe('config store', () => {
         units: 'Metric',
         lang: 'tr',
         animation: 'always',
+        theme: 'neon',
         favorites: [paris, { name: 'x' }],
       })
     );
     expect(await createConfigStore(path).salvage()).toEqual({
       config: { lang: 'tr', animation: 'always', favorites: [paris] },
-      dropped: ['units', 'favorites.1'],
+      dropped: ['units', 'theme', 'favorites.1'],
     });
   });
 

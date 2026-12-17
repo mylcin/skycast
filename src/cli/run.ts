@@ -195,7 +195,7 @@ export async function run(
       io,
       hooks,
       options: globalsOf(command),
-      saved: { units: saved.units, lang: saved.lang },
+      saved: { units: saved.units, lang: saved.lang, theme: saved.theme },
       cache: fileCache,
       ...(cacheFirst && refreshLater && { onExpired: refreshLater }),
     });

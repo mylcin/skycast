@@ -281,7 +281,7 @@ export const en: Messages = {
       city: 'place name; add the country to be precise: "Paris, France"',
       cities: 'two or more places; quote names with spaces',
       shell: 'bash, zsh or fish',
-      key: 'city, units, lang or animation',
+      key: 'city, units, lang, animation or theme',
       value: 'the new value',
       favorite: 'name or number from "fav list"',
     },

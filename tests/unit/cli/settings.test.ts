@@ -3,10 +3,13 @@ import {
   animationEnv,
   resolveAnimation,
   resolveLang,
+  resolveTheme,
   resolveUnits,
   scanLang,
   systemLocale,
   systemTimeZone,
+  terminalTheme,
+  themeEnv,
 } from '../../../src/cli/settings.ts';
 
 describe('systemLocale', () => {
@@ -124,5 +127,45 @@ describe('resolveAnimation', () => {
     expect(resolveAnimation({ flag: true, env: {}, saved: 'off' })).toBe(
       'always'
     );
+  });
+});
+
+describe('resolveTheme', () => {
+  it('reads SKYCAST_THEME and ignores what it can’t read', () => {
+    expect(themeEnv({ SKYCAST_THEME: 'light' })).toBe('light');
+    expect(themeEnv({ SKYCAST_THEME: ' Dark ' })).toBe('dark');
+    for (const value of ['', 'solarized', undefined])
+      expect(themeEnv({ SKYCAST_THEME: value })).toBeUndefined();
+  });
+
+  it('reads the background from COLORFGBG as vim does', () => {
+    const theme = (value?: string) => terminalTheme({ COLORFGBG: value });
+    // White, light grey and the bright colours are light backgrounds.
+    for (const value of ['0;15', '0;7', '11;9', '0;default;15', '0;15 '])
+      expect(theme(value), value).toBe('light');
+    // Black, the dark colours and dark grey (8).
+    for (const value of ['15;0', '7;4', '15;8', '15;default;0'])
+      expect(theme(value), value).toBe('dark');
+    // Words, the 256-colour range and nothing at all say nothing.
+    for (const value of [
+      'default;default',
+      '0;16',
+      '0;255',
+      '',
+      '15;',
+      undefined,
+    ])
+      expect(theme(value), String(value)).toBeUndefined();
+  });
+
+  it('takes SKYCAST_THEME, then the setting, then the terminal; dark by default', () => {
+    const light = { COLORFGBG: '0;15' };
+    expect(resolveTheme({ env: {} })).toBe('dark');
+    expect(resolveTheme({ env: light })).toBe('light');
+    expect(resolveTheme({ env: light, saved: 'dark' })).toBe('dark');
+    expect(resolveTheme({ env: {}, saved: 'light' })).toBe('light');
+    expect(
+      resolveTheme({ env: { ...light, SKYCAST_THEME: 'dark' }, saved: 'light' })
+    ).toBe('dark');
   });
 });

@@ -202,6 +202,14 @@ export function airAsIfFetchedAt(point: Json, now: Date): Json {
 /** Places whose forecast never arrives, to test Ctrl+C and timeouts. */
 export const HANGING_LATITUDE = '-89.9';
 
+/**
+ * Places whose forecast arrives late, as on a busy CI runner: long enough
+ * after the request for the spinner to come up (200 ms) and draw a few
+ * frames before the report.
+ */
+export const SLOW_LATITUDE = '-89.8';
+export const SLOW_MS = 600;
+
 export interface FixtureServer {
   readonly url: string;
   readonly forecastUrl: string;
@@ -246,6 +254,12 @@ export async function startFixtureServer(
     if (url.pathname === '/v1/forecast') {
       const latitudes = url.searchParams.get('latitude')?.split(',') ?? [];
       if (latitudes.includes(HANGING_LATITUDE)) return; // never answer
+      if (latitudes.includes(SLOW_LATITUDE)) {
+        setTimeout(() => {
+          if (!response.destroyed) send(200, fetched(istanbul, now()));
+        }, SLOW_MS);
+        return;
+      }
       const at = now();
       if (latitudes.length <= 1) {
         send(200, fetched(istanbul, at));

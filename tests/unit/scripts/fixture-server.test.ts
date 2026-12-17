@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   asIfFetchedAt,
+  SLOW_LATITUDE,
+  SLOW_MS,
   startFixtureServer,
   withCondition,
   withDaylight,
@@ -102,6 +104,23 @@ describe('withCondition', () => {
         `${server.forecastUrl}?latitude=41.01,48.85,40.71&longitude=28.95,2.35,-74.01`
       ).then(response => response.json())) as unknown[];
       expect(many.map(code)).toEqual([73, 3, 53]);
+    } finally {
+      await server.close();
+    }
+  });
+});
+
+describe('the slow latitude', () => {
+  it('answers late enough for the spinner to come up, with Istanbul', async () => {
+    const server = await startFixtureServer();
+    try {
+      const start = performance.now();
+      const body = (await fetch(
+        `${server.forecastUrl}?latitude=${SLOW_LATITUDE}&longitude=0`
+      ).then(response => response.json())) as { latitude: unknown };
+      // A timer can fire a millisecond early; never more.
+      expect(performance.now() - start).toBeGreaterThanOrEqual(SLOW_MS - 2);
+      expect(body.latitude).toBe(41); // Istanbul, as saved
     } finally {
       await server.close();
     }

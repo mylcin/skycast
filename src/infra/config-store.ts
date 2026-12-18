@@ -25,7 +25,8 @@ const fields = {
   city: location,
   units: z.enum(['metric', 'imperial']),
   lang: z.enum(['en', 'tr']),
-  animation: z.enum(['on', 'off']),
+  animation: z.enum(['on', 'always', 'off']),
+  theme: z.enum(['dark', 'light']),
 } as const;
 
 const KNOWN_KEYS = new Set(['version', 'favorites', ...Object.keys(fields)]);
@@ -44,8 +45,10 @@ export interface Config {
   readonly city?: Location;
   readonly units?: UnitSystem;
   readonly lang?: 'en' | 'tr';
-  /** Animated weather in `now`; off unless turned on. */
-  readonly animation?: 'on' | 'off';
+  /** When `now` animates: on (when the weather is new), always or off. */
+  readonly animation?: 'on' | 'always' | 'off';
+  /** The terminal's background, when skycast can't tell. */
+  readonly theme?: 'dark' | 'light';
   readonly favorites: readonly Location[];
 }
 
@@ -116,7 +119,8 @@ export function createConfigStore(path: string): ConfigStore {
     let city: Location | undefined;
     let units: UnitSystem | undefined;
     let lang: 'en' | 'tr' | undefined;
-    let animation: 'on' | 'off' | undefined;
+    let animation: 'on' | 'always' | 'off' | undefined;
+    let theme: 'dark' | 'light' | undefined;
     const invalid = (key: string): void => {
       if (strict) throw new ConfigError(path, 'invalid-value', key);
       dropped.push(key);
@@ -142,6 +146,11 @@ export function createConfigStore(path: string): ConfigStore {
       if (result.success) animation = result.data;
       else invalid('animation');
     }
+    if (raw.theme !== undefined) {
+      const result = fields.theme.safeParse(raw.theme);
+      if (result.success) theme = result.data;
+      else invalid('theme');
+    }
 
     let favorites: Location[] = [];
     const list = raw.favorites ?? [];
@@ -163,6 +172,7 @@ export function createConfigStore(path: string): ConfigStore {
         ...(units && { units }),
         ...(lang && { lang }),
         ...(animation && { animation }),
+        ...(theme && { theme }),
       },
       dropped,
     };

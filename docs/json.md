@@ -102,8 +102,10 @@
   `snowfallSum` and `windGustsMax`.
 - `now` and `air` print air quality: `current` with both indices (each a
   `value`, a `level` and a `description`) and the pollutants in µg/m³, and
-  `daily` with each day's worst hour and `pollen` by kind (`grains` and
-  `level`, or `null` outside Europe). In `now` it is the `air` field,
+  `daily` with each day's worst hour (`europeanAqiMax` and `usAqiMax`,
+  each with the `time` it comes; today's counts only the hours still
+  ahead) and `pollen` by kind (`grains` and `level`, or `null` outside
+  Europe). In `now` it is the `air` field,
   `null` when that request failed.
 - `now` also prints `tips` (`umbrella`, `sunscreen` or `jacket`) and
   `advisories` (`frost`, `ice`, `heat` or `dust`, each with

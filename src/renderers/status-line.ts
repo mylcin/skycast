@@ -113,7 +113,9 @@ const PRESETS: Readonly<Record<string, StatusFormat>> = {
  * @throws StatusFormatError for a code skycast doesn't know.
  */
 export function parseStatusFormat(spec: string): StatusFormat {
-  const preset = PRESETS[spec.trim()];
+  // Own keys only: "valueOf" or "__proto__" is text, not Object's own member.
+  const name = spec.trim();
+  const preset = Object.hasOwn(PRESETS, name) ? PRESETS[name] : undefined;
   if (preset) return preset;
   const source = spec.endsWith('\\n') ? spec.slice(0, -2) : spec;
   const parts: StatusPart[] = [];

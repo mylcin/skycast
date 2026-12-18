@@ -4,23 +4,33 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The Release workflow starts it on the version pull request, which
+  # pull_request doesn't (see release.yml).
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A new push makes a branch's older run moot, but every commit on main
+  # keeps its own result.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+# main's ruleset requires every job below by its name, except the macOS
+# test, and pull requests can't merge until those checks pass. Renaming a
+# job or changing a matrix changes the names, so update the ruleset's list
+# (Settings → Rules → Rulesets) in the same pull request. Otherwise every
+# pull request waits for a check that never reports.
 jobs:
   check:
     name: Lint, types, format, package
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -42,14 +52,14 @@ jobs:
     name: Build once
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - run: npm run build
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist
           path: dist
@@ -61,21 +71,30 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # Linux and Windows run every supported Node line. The tests need
+        # Node 22.18 or later, so the install job checks the oldest version
+        # package.json allows.
+        os: [ubuntu-latest, windows-latest]
         node: [22, 24, 26]
+        # macOS once: what differs there is the system (BSD script for the
+        # pseudo-terminal tests, paths), not the Node line, which Linux and
+        # Windows already cover. Hosted macOS runners are scarce, and every
+        # macOS job can wait in line or never start.
+        include:
+          - os: macos-latest
+            node: 24
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
           cache: npm
-      # Every supported Node line: 22 (maintenance LTS), 24 and 26 (LTS).
       - run: npm ci
       - name: Shells for completion syntax checks
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y zsh fish
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: dist
           path: dist
@@ -88,37 +107,58 @@ jobs:
     name: Coverage
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - run: npm run coverage
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage
           path: coverage
           retention-days: 7
 
   install:
-    name: Install the tarball (${{ matrix.os }})
+    name: Install the tarball (${{ matrix.os }}, oldest Node)
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # npm links a global bin the same way on macOS as on Linux; Windows
+        # gets its own .cmd shim.
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - run: npm pack
-      - name: Install globally into a scratch prefix and run it
+      # Packed with the dev tools above, run on the oldest Node that
+      # "engines" allows, which no other job uses.
+      - name: Oldest Node that package.json allows
+        id: engines
         shell: bash
         run: |
+          range=$(node -p "require('./package.json').engines.node")
+          version=${range#>=}
+          if ! [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::engines.node is \"$range\"; expected >=X.Y.Z"
+            exit 1
+          fi
+          echo "node=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ steps.engines.outputs.node }}
+      - name: Install globally into a scratch prefix and run it
+        shell: bash
+        env:
+          OLDEST: ${{ steps.engines.outputs.node }}
+        run: |
+          [ "$(node --version)" = "v$OLDEST" ] || { echo "::error::running $(node --version), not v$OLDEST"; exit 1; }
           prefix="$RUNNER_TEMP/prefix"
           npm install --global --prefix "$prefix" ./skycast-*.tgz
           if [ "$RUNNER_OS" = "Windows" ]; then bin="$prefix/skycast.cmd"; else bin="$prefix/bin/skycast"; fi

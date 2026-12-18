@@ -1,5 +1,12 @@
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { localClock, sunTimesOn } from '../../../src/core/sun.ts';
+import {
+  localClock,
+  moonPosition,
+  sunPosition,
+  sunTimes,
+  sunTimesOn,
+} from '../../../src/core/sun.ts';
 
 const istanbul = { latitude: 41.0138, longitude: 28.9497 };
 const clock = (ms: number | null, offset: number): string | null =>
@@ -53,6 +60,77 @@ describe('sun times', () => {
     );
     expect(localClock(Date.parse('2026-12-13T06:00:00Z'), 19_800)).toBe(
       '11:30'
+    );
+  });
+});
+
+describe('the sky, anywhere and at any time', () => {
+  const HOUR = 3_600_000;
+  const anywhere = fc.record({
+    latitude: fc.double({ min: -90, max: 90, noNaN: true }),
+    longitude: fc.double({ min: -180, max: 180, noNaN: true }),
+  });
+  // SunCalc's series are fitted around 2000; a century either side is plenty.
+  const instant = fc.integer({
+    min: Date.parse('1950-01-01'),
+    max: Date.parse('2100-01-01'),
+  });
+
+  it('puts the sun and the moon above or below a compass bearing', () => {
+    fc.assert(
+      fc.property(instant, anywhere, (at, place) => {
+        for (const body of [sunPosition(at, place), moonPosition(at, place)]) {
+          expect(body.elevation).toBeGreaterThanOrEqual(-90);
+          expect(body.elevation).toBeLessThanOrEqual(90);
+          expect(body.azimuth).toBeGreaterThanOrEqual(0);
+          expect(body.azimuth).toBeLessThan(360);
+        }
+      })
+    );
+  });
+
+  it('keeps the day’s events in order around the right noon', () => {
+    fc.assert(
+      fc.property(instant, anywhere, (at, place) => {
+        const t = sunTimes(at, place);
+        // Each pair happens together or not at all: polar day and night.
+        for (const [morning, evening] of [
+          [t.dawn, t.dusk],
+          [t.sunrise, t.sunset],
+          [t.goldenHourEnd, t.goldenHour],
+        ]) {
+          expect(morning === null).toBe(evening === null);
+        }
+        const events = [
+          t.dawn,
+          t.sunrise,
+          t.goldenHourEnd,
+          t.solarNoon,
+          t.goldenHour,
+          t.sunset,
+          t.dusk,
+        ].filter(event => event !== null);
+        for (let i = 1; i < events.length; i++) {
+          expect(events[i - 1]).toBeLessThan(events[i]!);
+        }
+        expect(Math.abs(t.solarNoon - at)).toBeLessThan(12.5 * HOUR);
+      })
+    );
+  });
+
+  it('has the sun on the horizon at sunrise and sunset', () => {
+    fc.assert(
+      fc.property(instant, anywhere, (at, place) => {
+        const { sunrise, sunset } = sunTimes(at, place);
+        for (const moment of [sunrise, sunset]) {
+          if (moment === null) continue;
+          // -0.833° is the horizon with refraction and the sun's radius.
+          // sunTimes and sunPosition drift apart by about 0.01° a year from
+          // 2000 (SunCalc's sidereal and solar rates), hence the 1°.
+          const { elevation } = sunPosition(moment, place);
+          expect(Math.abs(elevation + 0.833)).toBeLessThan(1);
+        }
+      })
     );
   });
 });

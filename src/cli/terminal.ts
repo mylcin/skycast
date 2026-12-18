@@ -29,6 +29,10 @@ export function colorLevel(
 }
 
 function depthLevel(stream: OutputStream, env: Env): ColorLevel {
+  // COLORTERM first, as supports-color does: Node answers 256 for
+  // Terminal.app before it reads COLORTERM, but the Terminal in macOS 26
+  // draws 24-bit colour and says so there.
+  if (env.COLORTERM === 'truecolor' || env.COLORTERM === '24bit') return 3;
   const depth = stream.getColorDepth?.(env) ?? 1;
   if (depth >= 24) return 3;
   if (depth >= 8) return 2;

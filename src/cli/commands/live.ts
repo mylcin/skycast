@@ -1,12 +1,12 @@
 import { CancelledError, UsageError } from '../../core/errors.ts';
-import type { Location, WeatherReport } from '../../core/models.ts';
+import type { WeatherReport } from '../../core/models.ts';
 import { simulate, type Simulation } from '../../core/simulate.ts';
 import type { ForecastRequest } from '../../providers/types.ts';
 import { hasSkyColours } from '../../renderers/current.ts';
 import { liveCells, liveFits, livePanel } from '../../renderers/live.ts';
 import type { Sky } from '../../renderers/sky.ts';
 import { truncate } from '../../renderers/text.ts';
-import { locate, type PlaceInput } from '../locate.ts';
+import { locate, type Fallback, type PlaceInput } from '../locate.ts';
 import { paintRows, type ScreenRow } from '../painter.ts';
 import { CLEAR_SCREEN, createScreen, HOME, onRestore } from '../screen.ts';
 import type { Session } from '../session.ts';
@@ -22,8 +22,6 @@ export const REFRESH_MS = 10 * 60_000;
 /** q, Esc on its own (not an arrow key's escape sequence) and Ctrl+C. */
 const QUIT_KEYS = new Set(['q', 'Q', '\u001b', '\u0003']);
 const REQUEST: ForecastRequest = { current: true, days: 1, hours: 12 };
-
-type Fallback = () => Location | undefined;
 
 /**
  * `skycast live`: the weather full screen until q, Esc or Ctrl+C. Draws on

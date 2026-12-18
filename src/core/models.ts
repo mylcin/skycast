@@ -113,9 +113,15 @@ export interface Forecast {
 }
 
 export interface Attribution {
+  /** The full credit, in JSON. */
   readonly text: string;
   readonly url: string;
   readonly license?: string;
+  /**
+   * Who the short line under each view names. Sources that share a name
+   * share it once there.
+   */
+  readonly names: readonly string[];
 }
 
 export interface Freshness {
@@ -157,9 +163,15 @@ export interface AirNow {
 /** One day of the air-quality forecast. */
 export interface AirDay {
   readonly date: LocalDate;
-  /** The day's worst hour. */
+  /**
+   * The day's worst hour; today, the worst from the current hour on, since
+   * the hours already past forecast nothing.
+   */
   readonly europeanAqiMax: number | null;
   readonly usAqiMax: number | null;
+  /** When those worst hours come (the first of equals); null without them. */
+  readonly europeanAqiMaxTime: LocalDateTime | null;
+  readonly usAqiMaxTime: LocalDateTime | null;
   /**
    * Daily mean in grains/m³, the figure pollen classes are defined for;
    * null where there is no pollen forecast.

@@ -1,6 +1,7 @@
 import type { UnitSystem } from '../core/models.ts';
 import { unitsForLocale } from '../core/units.ts';
 import { isLang, type Lang } from '../i18n/index.ts';
+import type { Theme } from '../renderers/paint.ts';
 import type { Io } from './io.ts';
 
 /** The user's locale as BCP 47 ("tr-TR"), from the environment or Intl. */
@@ -86,16 +87,27 @@ export function resolveUnits({
   return saved ?? unitsForLocale(systemLocale(env), systemTimeZone(env));
 }
 
-/** SKYCAST_ANIMATION as on or off: 1, on, true, yes; 0, off, false, no. */
-export function animationEnv(env: Io['env']): 'on' | 'off' | undefined {
+/**
+ * When `now` animates its picture: `on` when the weather is new to you (see
+ * seen.ts), `always` every time, `off` never. A weather tool runs several
+ * times a day, and the prompt waits while the picture plays.
+ */
+export type Animation = 'on' | 'always' | 'off';
+
+/** SKYCAST_ANIMATION: 1, on, true, yes; 0, off, false, no; or always. */
+export function animationEnv(env: Io['env']): Animation | undefined {
   const value = env.SKYCAST_ANIMATION?.trim().toLowerCase();
   if (value === undefined || value === '') return undefined;
   if (['1', 'on', 'true', 'yes'].includes(value)) return 'on';
   if (['0', 'off', 'false', 'no'].includes(value)) return 'off';
+  if (value === 'always') return 'always';
   return undefined;
 }
 
-/** --animate or --no-animate, then SKYCAST_ANIMATION, then the setting; on by default. */
+/**
+ * --animate (every time) or --no-animate, then SKYCAST_ANIMATION, then the
+ * setting; on by default.
+ */
 export function resolveAnimation({
   flag,
   env,
@@ -103,8 +115,39 @@ export function resolveAnimation({
 }: {
   readonly flag?: boolean | undefined;
   readonly env: Io['env'];
-  readonly saved?: 'on' | 'off' | undefined;
-}): boolean {
-  if (flag !== undefined) return flag;
-  return (animationEnv(env) ?? saved ?? 'on') === 'on';
+  readonly saved?: Animation | undefined;
+}): Animation {
+  if (flag !== undefined) return flag ? 'always' : 'off';
+  return animationEnv(env) ?? saved ?? 'on';
+}
+
+/** SKYCAST_THEME: dark or light. */
+export function themeEnv(env: Io['env']): Theme | undefined {
+  const value = env.SKYCAST_THEME?.trim().toLowerCase();
+  return value === 'dark' || value === 'light' ? value : undefined;
+}
+
+/**
+ * The background a terminal reports in COLORFGBG, as vim reads it: the
+ * last field is the background's colour number, light when it is 7 or 9
+ * to 15 ("0;15" is black on white). rxvt and Konsole set it; most
+ * terminals, macOS's among them, don't.
+ */
+export function terminalTheme(env: Io['env']): Theme | undefined {
+  const background = env.COLORFGBG?.split(';').at(-1)?.trim() ?? '';
+  if (!/^\d{1,2}$/.test(background) || Number(background) > 15)
+    return undefined;
+  const colour = Number(background);
+  return colour === 7 || colour >= 9 ? 'light' : 'dark';
+}
+
+/** SKYCAST_THEME, then the setting, then the terminal's word; dark by default. */
+export function resolveTheme({
+  env,
+  saved,
+}: {
+  readonly env: Io['env'];
+  readonly saved?: Theme | undefined;
+}): Theme {
+  return themeEnv(env) ?? saved ?? terminalTheme(env) ?? 'dark';
 }

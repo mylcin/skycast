@@ -10,6 +10,7 @@ Turkish.
 [![npm](https://img.shields.io/npm/v/skycast)](https://www.npmjs.com/package/skycast)
 [![Node](https://img.shields.io/node/v/skycast)](https://nodejs.org)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/mylcin/skycast/badge)](https://scorecard.dev/viewer/?uri=github.com/mylcin/skycast)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18241/badge)](https://www.bestpractices.dev/projects/18241)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 ```sh
@@ -61,14 +62,15 @@ npx skycast Istanbul
   and presets, so a tmux or Waybar line moves over unchanged. It answers
   from the cache at once and refreshes it in the background.
 - **Remembers you.** A default place, favourites, units and language. Plain
-  `skycast` shows your places.
+  `skycast` shows your places, and before you save any, the place your time
+  zone is named after.
 - **Keeps working offline, briefly.** Answers are cached for 10 minutes and
   shown with a notice for up to a day when the network is down.
 - **English and Turkish.** Everything, from weather descriptions to error
   messages and help.
 - **No telemetry.** skycast sends nothing but the weather requests:
   coordinates, and the place names you look up, go to Open-Meteo. No
-  analytics, no accounts.
+  analytics, no accounts, no IP lookup.
 
 ## How it compares
 
@@ -109,7 +111,7 @@ skycast now "Paris, France"
 skycast now --lat 41.01 --lon 28.95
 ```
 
-<img src="docs/now.svg" alt="skycast now Istanbul: an ASCII cloud next to the current temperature, wind, humidity, air quality, today's range and sun times" width="740">
+<img src="docs/now.svg" alt="skycast now Istanbul at sunset: a pixel sky with orange clouds and the setting sun next to the current temperature, wind, humidity, UV, air quality, today's range and sun times" width="740">
 
 ### Daily forecast
 
@@ -151,15 +153,16 @@ EAQI 52 · US AQI 119 Unhealthy for sensitive groups
 PM2.5 32.0 µg/m³ · PM10 45.6 µg/m³ · NO₂ 46.7 µg/m³ · Ozone 10.0 µg/m³
 Dust 0.0 µg/m³
 
-Today     Extremely poor · peak EAQI 122
-Tomorrow  Extremely poor · peak EAQI 116
+Today     Extremely poor · peak EAQI 122 at 23:00
+Tomorrow  Extremely poor · peak EAQI 116 at 00:00
 
 Pollen  Today     Tomorrow
 Birch   high      very high
 Grass   moderate  moderate
 ```
 
-The European index comes first, the US one with `--units imperial`.
+Today's peak counts the hours still ahead. The European index comes first,
+the US one with `--units imperial`.
 Pollen is forecast for Europe only, in season. `now` asks for air quality
 alongside the forecast and leaves the line out if that request fails
 (`--verbose` says why); `--format` and `--compact` don't ask for it.
@@ -167,10 +170,11 @@ alongside the forecast and leaves the line out if that request fails
 ### Animation
 
 ```sh
-skycast now Istanbul                # plays for four seconds; any key ends it
-skycast now Istanbul --no-animate   # once without it
-skycast config set animation off    # never
-skycast live Istanbul               # full screen; q, Esc or Ctrl+C quits
+skycast now Istanbul                  # plays when the weather is new; any key ends it
+skycast now Istanbul --animate        # plays this time, new or not
+skycast now Istanbul --no-animate     # once without it
+skycast config set animation always   # every time; off for never
+skycast live Istanbul                 # full screen; q, Esc or Ctrl+C quits
 ```
 
 In a terminal with 256 colours or more and Unicode, the picture is a
@@ -182,16 +186,24 @@ cover, how hard it rains or snows, hail, fog and lying snow. With fewer
 colours, `--ascii`, `NO_COLOR` or under 73 columns you get the ASCII
 picture instead.
 
+It plays when the weather is new to you: the first time you look at a
+place on its own calendar day, and again when the kind of weather changes,
+such as rain starting or stopping, snow or fog. Night falling isn't news.
+What `now` last showed for each place is kept in the cache folder, and
+`cache clear` forgets it. `--simulate` plays every time.
+
 The animated view prints the whole static report first, then changes only
-the cells of the picture that move, in place, 20 times a second, and stops
-on its last frame, or as soon as you press a key (Ctrl+C included, which
-here is no error), so what stays on screen is the same as without it. What
-you type meanwhile isn't echoed over the picture. It never runs in a pipe,
-without a keyboard on stdin, in CI, with `TERM=dumb`, or with `--json`,
-`--compact`, `--format` or `--waybar`, and skips itself when the report is
-taller than the window. `--no-animate` or `SKYCAST_ANIMATION=0` turns it
-off for one run and `config set animation off` for good, which is worth
-doing if your shell runs skycast every time it starts.
+the cells of the picture that move, in place, 20 times a second for under
+two seconds, and stops on its last frame, or as soon as you press a key
+(Ctrl+C included, which here is no error), so what stays on screen is the
+same as without it. What you type meanwhile isn't echoed over the picture.
+It never runs in a pipe, without a keyboard on stdin, in CI, with
+`TERM=dumb`, or with `--json`, `--compact`, `--format` or `--waybar`, and
+skips itself when the report is taller than the window. `--no-animate` or
+`SKYCAST_ANIMATION=0` turns it off for one run and
+`config set animation off` for good; `--animate`,
+`SKYCAST_ANIMATION=always` and `config set animation always` play it every
+time.
 
 `skycast live` draws on the terminal's alternate screen, so your shell
 comes back as it was. It follows the window when you resize it and fetches
@@ -222,7 +234,7 @@ Cursor and VS Code, and the tools.
 skycast now İstanbul --lang tr
 ```
 
-<img src="docs/now-tr.svg" alt="The same current-weather view with Turkish labels" width="740">
+<img src="docs/now-tr.svg" alt="The same current-weather view with Turkish labels, under a clear night sky with stars and the full moon" width="740">
 
 ### Commands
 
@@ -236,7 +248,7 @@ skycast now İstanbul --lang tr
 | `skycast air [place]`                                 | Air quality now, today and tomorrow, and pollen                        |
 | `skycast live [place]`                                | Full-screen animated weather until you press `q`                       |
 | `skycast mcp`                                         | Weather tools for AI assistants, over MCP on stdio                     |
-| `skycast config [list\|get\|set\|unset\|reset\|path]` | Default place, units, language and animation                           |
+| `skycast config [list\|get\|set\|unset\|reset\|path]` | Default place, units, language, animation and theme                    |
 | `skycast fav [add\|remove\|list]`                     | Favourite places                                                       |
 | `skycast cache [clear\|path]`                         | Cached answers                                                         |
 | `skycast completion <bash\|zsh\|fish>`                | Shell completion script                                                |
@@ -274,12 +286,20 @@ skycast config set city Istanbul
 skycast config set units imperial
 skycast config set lang tr
 skycast config set animation off
+skycast config set theme light     # for a light terminal background
 skycast fav add "Paris, France"
 skycast fav add Tokyo
 
 skycast            # your default place in full, then favourites side by side
 skycast config     # what is set, and what is automatic
 ```
+
+Before you save a place, skycast uses the one your time zone is named
+after: Europe/Istanbul is Istanbul, America/New_York is New York. It says
+so on stderr, and only takes a place on the zone's clock. Zones such as
+`UTC` name no place, so plain `skycast` explains how to set one up instead.
+`--json`, `--format`, `--waybar` and MCP never guess: a program names its
+place.
 
 `config reset` clears the settings and keeps your favourites. A settings
 file that is no longer valid JSON is kept as `config.json.bak`. Changes are
@@ -292,6 +312,13 @@ system locale. Imperial units are the default only when both the locale
 and the time zone are American, because many people elsewhere keep an
 `en_US` locale.
 
+Colours are made for a dark background. On a light one,
+`config set theme light` switches to darker colours that keep text at 4.5:1
+contrast, and the picture at 3:1, on white and on Solarized Light, at 256
+colours as well as in full colour. Terminals that report their background in
+`COLORFGBG`, such as rxvt and Konsole, get the right theme without the
+setting; where it isn't set, skycast assumes a dark background.
+
 | Where        | Settings                        | Cache                          |
 | ------------ | ------------------------------- | ------------------------------ |
 | Linux, macOS | `~/.config/skycast/config.json` | `~/.cache/skycast`             |
@@ -301,10 +328,12 @@ and the time zone are American, because many people elsewhere keep an
 | Variable                                                                   | Effect                                            |
 | -------------------------------------------------------------------------- | ------------------------------------------------- |
 | `SKYCAST_LANG`, `SKYCAST_UNITS`                                            | Language and units, below the flags               |
-| `SKYCAST_ANIMATION`                                                        | `1` or `0`: animation on or off, below the flags  |
+| `SKYCAST_ANIMATION`                                                        | `1`, `0` or `always`, below the flags             |
+| `SKYCAST_THEME`                                                            | `dark` or `light`: the colours, above `COLORFGBG` |
 | `SKYCAST_CONFIG_DIR`, `SKYCAST_CACHE_DIR`                                  | Where settings and cache live                     |
 | `SKYCAST_FORECAST_URL`, `SKYCAST_GEOCODING_URL`, `SKYCAST_AIR_QUALITY_URL` | Another Open-Meteo server, e.g. a self-hosted one |
 | `NO_COLOR`, `FORCE_COLOR`                                                  | Turn colour off, or force it on for pipes         |
+| `COLORFGBG`                                                                | Set by some terminals: picks the theme            |
 | `COLUMNS`                                                                  | Layout width                                      |
 
 ## Scripting
@@ -471,7 +500,8 @@ Weather data comes from [Open-Meteo](https://open-meteo.com/), air quality
 and pollen from the Copernicus Atmosphere Monitoring Service (CAMS) through
 Open-Meteo, and place names from [GeoNames](https://www.geonames.org/), all
 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). skycast credits
-them under every result, and in the `attribution` field of JSON output.
+them in one short line under every result (Open-Meteo asks for the credit
+next to its data), and in full in the `attribution` field of JSON output.
 `--compact` and `now --format`, meant for status bars, leave the credit
 line out.
 

@@ -80,7 +80,7 @@
     "@commitlint/cli": "^21.2.3",
     "@commitlint/config-conventional": "^21.2.3",
     "@eslint/js": "^10.0.1",
-    "@inquirer/select": "^5.2.5",
+    "@inquirer/select": "^7.0.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@types/node": "~22.19.0",
     "@vitest/coverage-v8": "~5.1.2",

@@ -11,6 +11,7 @@ import { visibleWidth } from '../../../src/renderers/text.ts';
 import {
   compareReports,
   context,
+  airReport,
   decemberReport,
   istanbulReport,
 } from '../../helpers/reports.ts';
@@ -140,9 +141,31 @@ describe('content', () => {
       await istanbulReport(),
       context({ width: 120 })
     );
-    expect(output).toContain('Weather data by Open-Meteo.com');
-    expect(output).toContain('GeoNames.org');
-    expect(output).toContain('CC BY 4.0');
+    expect(stripVTControlCharacters(output)).toContain(
+      'Data: Open-Meteo.com · GeoNames.org · CC BY 4.0\n'
+    );
+  });
+
+  it('names Open-Meteo once when the air line is shown too', async () => {
+    const output = stripVTControlCharacters(
+      renderCurrent(await decemberReport(), context({ width: 120 }), {
+        air: await airReport(),
+      })
+    );
+    expect(output).toContain('Air quality moderate');
+    expect(output).toContain(
+      'Data: Open-Meteo.com · GeoNames.org · CAMS (Copernicus) · CC BY 4.0\n'
+    );
+  });
+
+  it('credits in Turkish too', async () => {
+    const output = renderCurrent(
+      await istanbulReport(),
+      context({ width: 120, lang: 'tr' })
+    );
+    expect(stripVTControlCharacters(output)).toContain(
+      'Veri: Open-Meteo.com · GeoNames.org · CC BY 4.0\n'
+    );
   });
 
   it('hides UV at night when it is zero', async () => {
@@ -171,7 +194,7 @@ describe('content', () => {
     );
     const empty = renderHourly({ ...report, hourly: [] }, context());
     expect(empty).toContain('No data for this period yet.');
-    expect(empty).toContain('Weather data by Open-Meteo.com');
+    expect(empty).toContain('Data: Open-Meteo.com');
   });
 
   it('labels an unnamed point by its coordinates', async () => {

@@ -13,9 +13,10 @@ nvm use          # Node 22.18 or later: the build and release tools need it
 npm install      # also installs the git hooks (lefthook)
 ```
 
-The published CLI supports Node 22.13 and later, and CI tests it on
-Node 22, 24 and 26 on Linux, macOS and Windows. The development tools need
-Node 22.18 or later.
+The published CLI supports Node 22.13 and later. CI tests it on Node 22,
+24 and 26 on Linux and Windows and on Node 24 on macOS, and installs and
+runs the packed tarball on Node 22.13. The development tools need Node
+22.18 or later.
 
 ## Everyday commands
 
@@ -142,9 +143,14 @@ Releases are automated with [Changesets](https://github.com/changesets/changeset
    opens or updates a "chore: version packages" pull request. It bumps the
    version in `package.json`, `package-lock.json` and `server.json` and
    updates `CHANGELOG.md` (`npm run version-packages`).
+   That pull request is opened with the workflow's own token, which starts
+   no workflows, so the Release workflow starts CI on it by hand.
 2. Merging that pull request publishes to npm from GitHub Actions, through
    npm trusted publishing. No npm token is stored, and each release gets a
-   provenance statement.
+   provenance statement. The workflow then packs the version again, checks
+   the tarball is the one npm has, and attaches it to the GitHub release
+   with a signed build provenance attestation
+   (`skycast-<version>.tgz.intoto.jsonl`).
 3. After npm has the release, the MCP Registry entry is updated from
    `server.json` with `mcp-publisher publish`, signed in with GitHub.
 

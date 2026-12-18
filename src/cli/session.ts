@@ -4,13 +4,13 @@ import type { UnitSystem } from '../core/models.ts';
 import { getMessages, type Lang, type Messages } from '../i18n/index.ts';
 import type { Cache } from '../infra/cache.ts';
 import type { RenderContext } from '../renderers/context.ts';
-import { createPaint, type Paint } from '../renderers/paint.ts';
+import { createPaint, type Paint, type Theme } from '../renderers/paint.ts';
 import { getSymbols } from '../renderers/symbols.ts';
 import { createServices, type Services } from './container.ts';
 import { abortableSleep } from '../infra/http.ts';
 import type { Hooks, InputStream, Io, OutputStream } from './io.ts';
 import { choosePlace } from './prompt.ts';
-import { resolveLang, resolveUnits } from './settings.ts';
+import { resolveLang, resolveTheme, resolveUnits } from './settings.ts';
 import { createSpinner, type Spinner } from './spinner.ts';
 import {
   colorLevel,
@@ -35,6 +35,7 @@ export interface GlobalOptions {
 export interface Saved {
   readonly units?: UnitSystem | undefined;
   readonly lang?: Lang | undefined;
+  readonly theme?: Theme | undefined;
 }
 
 /** Shared by every command for one run. */
@@ -173,7 +174,8 @@ export function createSession({
       symbols,
       // JSON never contains colour, whatever the terminal supports.
       paint: createPaint(
-        json ? 0 : colorLevel(io.stdout, io.env, options.color)
+        json ? 0 : colorLevel(io.stdout, io.env, options.color),
+        resolveTheme({ env: io.env, saved: saved.theme })
       ),
       width: terminalWidth(io.stdout, io.env),
     },

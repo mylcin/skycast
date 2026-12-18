@@ -57,6 +57,9 @@ export async function runCli(
     stdin: options.stdin ?? { isTTY: options.tty ?? false },
     env: {
       LANG: 'en_US.UTF-8',
+      // A zone named after no place: nothing is guessed from the machine's
+      // own zone, and units don't depend on it either.
+      TZ: 'UTC',
       SKYCAST_CONFIG_DIR: join(home, 'config'),
       SKYCAST_CACHE_DIR: join(home, 'cache'),
       // Windows Terminal: the same Unicode output as on Linux and macOS.

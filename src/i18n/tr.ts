@@ -27,6 +27,7 @@ export const tr: Messages = {
   ],
   today: 'Bugün',
   tomorrow: 'Yarın',
+  dataCredit: sources => `Veri: ${sources}`,
 
   conditions: {
     0: 'Açık',
@@ -126,7 +127,7 @@ export const tr: Messages = {
     likely: (what, when, probability) =>
       `${sentence(when)} itibarıyla ${what} olası (${probability})`,
     easing: (what, when, probability) =>
-      `${sentence(when)} itibarıyla ${what} azalıyor (${probability})`,
+      `${sentence(when)} itibarıyla ${what} azalıyor (sonra ${probability})`,
     gusts: (speed, when) =>
       `${sentence(when)} itibarıyla kuvvetli hamleler, en çok ${speed}`,
     warmer: (high, difference) => `Yarın daha sıcak: ${high} (${difference})`,
@@ -187,7 +188,7 @@ export const tr: Messages = {
 
   air: {
     title: 'Hava kalitesi',
-    label: 'Hava',
+    label: 'Hava kalitesi',
     europeanAqiLevels: {
       good: 'İyi',
       fair: 'Makul',
@@ -206,7 +207,7 @@ export const tr: Messages = {
     },
     europeanAqi: value => `EAQI ${value}`,
     usAqi: value => `ABD AQI ${value}`,
-    peak: index => `en yüksek ${index}`,
+    peak: (index, time) => `en yüksek ${index}${time ? `, saat ${time}` : ''}`,
     pm25: 'PM2,5',
     pm10: 'PM10',
     ozone: 'Ozon',
@@ -231,7 +232,9 @@ export const tr: Messages = {
     pollenLine: (kind, level) => `${kind} poleni ${level}`,
     noPollen:
       'Burada polen tahmini yok: CAMS polen tahminini yalnızca Avrupa için, mevsiminde yapıyor.',
+    pollenNone: 'Havada polen yok.',
     noData: 'Bu yer için hava kalitesi verisi yok.',
+    noReading: 'Bu saat için henüz ölçüm yok.',
   },
 
   live: {
@@ -243,7 +246,7 @@ export const tr: Messages = {
 
   cli: {
     description:
-      'Terminalde hava durumu: ASCII çizimler, renk kodlu tahminler ve şehirleri yan yana karşılaştırma.',
+      'Terminal, durum çubuğu ve yapay zekâ asistanları için hava durumu: verilerden çizilen gökyüzü, tahminler, hava kalitesi ve yerleri yan yana karşılaştırma. API anahtarı gerekmez.',
     headings: {
       'Usage:': 'Kullanım:',
       'Arguments:': 'Argümanlar:',
@@ -275,7 +278,8 @@ export const tr: Messages = {
         'durum çubukları için tek satır: wttr.in’in % kodları (%c %t %w …) ya da 1–4 hazır biçimleri',
       waybar:
         'Waybar özel modülü için JSON: --format satırı, ipucu metni ve CSS sınıfları',
-      animate: 'ayar ne derse desin resmi canlandır (yalnızca terminalde)',
+      animate:
+        'hava ya da ayar ne olursa olsun resmi canlandır (yalnızca terminalde)',
       noAnimate: 'ayar ne derse desin canlandırma',
       simulate: 'gerçek durum yerine bunu göster, demo için',
       night: 'geceymiş gibi göster',
@@ -284,7 +288,7 @@ export const tr: Messages = {
       city: 'yer adı; kesin olmak için ülkeyi ekleyin: "Paris, Fransa"',
       cities: 'iki ya da daha fazla yer; boşluk içerenleri tırnak içine alın',
       shell: 'bash, zsh ya da fish',
-      key: 'city, units, lang ya da animation',
+      key: 'city, units, lang, animation ya da theme',
       value: 'yeni değer',
       favorite: '"fav list" çıktısındaki ad ya da numara',
     },
@@ -337,6 +341,10 @@ export const tr: Messages = {
     hoursAgo: hours => `${hours} saat önce`,
     noCity:
       'Hangi yer? “skycast now İstanbul” deneyin ya da varsayılan bir yer seçin: “skycast config set city İstanbul”.',
+    placeFromTimeZone: (place, zone) =>
+      `Yer verilmedi: saat diliminize (${zone}) göre ${place} gösteriliyor. Kendi yerinizi “skycast config set city <yer>” ile seçin.`,
+    noPlaceInTimeZone: zone =>
+      `${zone} saat dilimi için gösterilecek bir yer yok`,
     latLonPair: '--lat ve --lon birlikte kullanılır.',
     cityOrCoordinates:
       'Ya bir yer adı ya da --lat/--lon verin, ikisini birden değil.',

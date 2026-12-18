@@ -19,10 +19,10 @@ import type {
 import type { Messages } from '../i18n/index.ts';
 import { footer, header } from './common.ts';
 import type { RenderContext } from './context.ts';
-import { formatDay, formatNumber } from './format.ts';
+import { formatDay, formatNumber, formatTime } from './format.ts';
 import type { JsonObject } from './json.ts';
 import { renderTable, type Column } from './table.ts';
-import { fitLine, joinFitting, truncate } from './text.ts';
+import { fitLine, joinFitting, truncate, visibleWidth } from './text.ts';
 
 /**
  * The index people know: the US AQI with imperial units, the European one
@@ -62,6 +62,8 @@ const primary = (now: AirNow, units: UnitSystem): number | null =>
   units === 'imperial' ? now.usAqi : now.europeanAqi;
 const primaryMax = (day: AirDay, units: UnitSystem): number | null =>
   units === 'imperial' ? day.usAqiMax : day.europeanAqiMax;
+const primaryMaxTime = (day: AirDay, units: UnitSystem): string | null =>
+  units === 'imperial' ? day.usAqiMaxTime : day.europeanAqiMaxTime;
 
 /** "YYYY-MM-DD" at the place. */
 export function airToday(report: AirReport, now: Date): string {
@@ -88,6 +90,8 @@ export function airLine(
   const reading =
     report.current && indexReading(primary(report.current, units), units, t);
   if (!reading) return null;
+  // "Air quality moderate": the level as a word in a sentence, like UV's.
+  const level = reading.level.toLocaleLowerCase(t.locale);
   const day = report.daily.find(entry => entry.date === today);
   const [worst] = day ? pollenOn(day) : [];
   const pollen =
@@ -102,7 +106,7 @@ export function airLine(
       : null;
   return fitLine(
     [
-      `${paint.dim(t.air.label)} ${paint.severity(reading.rank, reading.level)}`,
+      `${paint.dim(t.air.label)} ${paint.severity(reading.rank, level)}`,
       paint.dim(reading.text),
       ...(pollen ? [pollen] : []),
     ],
@@ -178,7 +182,8 @@ export function renderAir(
     ].filter((part): part is string => part !== null);
     body.push(...joinFitting(pollutants, sep, ctx.width));
   } else {
-    body.push(paint.dim(t.air.noData));
+    const later = report.daily.some(day => primaryMax(day, units) !== null);
+    body.push(paint.dim(later ? t.air.noReading : t.air.noData));
   }
 
   const days = report.daily;
@@ -189,16 +194,18 @@ export function renderAir(
     body.push('');
     for (const day of days) {
       const worst = indexReading(primaryMax(day, units), units, t);
-      if (!worst) continue;
+      const time = primaryMaxTime(day, units);
+      if (!worst || !time) continue;
+      const band = `${paint.bold(formatDay(day.date, today, t).padEnd(label))}  ${paint.severity(worst.rank, worst.level)}`;
+      // The hour of the peak where it fits, else the peak alone.
+      const full = [
+        band,
+        paint.dim(t.air.peak(worst.text, formatTime(time, day.date))),
+      ].join(sep);
       body.push(
-        fitLine(
-          [
-            `${paint.bold(formatDay(day.date, today, t).padEnd(label))}  ${paint.severity(worst.rank, worst.level)}`,
-            paint.dim(t.air.peak(worst.text)),
-          ],
-          sep,
-          ctx.width
-        )
+        visibleWidth(full) <= ctx.width
+          ? full
+          : fitLine([band, paint.dim(t.air.peak(worst.text))], sep, ctx.width)
       );
     }
 
@@ -237,7 +244,7 @@ export function renderAir(
       ];
       body.push(
         ...(kinds.length === 0
-          ? [`${paint.dim(t.air.pollen)} ${t.air.pollenLevels.none}`]
+          ? [paint.dim(t.air.pollenNone)]
           : renderTable(kinds, columns, {
               width: ctx.width,
               ellipsis: symbols.ellipsis,
@@ -291,6 +298,11 @@ export function airJson(report: AirReport, t: Messages): JsonObject {
             ? t.air.usAqiLevels[usAqiLevel(value)]
             : t.air.europeanAqiLevels[europeanAqiLevel(value)],
         };
+  // A day's worst hour, and when it comes.
+  const peak = (value: number | null, time: string | null, us: boolean) => {
+    const reading = index(value, us);
+    return reading && { ...reading, time };
+  };
   return {
     current: current && {
       time: current.time,
@@ -304,8 +316,8 @@ export function airJson(report: AirReport, t: Messages): JsonObject {
     },
     daily: report.daily.map(day => ({
       date: day.date,
-      europeanAqiMax: index(day.europeanAqiMax, false),
-      usAqiMax: index(day.usAqiMax, true),
+      europeanAqiMax: peak(day.europeanAqiMax, day.europeanAqiMaxTime, false),
+      usAqiMax: peak(day.usAqiMax, day.usAqiMaxTime, true),
       pollen: Object.fromEntries(
         POLLEN_KINDS.map(kind => {
           const grains = day.pollen[kind];

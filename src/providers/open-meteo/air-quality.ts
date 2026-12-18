@@ -68,10 +68,21 @@ const POLLEN: Readonly<Record<PollenKind, keyof z.infer<typeof hourly>>> = {
 const known = (values: readonly (number | null)[]): number[] =>
   values.filter((v): v is number => v !== null);
 
-const max = (values: readonly (number | null)[]): number | null => {
-  const numbers = known(values);
-  return numbers.length > 0 ? Math.max(...numbers) : null;
-};
+/** The highest value and its hour, the first of equals; nulls when none. */
+function worst(
+  times: readonly string[],
+  values: readonly (number | null)[]
+): { value: number | null; time: string | null } {
+  let value: number | null = null;
+  let time: string | null = null;
+  values.forEach((candidate, i) => {
+    if (candidate !== null && (value === null || candidate > value)) {
+      value = candidate;
+      time = times[i] ?? null;
+    }
+  });
+  return { value, time };
+}
 
 /** One decimal: classes start at whole grains. */
 const mean = (values: readonly (number | null)[]): number | null => {
@@ -81,23 +92,40 @@ const mean = (values: readonly (number | null)[]): number | null => {
   return Math.round((sum / numbers.length) * 10) / 10;
 };
 
+/**
+ * Open-Meteo answers with zeros, not nulls, while CAMS data for an hour is
+ * missing. An index of exactly 0 would need every pollutant at exactly
+ * zero, which real air never is, so it counts as no reading: otherwise a
+ * gap in the data would show as the cleanest air there is.
+ */
+const index = (value: number | null): number | null =>
+  value === 0 ? null : value;
+
 /** Hourly values grouped into local days, in order. */
 export function toAirQuality(point: AirPoint): AirQuality {
-  const now: AirNow | null = point.current
+  const reading = point.current;
+  // With the European index missing, its zero concentrations are too.
+  const blank = reading?.european_aqi === 0;
+  const amount = (value: number | null): number | null =>
+    blank && value === 0 ? null : value;
+  const now: AirNow | null = reading
     ? {
-        time: point.current.time,
-        europeanAqi: point.current.european_aqi,
-        usAqi: point.current.us_aqi,
-        pm25: point.current.pm2_5,
-        pm10: point.current.pm10,
-        ozone: point.current.ozone,
-        nitrogenDioxide: point.current.nitrogen_dioxide,
-        dust: point.current.dust,
+        time: reading.time,
+        europeanAqi: index(reading.european_aqi),
+        usAqi: index(reading.us_aqi),
+        pm25: amount(reading.pm2_5),
+        pm10: amount(reading.pm10),
+        ozone: amount(reading.ozone),
+        nitrogenDioxide: amount(reading.nitrogen_dioxide),
+        dust: amount(reading.dust),
       }
     : null;
 
   const daily: AirDay[] = [];
   const hours = point.hourly;
+  // Today's peak is the worst hour still to come: "Extremely poor" at
+  // 21:00 for a 03:00 peak would warn about what is over.
+  const thisHour = reading?.time.slice(0, 13);
   if (hours) {
     const dates = [...new Set(hours.time.map(time => time.slice(0, 10)))];
     for (const date of dates) {
@@ -106,10 +134,24 @@ export function toAirQuality(point: AirPoint): AirQuality {
       );
       const pick = (values: readonly (number | null)[]) =>
         indexes.map(i => values[i] ?? null);
+      const ahead = indexes.filter(
+        i =>
+          thisHour === undefined ||
+          (hours.time[i] ?? '').slice(0, 13) >= thisHour
+      );
+      const peak = (values: readonly (number | null)[]) =>
+        worst(
+          ahead.map(i => hours.time[i] ?? ''),
+          ahead.map(i => index(values[i] ?? null))
+        );
+      const european = peak(hours.european_aqi);
+      const us = peak(hours.us_aqi);
       daily.push({
         date,
-        europeanAqiMax: max(pick(hours.european_aqi)),
-        usAqiMax: max(pick(hours.us_aqi)),
+        europeanAqiMax: european.value,
+        usAqiMax: us.value,
+        europeanAqiMaxTime: european.time,
+        usAqiMaxTime: us.time,
         pollen: Object.fromEntries(
           Object.entries(POLLEN).map(([kind, key]) => [
             kind,
@@ -149,22 +191,40 @@ export function createOpenMeteoAirQuality({
       text: 'Air quality by CAMS (Copernicus) via Open-Meteo.com',
       url: 'https://open-meteo.com/en/docs/air-quality-api',
       license: 'CC BY 4.0',
+      // Open-Meteo asks for a reference to itself next to CAMS.
+      names: ['CAMS (Copernicus)', 'Open-Meteo.com'],
     },
     async airQuality(point, signal) {
-      const query = new URL(url);
-      const params = query.searchParams;
-      params.set('latitude', String(Number(point.latitude.toFixed(4))));
-      params.set('longitude', String(Number(point.longitude.toFixed(4))));
-      params.set('current', CURRENT_VARIABLES.join(','));
-      params.set('hourly', HOURLY_VARIABLES.join(','));
-      // Today, tomorrow and a spare day for an answer cached before midnight.
-      params.set('forecast_days', '3');
-      params.set('timezone', 'auto');
-      const { data, freshness } = await http.getJson(query, {
-        parse,
-        cache: CACHE,
-        ...(signal && { signal }),
-      });
+      const ask = (domains?: 'cams_global') => {
+        const query = new URL(url);
+        const params = query.searchParams;
+        params.set('latitude', String(Number(point.latitude.toFixed(4))));
+        params.set('longitude', String(Number(point.longitude.toFixed(4))));
+        params.set('current', CURRENT_VARIABLES.join(','));
+        params.set('hourly', HOURLY_VARIABLES.join(','));
+        // Today, tomorrow and a spare day for an answer cached before midnight.
+        params.set('forecast_days', '3');
+        params.set('timezone', 'auto');
+        if (domains) params.set('domains', domains);
+        return http.getJson(query, {
+          parse,
+          cache: CACHE,
+          ...(signal && { signal }),
+        });
+      };
+      let { data, freshness } = await ask();
+      // The European data can fall a day behind: on 14 December 2026 it
+      // ended at midnight and every hour after read 0, everywhere. The
+      // global data, coarser and without pollen, had those hours, so it is
+      // asked when Europe has no index for now. Failing that, the European
+      // answer stands and says there is no reading.
+      if (index(data.current?.european_aqi ?? null) === null) {
+        try {
+          ({ data, freshness } = await ask('cams_global'));
+        } catch (error) {
+          if (signal?.aborted) throw error;
+        }
+      }
       const air = toAirQuality(data);
       const today = localDate(now(), air.utcOffsetSeconds);
       return {

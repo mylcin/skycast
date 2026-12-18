@@ -9,6 +9,7 @@ import {
   type Candidates,
 } from './location.ts';
 import type { Location } from './models.ts';
+import { sameUtcOffset, timeZonePlace } from './time-zone.ts';
 
 /** Asks the user to pick one of several places. Provided by the CLI. */
 export type ChooseLocation = (
@@ -35,8 +36,22 @@ export interface Resolution {
   readonly alternatives: readonly Location[];
 }
 
+export interface ZoneOptions {
+  readonly language: string;
+  /** The moment whose clock the place must keep: now. */
+  readonly at: Date;
+  readonly signal?: AbortSignal;
+}
+
 export interface LocationService {
   resolve(query: string, options: ResolveOptions): Promise<Resolution>;
+  /**
+   * The place a time zone is named after (see time-zone.ts): the best match
+   * for its name that keeps the zone's clock, so "Europe/Paris" finds Paris,
+   * France rather than Paris, Texas. Null when the zone names no place or
+   * nothing found keeps its clock. Never asks the user.
+   */
+  fromTimeZone(zone: string, options: ZoneOptions): Promise<Location | null>;
 }
 
 /** Puts places that fit the qualifier first; ambiguous unless exactly one does. */
@@ -58,7 +73,7 @@ export function createLocationService(
 ): LocationService {
   const search = (
     name: string,
-    options: ResolveOptions,
+    options: Pick<ResolveOptions, 'language' | 'countryCode' | 'signal'>,
     countryCode = options.countryCode,
     limit?: number
   ): Promise<Location[]> =>
@@ -138,6 +153,19 @@ export function createLocationService(
         how: 'chosen',
         alternatives: places.filter(place => place !== chosen),
       };
+    },
+
+    async fromTimeZone(zone, { at, ...options }) {
+      const name = timeZonePlace(zone);
+      if (!name) return null;
+      const { places } = rankCandidates(await search(name, options), name);
+      return (
+        places.find(
+          place =>
+            place.timezone !== undefined &&
+            sameUtcOffset(place.timezone, zone, at)
+        ) ?? null
+      );
     },
   };
 }

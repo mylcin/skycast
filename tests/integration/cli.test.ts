@@ -21,7 +21,7 @@ describe('weather commands', () => {
     expect(stderr).toBe('');
     expect(stdout).toContain('Istanbul, Türkiye');
     expect(stdout).toContain('19°C');
-    expect(stdout).toContain('Weather data by Open-Meteo.com');
+    expect(stdout).toContain('Data: Open-Meteo.com · GeoNames.org');
   });
 
   it('a bare place is short for now', async () => {
@@ -29,6 +29,36 @@ describe('weather commands', () => {
     const bare = await runCli(['Istanbul']);
     const now = await runCli(['now', 'Istanbul']);
     expect(bare.stdout).toBe(now.stdout);
+  });
+
+  it('takes now’s own options with a bare place, too', async () => {
+    mockApi();
+    for (const [short, long] of [
+      [
+        ['Istanbul', '--format', '%t %h'],
+        ['now', 'Istanbul', '--format', '%t %h'],
+      ],
+      [
+        ['-u', 'imperial', 'Istanbul', '--simulate', 'snow', '--night'],
+        ['now', '-u', 'imperial', 'Istanbul', '--simulate', 'snow', '--night'],
+      ],
+      [
+        ['--lat', '41.01', '--lon', '28.95', '--no-animate'],
+        ['now', '--lat', '41.01', '--lon', '28.95', '--no-animate'],
+      ],
+      [
+        ['--', 'Istanbul'],
+        ['now', 'Istanbul'],
+      ],
+    ] as const) {
+      const bare = await runCli([...short]);
+      expect(bare.stderr).toBe('');
+      expect(bare.stdout).toBe((await runCli([...long])).stdout);
+    }
+    // Commands keep their own options.
+    const other = await runCli(['forecast', 'Istanbul', '--animate']);
+    expect(other.code).toBe(2);
+    expect(other.stderr).toContain('unknown option --animate');
   });
 
   it('joins multi-word places', async () => {
@@ -291,6 +321,7 @@ describe('errors and exit codes', () => {
     ],
     [['compare', 'Istanbul'], 'at least two places'],
     [['forcast'], 'Did you mean “skycast forecast”?'],
+    [['forcast', '--night'], 'Did you mean “skycast forecast”?'],
     [
       ['completion', 'powershell'],
       '“powershell” is not one of: bash, zsh, fish',

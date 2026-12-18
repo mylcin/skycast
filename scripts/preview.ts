@@ -43,6 +43,7 @@ const fake = (forecasts: typeof single): WeatherProvider => ({
     text: 'Weather data by Open-Meteo.com',
     url: 'https://open-meteo.com/',
     license: 'CC BY 4.0',
+    names: ['Open-Meteo.com'],
   },
   maxDays: 16,
   maxHours: 384,
@@ -56,6 +57,7 @@ const geo = {
   text: 'Location data based on GeoNames',
   url: 'https://www.geonames.org/',
   license: 'CC BY 4.0',
+  names: ['GeoNames.org'],
 };
 const t = getMessages(lang as Lang);
 const ctx = {

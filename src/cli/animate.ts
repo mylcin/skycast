@@ -64,9 +64,12 @@ async function nextFrame(
   return !keys.skipped();
 }
 
-/** About 2.5 seconds at 10 frames a second. */
+/**
+ * About 1.8 seconds at 10 frames a second: long enough to see the weather
+ * move, short enough not to keep the prompt waiting.
+ */
 export const FPS = 10;
-export const FRAMES = 25;
+export const FRAMES = 18;
 
 const ESC = '\u001b[';
 
@@ -116,8 +119,8 @@ export async function playPicture(
   }
 }
 
-/** About four seconds of sky. */
-export const SKY_FRAMES = 80;
+/** About 1.8 seconds of sky, as long as the ASCII picture plays. */
+export const SKY_FRAMES = 36;
 
 /**
  * `now --animate` with the sky picture: it moves on from the still picture

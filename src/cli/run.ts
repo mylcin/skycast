@@ -10,6 +10,7 @@ import {
   LocationNotFoundError,
   UsageError,
 } from '../core/errors.ts';
+import type { WeatherReport } from '../core/models.ts';
 import { getMessages, type Messages } from '../i18n/index.ts';
 import {
   createConfigStore,
@@ -29,13 +30,17 @@ import { editDistance } from '../utils/edit-distance.ts';
 import { completionScript } from './completion.ts';
 import { describeError, translateCommanderError } from './errors.ts';
 import { REFRESH_ENV, type Hooks, type Io } from './io.ts';
+import { placeFromTimeZone, type Fallback } from './locate.ts';
 import { buildProgram, type Actions } from './program.ts';
+import { isNewWeather } from './seen.ts';
 import { createSession, type GlobalOptions, type Session } from './session.ts';
 import {
+  type Animation,
   optionArgs,
   resolveAnimation,
   resolveLang,
   scanLang,
+  systemTimeZone,
 } from './settings.ts';
 import { canAnimate, colorLevel } from './terminal.ts';
 
@@ -83,6 +88,46 @@ function checkTypo(
 }
 
 /**
+ * `skycast Istanbul --animate` is short for `skycast now Istanbul
+ * --animate`: the arguments go to now when the first word isn't a command,
+ * or when there is no word but now's own options are given. A bare
+ * `skycast`, with global options at most, stays home.
+ */
+export function shortForNow(
+  argv: readonly string[],
+  program: CommandUnknownOpts
+): boolean {
+  const now = program.commands.find(command => command.name() === 'now');
+  if (!now) return false;
+  const commands = new Set(
+    program.commands.flatMap(command => [command.name(), ...command.aliases()])
+  );
+  commands.add('help');
+  const flags = (options: typeof now.options): string[] =>
+    options
+      .flatMap(option => [option.long, option.short])
+      .filter(f => f !== undefined);
+  const valued = new Set(
+    flags(
+      [...program.options, ...now.options].filter(o => o.required || o.optional)
+    )
+  );
+  const own = new Set(flags(now.options));
+  let nowOnly = false;
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i] ?? '';
+    if (arg === '--') return i + 1 < argv.length || nowOnly;
+    if (!arg.startsWith('-') || arg === '-') return !commands.has(arg);
+    const [flag = arg] = arg.split('=');
+    if (own.has(flag)) nowOnly = true;
+    // -l tr, or bundled short flags ending in one that takes a value.
+    const short = !arg.startsWith('--') ? `-${arg.slice(-1)}` : flag;
+    if (!arg.includes('=') && valued.has(short)) i++;
+  }
+  return nowOnly;
+}
+
+/**
  * Runs the CLI with the given arguments and resolves to the exit code. It
  * never calls process.exit, so output is flushed and tests can call it.
  */
@@ -101,6 +146,8 @@ export async function run(
   const paths = resolvePaths(io.env, io.platform, hooks.homedir ?? homedir());
   const store = createConfigStore(join(paths.config, 'config.json'));
   const fileCache = createFileCache(join(paths.cache, 'http'), hooks.now);
+  // What `now` last showed for each place, so it animates only what's new.
+  const seenCache = createFileCache(join(paths.cache, 'seen'), hooks.now);
 
   // A broken settings file must not stop `config reset`, help or completion,
   // so the error is kept and raised only by commands that read settings.
@@ -148,7 +195,7 @@ export async function run(
       io,
       hooks,
       options: globalsOf(command),
-      saved: { units: saved.units, lang: saved.lang },
+      saved: { units: saved.units, lang: saved.lang, theme: saved.theme },
       cache: fileCache,
       ...(cacheFirst && refreshLater && { onExpired: refreshLater }),
     });
@@ -156,12 +203,35 @@ export async function run(
     return created;
   };
   const defaultCity = () => config.city;
-  /** The full `now` view animates on a terminal when asked to or set to. */
-  const animates = (current: Session, saved: Config, flag?: boolean): boolean =>
-    !current.json &&
-    !current.compact &&
-    canAnimate(io) &&
-    resolveAnimation({ flag, env: io.env, saved: saved.animation });
+  /**
+   * The saved place or, in output people read, the place the time zone is
+   * named after (see placeFromTimeZone). JSON, status lines and MCP never
+   * guess: a program gets the error and says which place it means.
+   */
+  const placeFor =
+    (current: Session, guess = !current.json): Fallback =>
+    async () =>
+      config.city ??
+      (guess
+        ? await placeFromTimeZone(current, systemTimeZone(io.env))
+        : undefined);
+  /**
+   * How the full `now` view animates, where it can: on a terminal that
+   * shows frames, and not with --json or --compact.
+   */
+  const animation = (
+    current: Session,
+    saved: Config,
+    flag?: boolean
+  ): Animation | undefined =>
+    !current.json && !current.compact && canAnimate(io)
+      ? resolveAnimation({ flag, env: io.env, saved: saved.animation })
+      : undefined;
+  /** Whether the weather is new to the user; see seen.ts. */
+  const isNew =
+    (current: Session) =>
+    (report: WeatherReport): Promise<boolean> =>
+      isNewWeather(seenCache, report, current.now());
   /**
    * Settings commands work from whatever still validates, so a bad value
    * can be fixed with `config set` instead of only by editing the file.
@@ -183,58 +253,75 @@ export async function run(
     io.stdout.write(globalsOf(command).json ? renderJson(json) : `${text}\n`);
   };
 
+  // Set when the arguments were short for now: see shortForNow.
+  let bare = false;
   const actions: Actions = {
-    async home(words, command) {
-      if (words.length > 0) {
-        try {
-          const saved = settings();
-          const current = session(command, saved);
-          await weather.now(
-            current,
-            { words, animate: animates(current, saved) },
-            defaultCity
-          );
-        } catch (error) {
-          // Only a word that isn't a place can be a mistyped command.
-          if (error instanceof LocationNotFoundError)
-            checkTypo(words, command, t);
-          throw error;
-        }
-        return;
-      }
+    async home(_words, command) {
       const current = session(command);
-      if (await home(current, settings())) return;
+      const saved = settings();
+      if (await home(current, saved)) return;
       if (current.json) {
         io.stdout.write(renderJson({ city: null, favorites: [] }));
+        return;
+      }
+      // Nothing saved: the time zone's place, else how to set one up.
+      const guessed = await placeFromTimeZone(current, systemTimeZone(io.env));
+      if (guessed) {
+        await weather.now(
+          current,
+          {
+            words: [],
+            animate: animation(current, saved),
+            isNew: isNew(current),
+          },
+          () => guessed
+        );
         return;
       }
       io.stdout.write(`${t.cli.home.empty}\n\n`);
       command.outputHelp();
     },
-    now(words, flags, command) {
+    async now(words, flags, command) {
       const saved = settings();
       const statusLine = flags.format !== undefined || flags.waybar === true;
       const current = session(command, saved, { cacheFirst: statusLine });
-      return weather.now(
-        current,
-        {
-          words,
-          ...flags,
-          animate: !statusLine && animates(current, saved, flags.animate),
-        },
-        defaultCity
-      );
+      try {
+        await weather.now(
+          current,
+          {
+            words,
+            ...flags,
+            animate: statusLine
+              ? undefined
+              : animation(current, saved, flags.animate),
+            isNew: isNew(current),
+          },
+          placeFor(current, !statusLine && !current.json)
+        );
+      } catch (error) {
+        // Only a bare word that isn't a place can be a mistyped command.
+        if (bare && error instanceof LocationNotFoundError)
+          checkTypo(words, command.parent ?? command, t);
+        throw error;
+      }
     },
     async live(words, flags, command) {
       const { live } = await import('./commands/live.ts');
-      await live(session(command), { words, ...flags }, defaultCity);
+      const current = session(command);
+      await live(current, { words, ...flags }, placeFor(current));
     },
-    forecast: (words, flags, command) =>
-      weather.forecast(session(command), { words, ...flags }, defaultCity),
-    hourly: (words, flags, command) =>
-      weather.hourly(session(command), { words, ...flags }, defaultCity),
-    air: (words, flags, command) =>
-      airCommand.air(session(command), { words, ...flags }, defaultCity),
+    forecast(words, flags, command) {
+      const current = session(command);
+      return weather.forecast(current, { words, ...flags }, placeFor(current));
+    },
+    hourly(words, flags, command) {
+      const current = session(command);
+      return weather.hourly(current, { words, ...flags }, placeFor(current));
+    },
+    air(words, flags, command) {
+      const current = session(command);
+      return airCommand.air(current, { words, ...flags }, placeFor(current));
+    },
     async mcp(command) {
       const { serve } = await import('./mcp/server.ts');
       const globals = globalsOf(command);
@@ -318,7 +405,11 @@ export async function run(
     },
     cache: {
       async clear(command) {
-        const count = await fileCache.clear();
+        // What `now` last showed goes too: it says which places you looked at.
+        const [count] = await Promise.all([
+          fileCache.clear(),
+          seenCache.clear(),
+        ]);
         print(command, { cleared: count }, t.cli.cacheCleared(count));
       },
       path(command) {
@@ -357,7 +448,10 @@ export async function run(
   });
 
   try {
-    await program.parseAsync([...argv], { from: 'user' });
+    bare = shortForNow(argv, program);
+    await program.parseAsync(bare ? ['now', ...argv] : [...argv], {
+      from: 'user',
+    });
     return exitCode;
   } catch (error) {
     if (error instanceof CommanderError) {

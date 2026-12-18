@@ -25,6 +25,8 @@ export interface Messages {
   readonly months: readonly string[];
   readonly today: string;
   readonly tomorrow: string;
+  /** "Data: " before the first source in the credit line under every view. */
+  dataCredit(sources: string): string;
 
   readonly conditions: Readonly<Record<WmoCode, string>>;
   readonly unknownCondition: string;
@@ -150,14 +152,17 @@ export interface Messages {
 
   readonly air: {
     readonly title: string;
-    /** The label of the line in `now`. */
+    /** The label of the line in `now`: "Air quality", not a bare "Air". */
     readonly label: string;
     readonly europeanAqiLevels: Readonly<Record<EuropeanAqiLevel, string>>;
     readonly usAqiLevels: Readonly<Record<UsAqiLevel, string>>;
     europeanAqi(value: string): string;
     usAqi(value: string): string;
-    /** The day's worst hour: "peak EAQI 84". */
-    peak(index: string): string;
+    /**
+     * The day's worst hour still ahead: "peak EAQI 84 at 18:00", or
+     * "peak EAQI 84" where the time doesn't fit.
+     */
+    peak(index: string, time?: string): string;
     readonly pm25: string;
     readonly pm10: string;
     readonly ozone: string;
@@ -169,7 +174,11 @@ export interface Messages {
     /** "grass pollen moderate", with the kind already in lower case. */
     pollenLine(kind: string, level: string): string;
     readonly noPollen: string;
+    /** Pollen is forecast here, but none of it is in the air. */
+    readonly pollenNone: string;
     readonly noData: string;
+    /** No index for this hour, while the coming hours have one. */
+    readonly noReading: string;
   };
 
   /** The `skycast live` panel. */
@@ -269,6 +278,10 @@ export interface CliMessages {
   minutesAgo(minutes: number): string;
   hoursAgo(hours: number): string;
   readonly noCity: string;
+  /** No place given or saved, so the time zone's place is shown. */
+  placeFromTimeZone(place: string, zone: string): string;
+  /** For --verbose: the time zone gave no place to show. */
+  noPlaceInTimeZone(zone: string): string;
   readonly latLonPair: string;
   readonly cityOrCoordinates: string;
   invalidLatitude(value: string): string;

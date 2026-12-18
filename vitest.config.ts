@@ -11,6 +11,11 @@ export default defineConfig({
             'tests/integration/**/*.test.ts',
           ],
           setupFiles: ['tests/setup.ts'],
+          // The integration tests run the whole CLI in memory, writing
+          // settings and cache files to fresh temporary folders. On a busy
+          // Windows runner that can take several times as long as usual,
+          // past the 5 s default, so they get the same limit as e2e.
+          testTimeout: 20_000,
         },
       },
       {

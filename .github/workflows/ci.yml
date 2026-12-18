@@ -17,6 +17,11 @@ concurrency:
   # keeps its own result.
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+# main's ruleset requires every job below by its name, except the macOS
+# test, and pull requests can't merge until those checks pass. Renaming a
+# job or changing a matrix changes the names, so update the ruleset's list
+# (Settings → Rules → Rulesets) in the same pull request. Otherwise every
+# pull request waits for a check that never reports.
 jobs:
   check:
     name: Lint, types, format, package

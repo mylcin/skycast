@@ -40,13 +40,15 @@ npx skycast Istanbul
 - **Tips and unofficial advisories.** `now` ends with one practical tip
   (an umbrella, sunscreen, a jacket) and notes on frost, ice, extreme heat
   or desert dust today and tomorrow, each marked as not an official
-  warning; places in Turkey get a link to MGM's official warnings.
+  warning; places in Turkey get a link to MGM's official warnings. A note
+  isn't repeated the next day unless it gets worse, so a winter of frost
+  doesn't bury the day that matters.
 - **Air quality and pollen.** `now` adds a line with the air-quality band
   and the day's worst pollen; `skycast air` shows the index, pollutants,
   today and tomorrow, and pollen by kind. The classes come from the EEA,
   the US EPA and MeteoSwiss, listed in [docs/thresholds.md](docs/thresholds.md).
-- **Moving weather.** In a terminal, `now` lets that sky move for four
-  seconds (rain and sleet leaning with the wind, snow settling, fog
+- **Moving weather.** In a terminal, `now` lets that sky move for a
+  moment (rain and sleet leaning with the wind, snow settling, fog
   drifting, lightning) and stops on the still picture; any key ends it
   sooner. `skycast live` fills the terminal with the sky and the
   readings until you press `q`. Neither ever runs in a pipe or in CI.
@@ -109,9 +111,15 @@ skycast now Istanbul
 skycast Istanbul                # the same: a place on its own means "now"
 skycast now "Paris, France"
 skycast now --lat 41.01 --lon 28.95
+skycast now Istanbul --no-picture   # only the readings
 ```
 
 <img src="docs/now.svg" alt="skycast now Istanbul at sunset: a pixel sky with orange clouds and the setting sun next to the current temperature, wind, humidity, UV, air quality, today's range and sun times" width="740">
+
+`--no-picture` leaves the picture and its animation out and gives the
+readings the full width, which also suits a screen reader. For every run,
+`config set picture off` or `SKYCAST_PICTURE=0`. `skycast live` is all
+picture, so it draws one whatever the setting.
 
 ### Daily forecast
 
@@ -212,9 +220,11 @@ screen and the keyboard mode are restored on every way out, Ctrl+C twice
 included.
 
 To see a condition that isn't in the sky today, for a demo or a
-screenshot, both take `--simulate <condition>` (`rain`, `snow`,
-`thunderstorm`, `fog`… `--help` lists them) and `--night`. The readings
-stay real; only the condition changes.
+screenshot, both take `--simulate <condition>` and `--night`. The readings
+stay real; only the condition changes. `--help` leaves these two out. The
+conditions are `clear`, `partly-cloudy`, `cloudy`, `fog`, `drizzle`,
+`rain`, `heavy-rain`, `freezing-rain`, `showers`, `snow`, `heavy-snow`,
+`snow-showers`, `thunderstorm` and `hail`.
 
 ### AI assistants (MCP)
 
@@ -248,9 +258,9 @@ skycast now İstanbul --lang tr
 | `skycast air [place]`                                 | Air quality now, today and tomorrow, and pollen                        |
 | `skycast live [place]`                                | Full-screen animated weather until you press `q`                       |
 | `skycast mcp`                                         | Weather tools for AI assistants, over MCP on stdio                     |
-| `skycast config [list\|get\|set\|unset\|reset\|path]` | Default place, units, language, animation and theme                    |
+| `skycast config [list\|get\|set\|unset\|reset\|path]` | Default place, units, language, animation, theme and picture           |
 | `skycast fav [add\|remove\|list]`                     | Favourite places                                                       |
-| `skycast cache [clear\|path]`                         | Cached answers                                                         |
+| `skycast cache [info\|clear\|path]`                   | Cached answers: how many and how old, delete them, where they are      |
 | `skycast completion <bash\|zsh\|fish>`                | Shell completion script                                                |
 
 Every command has `--help` with examples.
@@ -287,6 +297,7 @@ skycast config set units imperial
 skycast config set lang tr
 skycast config set animation off
 skycast config set theme light     # for a light terminal background
+skycast config set picture off     # only the readings
 skycast fav add "Paris, France"
 skycast fav add Tokyo
 
@@ -325,16 +336,17 @@ setting; where it isn't set, skycast assumes a dark background.
 | Windows      | `%APPDATA%\skycast\config.json` | `%LOCALAPPDATA%\skycast\cache` |
 | `XDG_*` set  | `$XDG_CONFIG_HOME/skycast`      | `$XDG_CACHE_HOME/skycast`      |
 
-| Variable                                                                   | Effect                                            |
-| -------------------------------------------------------------------------- | ------------------------------------------------- |
-| `SKYCAST_LANG`, `SKYCAST_UNITS`                                            | Language and units, below the flags               |
-| `SKYCAST_ANIMATION`                                                        | `1`, `0` or `always`, below the flags             |
-| `SKYCAST_THEME`                                                            | `dark` or `light`: the colours, above `COLORFGBG` |
-| `SKYCAST_CONFIG_DIR`, `SKYCAST_CACHE_DIR`                                  | Where settings and cache live                     |
-| `SKYCAST_FORECAST_URL`, `SKYCAST_GEOCODING_URL`, `SKYCAST_AIR_QUALITY_URL` | Another Open-Meteo server, e.g. a self-hosted one |
-| `NO_COLOR`, `FORCE_COLOR`                                                  | Turn colour off, or force it on for pipes         |
-| `COLORFGBG`                                                                | Set by some terminals: picks the theme            |
-| `COLUMNS`                                                                  | Layout width                                      |
+| Variable                                                                   | Effect                                                 |
+| -------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `SKYCAST_LANG`, `SKYCAST_UNITS`                                            | Language and units, below the flags                    |
+| `SKYCAST_ANIMATION`                                                        | `1`, `0` or `always`, below the flags                  |
+| `SKYCAST_THEME`                                                            | `dark` or `light`: the colours, above `COLORFGBG`      |
+| `SKYCAST_PICTURE`                                                          | `1` or `0`: the picture in `now`, below `--no-picture` |
+| `SKYCAST_CONFIG_DIR`, `SKYCAST_CACHE_DIR`                                  | Where settings and cache live                          |
+| `SKYCAST_FORECAST_URL`, `SKYCAST_GEOCODING_URL`, `SKYCAST_AIR_QUALITY_URL` | Another Open-Meteo server, e.g. a self-hosted one      |
+| `NO_COLOR`, `FORCE_COLOR`                                                  | Turn colour off, or force it on for pipes              |
+| `COLORFGBG`                                                                | Set by some terminals: picks the theme                 |
+| `COLUMNS`                                                                  | Layout width                                           |
 
 ## Scripting
 
@@ -441,6 +453,10 @@ Some details are not obvious from the code layout:
   they aren't blowing already. Tomorrow counts when its high is at least
   5° above or below today's. The line shows the changes that fit, rain
   first.
+- **Advisories.** Each day is compared with the one before, and today with
+  yesterday, which comes in the same request. A frost or a hot day is said
+  again only when it is 5° worse, so nothing is stored about what you have
+  seen. [docs/thresholds.md](docs/thresholds.md) has the rules.
 - **Time.** API times are wall-clock strings at the place and are never
   parsed with `new Date()`. Output is the same in every time zone.
 - **Resilience.** Each attempt has its own timeout, and connection failures
@@ -458,23 +474,23 @@ Some details are not obvious from the code layout:
 
 ## Tech stack
 
-| Concern                  | Choice                                                                         | Why                                                                                                 |
-| ------------------------ | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| Language, runtime        | TypeScript (strict), Node.js 22.13+                                            | Typed end to end with no `any`; built-in `fetch` and `Intl`                                         |
-| CLI                      | [commander](https://github.com/tj/commander.js) 14 + extra-typings             | The most used Node CLI framework: typed options, subcommands, no dependencies. v15 needs Node 22    |
-| Prompt                   | [@inquirer/select](https://github.com/SBoudrias/Inquirer.js)                   | Cancels cleanly on Ctrl+C or a closed stdin; draws on stderr so stdout stays clean                  |
-| Colour                   | [ansis](https://github.com/webdiscus/ansis)                                    | Truecolor for the temperature scale with automatic 256/16-colour fallback; picocolors has 16 only   |
-| Width and wrapping       | fast-string-width, fast-wrap-ansi                                              | Same results as string-width and wrap-ansi without their import cost at startup                     |
-| Spinner                  | [yocto-spinner](https://github.com/sindresorhus/yocto-spinner)                 | Tiny; loaded only when a request is slow and stderr is a terminal                                   |
-| Validation               | [zod](https://zod.dev) 4                                                       | API answers and the settings file are validated before they are used                                |
-| HTTP                     | built-in `fetch`                                                               | Timeouts, retries and caching fit in one small module that msw can test as is                       |
-| Tables, pictures, charts | own code                                                                       | Dropping columns on narrow terminals and stable snapshots; boxen and cli-table3 can't drop columns  |
-| Settings, cache          | own code on `node:fs`                                                          | XDG paths on every OS and atomic writes; `conf` ignores XDG on macOS                                |
-| Build                    | [tsdown](https://tsdown.dev)                                                   | The successor tsup points to; one bundle, so the package has no runtime dependencies                |
-| Tests                    | [Vitest](https://vitest.dev) 4, [msw](https://mswjs.io) 2                      | Native TypeScript and ESM; msw intercepts the real `fetch`. v4 is the last major supporting Node 20 |
-| Lint, format             | ESLint 10 + typescript-eslint (strict, type-aware), Prettier                   | Type-aware rules, and import rules that keep the layers apart                                       |
-| Git hooks, commits       | [lefthook](https://github.com/evilmartians/lefthook), commitlint               | One small binary for all hooks; Conventional Commits                                                |
-| Releases                 | [Changesets](https://github.com/changesets/changesets), npm trusted publishing | A changelog built from pull requests, and no npm token stored in the repository                     |
+| Concern                  | Choice                                                                         | Why                                                                                                |
+| ------------------------ | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| Language, runtime        | TypeScript (strict), Node.js 22.13+                                            | Typed end to end with no `any`; built-in `fetch` and `Intl`                                        |
+| CLI                      | [commander](https://github.com/tj/commander.js) 15 + extra-typings             | The most used Node CLI framework: typed options, subcommands, no dependencies                      |
+| Prompt                   | [@inquirer/select](https://github.com/SBoudrias/Inquirer.js)                   | Cancels cleanly on Ctrl+C or a closed stdin; draws on stderr so stdout stays clean                 |
+| Colour                   | [ansis](https://github.com/webdiscus/ansis)                                    | Truecolor for the temperature scale with automatic 256/16-colour fallback; picocolors has 16 only  |
+| Width and wrapping       | fast-string-width, fast-wrap-ansi                                              | Same results as string-width and wrap-ansi without their import cost at startup                    |
+| Spinner                  | [yocto-spinner](https://github.com/sindresorhus/yocto-spinner)                 | Tiny; loaded only when a request is slow and stderr is a terminal                                  |
+| Validation               | [zod](https://zod.dev) 4                                                       | API answers and the settings file are validated before they are used                               |
+| HTTP                     | built-in `fetch`                                                               | Timeouts, retries and caching fit in one small module that msw can test as is                      |
+| Tables, pictures, charts | own code                                                                       | Dropping columns on narrow terminals and stable snapshots; boxen and cli-table3 can't drop columns |
+| Settings, cache          | own code on `node:fs`                                                          | XDG paths on every OS and atomic writes; `conf` ignores XDG on macOS                               |
+| Build                    | [tsdown](https://tsdown.dev)                                                   | The successor tsup points to; one bundle, so the package has no runtime dependencies               |
+| Tests                    | [Vitest](https://vitest.dev) 5, [msw](https://mswjs.io) 3                      | Native TypeScript and ESM; msw intercepts the real `fetch`                                         |
+| Lint, format             | ESLint 10 + typescript-eslint (strict, type-aware), Prettier                   | Type-aware rules, and import rules that keep the layers apart                                      |
+| Git hooks, commits       | [lefthook](https://github.com/evilmartians/lefthook), commitlint               | One small binary for all hooks; Conventional Commits                                               |
+| Releases                 | [Changesets](https://github.com/changesets/changesets), npm trusted publishing | A changelog built from pull requests, and no npm token stored in the repository                    |
 
 The published package is a single bundled file. The libraries above are
 compiled into it, and their licences ship alongside in
@@ -514,7 +530,7 @@ day; `compare` asks for all places in one request.
 You can also [run your own Open-Meteo server](https://github.com/open-meteo/open-meteo)
 and point skycast at it with `SKYCAST_FORECAST_URL`,
 `SKYCAST_GEOCODING_URL` and `SKYCAST_AIR_QUALITY_URL`. Air quality is
-cached for an hour and asks for 15 variables, one and a half calls.
+cached for an hour and asks for 16 variables, about one and a half calls.
 
 ## License
 

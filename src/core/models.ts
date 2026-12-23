@@ -186,6 +186,8 @@ export interface AirQuality {
   readonly current: AirNow | null;
   /** Today first. */
   readonly daily: readonly AirDay[];
+  /** Yesterday's dustiest hour in µg/m³; absent or null when unknown. */
+  readonly dustYesterday?: number | null;
 }
 
 /** Air quality for a resolved location. */

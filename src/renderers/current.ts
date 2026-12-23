@@ -71,6 +71,8 @@ export interface CurrentOptions {
    * show instead of the ASCII picture. Used only where canShowSky is true.
    */
   readonly sky?: readonly string[] | null | undefined;
+  /** The picture beside the readings; on by default. */
+  readonly picture?: boolean;
 }
 
 /** The `now` view: picture, conditions, today's range and sun times. */
@@ -86,7 +88,7 @@ export interface CurrentView {
   readonly text: string;
   /** Lines in `text`, which ends with a newline. */
   readonly height: number;
-  /** The picture and the line it starts on; null when it didn't fit. */
+  /** The picture and the line it starts on; null when there is none. */
   readonly picture: {
     readonly name: PictureName;
     readonly row: number;
@@ -113,8 +115,10 @@ export function currentView(
     );
   const sep = paint.dim(` ${symbols.separator} `);
 
-  const withPicture = ctx.width >= PICTURE_MIN_WIDTH;
-  const sky = options.sky && canShowSky(ctx) ? options.sky : null;
+  const withPicture =
+    options.picture !== false && ctx.width >= PICTURE_MIN_WIDTH;
+  const sky =
+    withPicture && options.sky && canShowSky(ctx) ? options.sky : null;
   const room = sky
     ? ctx.width - SKY_PICTURE.width - SKY_PICTURE.gap
     : withPicture

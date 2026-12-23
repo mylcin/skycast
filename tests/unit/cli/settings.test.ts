@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   animationEnv,
+  pictureEnv,
   resolveAnimation,
   resolveLang,
+  resolvePicture,
   resolveTheme,
   resolveUnits,
   scanLang,
@@ -127,6 +129,30 @@ describe('resolveAnimation', () => {
     expect(resolveAnimation({ flag: true, env: {}, saved: 'off' })).toBe(
       'always'
     );
+  });
+});
+
+describe('resolvePicture', () => {
+  it('reads SKYCAST_PICTURE as loosely as SKYCAST_ANIMATION', () => {
+    expect(pictureEnv({ SKYCAST_PICTURE: ' Yes ' })).toBe('on');
+    expect(pictureEnv({ SKYCAST_PICTURE: '0' })).toBe('off');
+    for (const value of ['', 'always', undefined])
+      expect(pictureEnv({ SKYCAST_PICTURE: value })).toBeUndefined();
+  });
+
+  it('takes --no-picture, then the environment, then the setting', () => {
+    const off = { SKYCAST_PICTURE: 'off' };
+    expect(resolvePicture({ env: {} })).toBe('on');
+    expect(resolvePicture({ env: {}, saved: 'off' })).toBe('off');
+    expect(resolvePicture({ env: off, saved: 'on' })).toBe('off');
+    expect(
+      resolvePicture({ env: { SKYCAST_PICTURE: 'on' }, saved: 'off' })
+    ).toBe('on');
+    expect(
+      resolvePicture({ flag: false, env: { SKYCAST_PICTURE: 'on' } })
+    ).toBe('off');
+    // Commander's default for a lone --no-picture: not asked for.
+    expect(resolvePicture({ flag: true, env: {}, saved: 'off' })).toBe('off');
   });
 });
 

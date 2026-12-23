@@ -46,6 +46,7 @@ export interface Actions {
         format?: StatusFormat | undefined;
         waybar?: true | undefined;
         animate?: boolean | undefined;
+        picture?: boolean | undefined;
       },
     command: CommandUnknownOpts
   ): void | Promise<void>;
@@ -95,6 +96,7 @@ export interface Actions {
     list(command: CommandUnknownOpts): void | Promise<void>;
   };
   cache: {
+    info(command: CommandUnknownOpts): void | Promise<void>;
     clear(command: CommandUnknownOpts): void | Promise<void>;
     path(command: CommandUnknownOpts): void | Promise<void>;
   };
@@ -192,12 +194,14 @@ export function buildProgram({
     new Option('--lon <degrees>', o.lon).argParser(longitude(t));
   const country = () =>
     new Option('--country <code>', o.country).argParser(countryCode(t));
-  // choices() feeds completion; the parser gives the error in the language.
+  // For demos and screenshots, documented in the README. Help is for the
+  // weather, so it leaves these two out, and completion with it.
   const simulate = () =>
     new Option('--simulate <condition>', o.simulate)
       .choices(SIMULATED_CONDITIONS)
-      .argParser(simulatedCondition(t));
-  const night = () => new Option('--night', o.night);
+      .argParser(simulatedCondition(t))
+      .hideHelp();
+  const night = () => new Option('--night', o.night).hideHelp();
 
   program
     .command('now')
@@ -213,6 +217,7 @@ export function buildProgram({
     .addOption(new Option('--waybar', o.waybar))
     .addOption(new Option('--animate', o.animate))
     .addOption(new Option('--no-animate', o.noAnimate))
+    .addOption(new Option('--no-picture', o.noPicture))
     .addOption(simulate())
     .addOption(night())
     .action((words, flags, command) => actions.now(words, flags, command));
@@ -363,6 +368,10 @@ export function buildProgram({
     .action((_options, command) => actions.favorites.list(command));
 
   const cache = program.command('cache').description(c.cache);
+  cache
+    .command('info')
+    .description(c.cacheInfo)
+    .action((_options, command) => actions.cache.info(command));
   cache
     .command('clear')
     .description(c.cacheClear)

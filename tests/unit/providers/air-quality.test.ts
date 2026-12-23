@@ -67,10 +67,42 @@ describe('Open-Meteo air quality', () => {
     ]);
     expect(params?.get('hourly')?.split(',')).toContain('olive_pollen');
     expect(params?.get('forecast_days')).toBe('3');
+    expect(params?.get('past_days')).toBe('1');
     expect(params?.get('timezone')).toBe('auto');
     // The European data was there: no second question.
     expect(params?.has('domains')).toBe(false);
     expect(requests).toHaveLength(1);
+  });
+
+  it('reads yesterday’s dustiest hour, and still puts today first', async () => {
+    // Saved with past_days=1, on the edge of an Australian desert.
+    const saved = fixture('air-marble-bar') as AirPoint;
+    const marbleBar = { latitude: -21.1707, longitude: 119.7444 };
+    const now = at('2026-12-23T06:15:00Z');
+    const air = async (body: AirPoint) => {
+      serve(body);
+      const provider = createOpenMeteoAirQuality({ http, now });
+      return (await provider.airQuality(marbleBar)).air;
+    };
+    const calm = await air(saved);
+    expect(calm.dustYesterday).toBe(1);
+    expect(calm.daily[0]?.date).toBe('2026-12-23');
+    // A storm at 15:00 yesterday counts; one today is not yesterday's.
+    const storm = (hour: number): AirPoint => ({
+      ...saved,
+      hourly: {
+        ...saved.hourly!,
+        dust: saved.hourly!.dust!.map((dust, i) => (i === hour ? 310 : dust)),
+      },
+    });
+    expect((await air(storm(15))).dustYesterday).toBe(310);
+    expect((await air(storm(24 + 15))).dustYesterday).toBe(1);
+    // Without dust by the hour, yesterday is unknown and the rest counts.
+    const hourly = { ...saved.hourly! };
+    delete hourly.dust;
+    const unknown = await air({ ...saved, hourly });
+    expect(unknown.dustYesterday).toBeNull();
+    expect(unknown.daily).toEqual(calm.daily);
   });
 
   /**

@@ -104,3 +104,19 @@ official**: skycast says so next to each one, and JSON marks them
 | Ice      | freezing rain is forecast, or a day with frost also has rain or snow | –                                         |
 | Heat     | the day's high is 35 °C (95 °F) or more                              | JMA's "extremely hot day" (猛暑日)        |
 | Dust     | desert dust near the ground reaches 45 µg/m³                         | WHO 2021 guideline for PM10, 24-hour mean |
+
+Where frost or heat is the season's normal, a note given every day is soon
+not read at all. So each day is compared with the one before it, today with
+yesterday, and an advisory the day before had too is shown again only when
+it is worse:
+
+| Advisory | Worse than the day before when                            |
+| -------- | --------------------------------------------------------- |
+| Frost    | the low is at least 5 °C (9 °F) lower, in whole degrees   |
+| Ice      | it is freezing rain now, and wasn't                       |
+| Heat     | the high is at least 5 °C (9 °F) higher, in whole degrees |
+| Dust     | it is at least 45 µg/m³ above yesterday's dustiest hour   |
+
+The 5 °C step is the one that makes `now` say "warmer tomorrow". When
+yesterday is unknown, the advisory is shown. JSON always has them all and
+marks the ones left out of the text with `repeated: true`.

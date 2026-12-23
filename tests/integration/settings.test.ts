@@ -33,6 +33,7 @@ describe('config', () => {
         'lang       en (automatic)',
         'animation  on (automatic)',
         'theme      dark (automatic)',
+        'picture    on (automatic)',
         '',
       ].join('\n')
     );
@@ -45,6 +46,7 @@ describe('config', () => {
         'lang       en (automatic)',
         'animation  on (automatic)',
         'theme      dark (automatic)',
+        'picture    on (automatic)',
         '',
       ].join('\n')
     );
@@ -56,7 +58,28 @@ describe('config', () => {
       lang: { value: 'en', source: 'automatic' },
       animation: { value: 'on', source: 'automatic' },
       theme: { value: 'dark', source: 'automatic' },
+      picture: { value: 'on', source: 'automatic' },
     });
+  });
+
+  it('keeps the picture setting below SKYCAST_PICTURE', async () => {
+    const me = user();
+    const get = async (env = {}) =>
+      (await me.run(['config', 'get', 'picture'], env)).stdout;
+    expect((await me.run(['config', 'set', 'picture', 'off'])).code).toBe(0);
+    expect(await get()).toBe('off\n');
+    expect(await get({ SKYCAST_PICTURE: '1' })).toBe(
+      'on (from SKYCAST_PICTURE)\n'
+    );
+    // Setting or unsetting another one keeps it.
+    await me.run(['config', 'set', 'theme', 'light']);
+    await me.run(['config', 'unset', 'theme']);
+    expect(await get()).toBe('off\n');
+    await me.run(['config', 'unset', 'picture']);
+    expect(await get()).toBe('on (automatic)\n');
+    const bad = await me.run(['config', 'set', 'picture', 'maybe']);
+    expect(bad.code).toBe(2);
+    expect(bad.stderr).toContain('on, off');
   });
 
   it('turns animation off and on, below SKYCAST_ANIMATION', async () => {
@@ -497,6 +520,39 @@ describe('cache', () => {
     );
     expect((await me.run(['cache', 'clear'])).stdout).toBe(
       'Removed 0 cached responses.\n'
+    );
+  });
+
+  it('says how much is cached and how old it is', async () => {
+    mockApi();
+    const me = user();
+    const http = join(me.home, 'cache', 'http');
+    const at = (iso: string) => new Date(iso);
+    const empty = await me.run(['cache', 'info']);
+    expect(empty.stdout).toBe(`Location   ${http}\nResponses  none\n`);
+    await me.run(['now', 'Istanbul'], {}, at('2026-09-26T21:30:00Z'));
+    await me.run(['now', 'Paris, France'], {}, at('2026-09-26T21:55:00Z'));
+    const now = at('2026-09-27T01:00:00Z');
+    const { stdout } = await me.run(['cache', 'info'], {}, now);
+    expect(stdout).toMatch(/^Responses {2}6 \(\d+(\.\d)? kB\)$/m);
+    expect(stdout).toMatch(/^Newest {5}3 hours ago$/m);
+    expect(stdout).toMatch(/^Oldest {5}4 hours ago$/m);
+    const turkish = await me.run(['cache', 'info', '--lang', 'tr'], {}, now);
+    expect(turkish.stdout).toMatch(/^En eski {3}4 saat önce$/m);
+    const json = JSON.parse(
+      (await me.run(['cache', 'info', '--json'], {}, now)).stdout
+    ) as Record<string, unknown>;
+    expect(json).toMatchObject({
+      schemaVersion: 1,
+      path: http,
+      entries: 6,
+      oldest: '2026-09-26T21:30:00.000Z',
+      newest: '2026-09-26T21:55:00.000Z',
+    });
+    expect(json.bytes).toBeGreaterThan(1000);
+    // Asking changed nothing.
+    expect((await me.run(['cache', 'clear', '--json'])).stdout).toContain(
+      '"cleared": 6'
     );
   });
 

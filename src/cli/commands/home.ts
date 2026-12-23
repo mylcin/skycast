@@ -13,7 +13,11 @@ import { fetchReports } from './weather.ts';
  * Plain `skycast`: the default place in full, then favourites side by side,
  * all from one request. Returns false when there is nothing to show.
  */
-export async function home(session: Session, config: Config): Promise<boolean> {
+export async function home(
+  session: Session,
+  config: Config,
+  { picture }: { readonly picture: boolean }
+): Promise<boolean> {
   const { t } = session;
   const city = config.city;
   const favorites = config.favorites.filter(
@@ -28,6 +32,8 @@ export async function home(session: Session, config: Config): Promise<boolean> {
       current: true,
       days: 1,
       hours: 0,
+      // To compare with, and so an advisory already given stays quiet.
+      yesterday: true,
     }
   );
   const [first] = reports;
@@ -56,11 +62,12 @@ export async function home(session: Session, config: Config): Promise<boolean> {
     parts.push(
       renderCurrent(cityReport, session.render, {
         credits: others.length === 0,
+        picture,
       })
     );
   }
   if (others.length === 1 && !cityReport && first) {
-    parts.push(renderCurrent(first, session.render));
+    parts.push(renderCurrent(first, session.render, { picture }));
   } else if (others.length > 0) {
     parts.push(renderCompare(others, session.render));
   }

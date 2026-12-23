@@ -7,8 +7,10 @@ import { queryOf, resolvePlace } from '../locate.ts';
 import type { Session } from '../session.ts';
 import {
   animationEnv,
+  pictureEnv,
   resolveAnimation,
   resolveLang,
+  resolvePicture,
   resolveTheme,
   resolveUnits,
   terminalTheme,
@@ -21,6 +23,7 @@ export const CONFIG_KEYS = [
   'lang',
   'animation',
   'theme',
+  'picture',
 ] as const;
 export type ConfigKey = (typeof CONFIG_KEYS)[number];
 
@@ -29,12 +32,14 @@ const ALLOWED = {
   lang: ['en', 'tr'],
   animation: ['on', 'always', 'off'],
   theme: ['dark', 'light'],
+  picture: ['on', 'off'],
 } as const;
 const ENV = {
   units: 'SKYCAST_UNITS',
   lang: 'SKYCAST_LANG',
   animation: 'SKYCAST_ANIMATION',
   theme: 'SKYCAST_THEME',
+  picture: 'SKYCAST_PICTURE',
 } as const;
 
 /** The environment's value for a setting, if it is one the setting takes. */
@@ -44,6 +49,7 @@ function fromEnv(
 ): string | undefined {
   if (key === 'animation') return animationEnv(env);
   if (key === 'theme') return themeEnv(env);
+  if (key === 'picture') return pictureEnv(env);
   const value = env[ENV[key]] ?? '';
   return (ALLOWED[key] as readonly string[]).includes(value)
     ? value
@@ -125,6 +131,11 @@ function settings({ session, config, env }: ConfigCommand): Setting[] {
       config.theme,
       resolveTheme({ env, saved: config.theme }),
       terminalTheme(env) ? 'COLORFGBG' : undefined
+    ),
+    described(
+      'picture',
+      config.picture,
+      resolvePicture({ env, saved: config.picture })
     ),
   ];
 }
@@ -209,6 +220,7 @@ export async function unset(
     ...(key !== 'animation' &&
       config.animation && { animation: config.animation }),
     ...(key !== 'theme' && config.theme && { theme: config.theme }),
+    ...(key !== 'picture' && config.picture && { picture: config.picture }),
   }));
   session.out(
     session.json

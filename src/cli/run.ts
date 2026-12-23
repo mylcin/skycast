@@ -22,6 +22,7 @@ import { resolvePaths } from '../infra/paths.ts';
 import { type JsonObject, renderJson } from '../renderers/json.ts';
 import { createPaint } from '../renderers/paint.ts';
 import * as airCommand from './commands/air.ts';
+import { info as cacheInfo } from './commands/cache.ts';
 import * as configCommands from './commands/config.ts';
 import * as favorites from './commands/favorites.ts';
 import { home } from './commands/home.ts';
@@ -39,6 +40,7 @@ import {
   optionArgs,
   resolveAnimation,
   resolveLang,
+  resolvePicture,
   scanLang,
   systemTimeZone,
 } from './settings.ts';
@@ -227,6 +229,9 @@ export async function run(
     !current.json && !current.compact && canAnimate(io)
       ? resolveAnimation({ flag, env: io.env, saved: saved.animation })
       : undefined;
+  /** Whether the full view draws its picture. */
+  const withPicture = (saved: Config, flag?: boolean): boolean =>
+    resolvePicture({ flag, env: io.env, saved: saved.picture }) === 'on';
   /** Whether the weather is new to the user; see seen.ts. */
   const isNew =
     (current: Session) =>
@@ -259,7 +264,8 @@ export async function run(
     async home(_words, command) {
       const current = session(command);
       const saved = settings();
-      if (await home(current, saved)) return;
+      const picture = withPicture(saved);
+      if (await home(current, saved, { picture })) return;
       if (current.json) {
         io.stdout.write(renderJson({ city: null, favorites: [] }));
         return;
@@ -273,6 +279,7 @@ export async function run(
             words: [],
             animate: animation(current, saved),
             isNew: isNew(current),
+            picture,
           },
           () => guessed
         );
@@ -295,6 +302,7 @@ export async function run(
               ? undefined
               : animation(current, saved, flags.animate),
             isNew: isNew(current),
+            picture: withPicture(saved, flags.picture),
           },
           placeFor(current, !statusLine && !current.json)
         );
@@ -404,6 +412,11 @@ export async function run(
       },
     },
     cache: {
+      async info(command) {
+        // Like the settings commands, it works with a broken settings file.
+        const { config: salvaged } = await store.salvage();
+        await cacheInfo(session(command, salvaged), fileCache);
+      },
       async clear(command) {
         // What `now` last showed goes too: it says which places you looked at.
         const [count] = await Promise.all([

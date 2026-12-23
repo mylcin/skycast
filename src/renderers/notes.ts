@@ -71,9 +71,9 @@ export function describeAdvisory(
 }
 
 /**
- * Lines under the `now` view: each advisory marked as unofficial, a link to
- * Turkey's official warnings for places there, and one tip. Empty when
- * there is nothing to say.
+ * Lines under the `now` view: each advisory that is new since the day
+ * before, marked as unofficial, a link to Turkey's official warnings for
+ * places there, and one tip. Empty when there is nothing to say.
  */
 export function renderNotes(
   report: WeatherReport,
@@ -83,7 +83,7 @@ export function renderNotes(
   const { t, paint, symbols } = ctx;
   const width = Math.max(20, ctx.width);
   const lines: string[] = [];
-  const advisories = advisoriesFor(report, air);
+  const advisories = advisoriesFor(report, air).filter(a => !a.repeated);
   for (const advisory of advisories) {
     const text = `! ${describeAdvisory(advisory, report, t, symbols)}`;
     const label = `(${t.notes.unofficial})`;

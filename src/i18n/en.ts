@@ -274,6 +274,7 @@ export const en: Messages = {
       animate:
         'animate the picture, whatever the weather or the setting (terminals only)',
       noAnimate: 'don’t animate, whatever the setting says',
+      noPicture: 'only the readings, without the picture',
       simulate: 'show this condition instead of the real one, for demos',
       night: 'show it as if it were night',
     },
@@ -281,7 +282,7 @@ export const en: Messages = {
       city: 'place name; add the country to be precise: "Paris, France"',
       cities: 'two or more places; quote names with spaces',
       shell: 'bash, zsh or fish',
-      key: 'city, units, lang, animation or theme',
+      key: 'city, units, lang, animation, theme or picture',
       value: 'the new value',
       favorite: 'name or number from "fav list"',
     },
@@ -306,6 +307,7 @@ export const en: Messages = {
       favList: 'list favourites',
       completion: 'print a shell completion script',
       cache: 'manage cached responses',
+      cacheInfo: 'show how many responses are cached, and how old they are',
       cacheClear: 'delete cached responses',
       cachePath: 'show where cached responses are stored',
     },
@@ -332,6 +334,7 @@ export const en: Messages = {
     minutesAgo: minutes =>
       minutes === 1 ? '1 minute ago' : `${minutes} minutes ago`,
     hoursAgo: hours => (hours === 1 ? '1 hour ago' : `${hours} hours ago`),
+    daysAgo: days => (days === 1 ? '1 day ago' : `${days} days ago`),
     noCity:
       'Which place? Try “skycast now Istanbul”, or set a default with “skycast config set city Istanbul”.',
     placeFromTimeZone: (place, zone) =>
@@ -431,6 +434,13 @@ export const en: Messages = {
       count === 1
         ? 'Removed 1 cached response.'
         : `Removed ${count} cached responses.`,
+    cacheInfo: {
+      location: 'Location',
+      responses: 'Responses',
+      none: 'none',
+      newest: 'Newest',
+      oldest: 'Oldest',
+    },
   },
 
   coordinates: (latitude, longitude) => `${latitude}, ${longitude}`,

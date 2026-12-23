@@ -281,6 +281,7 @@ export const tr: Messages = {
       animate:
         'hava ya da ayar ne olursa olsun resmi canlandır (yalnızca terminalde)',
       noAnimate: 'ayar ne derse desin canlandırma',
+      noPicture: 'yalnızca değerler, resim yok',
       simulate: 'gerçek durum yerine bunu göster, demo için',
       night: 'geceymiş gibi göster',
     },
@@ -288,7 +289,7 @@ export const tr: Messages = {
       city: 'yer adı; kesin olmak için ülkeyi ekleyin: "Paris, Fransa"',
       cities: 'iki ya da daha fazla yer; boşluk içerenleri tırnak içine alın',
       shell: 'bash, zsh ya da fish',
-      key: 'city, units, lang, animation ya da theme',
+      key: 'city, units, lang, animation, theme ya da picture',
       value: 'yeni değer',
       favorite: '"fav list" çıktısındaki ad ya da numara',
     },
@@ -313,6 +314,7 @@ export const tr: Messages = {
       favList: 'favorileri listele',
       completion: 'kabuk tamamlama betiğini yazdır',
       cache: 'önbelleği yönet',
+      cacheInfo: 'önbellekte kaç yanıt olduğunu ve yaşlarını göster',
       cacheClear: 'önbelleği temizle',
       cachePath: 'önbelleğin nerede saklandığını göster',
     },
@@ -339,6 +341,7 @@ export const tr: Messages = {
       `Çevrimdışı: ${time} verisi gösteriliyor (${age}).`,
     minutesAgo: minutes => `${minutes} dakika önce`,
     hoursAgo: hours => `${hours} saat önce`,
+    daysAgo: days => `${days} gün önce`,
     noCity:
       'Hangi yer? “skycast now İstanbul” deneyin ya da varsayılan bir yer seçin: “skycast config set city İstanbul”.',
     placeFromTimeZone: (place, zone) =>
@@ -440,6 +443,13 @@ export const tr: Messages = {
     },
 
     cacheCleared: count => `Önbellekten ${count} yanıt silindi.`,
+    cacheInfo: {
+      location: 'Konum',
+      responses: 'Yanıtlar',
+      none: 'yok',
+      newest: 'En yeni',
+      oldest: 'En eski',
+    },
   },
 
   coordinates: (latitude, longitude) => `${latitude}, ${longitude}`,

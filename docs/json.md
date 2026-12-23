@@ -91,7 +91,9 @@
 - `compare` prints `results`, one per place: `ok: true` with a `report`, or
   `ok: false` with an `error`. Plain `skycast` prints `city` and `favorites`.
 - `config` prints each setting's `value` and its `source` (`saved`, `env`
-  or `automatic`), and `fav list` prints the saved places. Commands that
+  or `automatic`), and `fav list` prints the saved places. `cache info`
+  prints the `path`, the number of `entries`, their size in `bytes`, and
+  when the `oldest` and the `newest` came (UTC, or `null`). Commands that
   change something (`config set`, `fav add`, `cache clear`…) print what
   changed.
 - `now` also prints `changes`, the line under today's range as data: a
@@ -109,7 +111,9 @@
   `null` when that request failed.
 - `now` also prints `tips` (`umbrella`, `sunscreen` or `jacket`) and
   `advisories` (`frost`, `ice`, `heat` or `dust`, each with
-  `official: false`), with a `description` in `--lang`.
+  `official: false`), with a `description` in `--lang`. An advisory with
+  `repeated: true` is one the day before had too and that is no worse; the
+  text output leaves it out ([the rules](thresholds.md#tips-and-advisories)).
 - `meta.stale` is `true` when skycast shows cached data because a request
   failed, and `meta.staleBecause` says why: `offline` or `unavailable`.
 - `schemaVersion` changes only for breaking changes. New fields may appear.

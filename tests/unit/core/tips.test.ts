@@ -131,8 +131,8 @@ describe('advisories', () => {
           : { temperatureMin: 0.5, precipitationSum: 0 },
     });
     expect(advisoriesFor(cold)).toEqual([
-      { kind: 'frost', date: cold.daily[1]?.date, low: -2 },
-      { kind: 'ice', date: cold.daily[1]?.date },
+      { kind: 'frost', date: cold.daily[1]?.date, low: -2, repeated: false },
+      { kind: 'ice', date: cold.daily[1]?.date, repeated: false },
     ]);
     const imperialCold = adjust(imperial, {
       day: () => ({ temperatureMin: 32 }),
@@ -147,7 +147,7 @@ describe('advisories', () => {
       day: (_, i) => (i === 0 ? { weatherCode: 67 } : {}),
     });
     expect(advisoriesFor(glaze)).toEqual([
-      { kind: 'ice', date: glaze.daily[0]?.date },
+      { kind: 'ice', date: glaze.daily[0]?.date, repeated: false },
     ]);
   });
 
@@ -156,7 +156,7 @@ describe('advisories', () => {
       day: (_, i) => ({ temperatureMax: i === 0 ? 35 : 34.9 }),
     });
     expect(advisoriesFor(hot)).toEqual([
-      { kind: 'heat', date: hot.daily[0]?.date, high: 35 },
+      { kind: 'heat', date: hot.daily[0]?.date, high: 35, repeated: false },
     ]);
     expect(
       advisoriesFor(adjust(imperial, { day: () => ({ temperatureMax: 95 }) }))
@@ -175,7 +175,106 @@ describe('advisories', () => {
       ...air,
       current: air.current && { ...air.current, dust: 120 },
     }));
-    expect(advisoriesFor(base, dusty)).toEqual([{ kind: 'dust', dust: 120 }]);
+    expect(advisoriesFor(base, dusty)).toEqual([
+      { kind: 'dust', dust: 120, repeated: false },
+    ]);
     expect(advisoriesFor(base, null)).toEqual([]);
+  });
+
+  describe('compared with the day before', () => {
+    /** Yesterday's, today's and tomorrow's day, from one Istanbul day. */
+    const days = (
+      report: WeatherReport,
+      [yesterday, today, tomorrow]: readonly Partial<DailyForecast>[]
+    ): WeatherReport => {
+      const [first, second] = report.daily;
+      return {
+        ...report,
+        yesterday: { ...first!, date: '2026-09-26', ...yesterday },
+        daily: [
+          { ...first!, ...today },
+          { ...second!, ...tomorrow },
+        ],
+      };
+    };
+    const repeated = (report: WeatherReport) =>
+      advisoriesFor(report).map(a => [
+        a.kind,
+        'date' in a ? a.date.slice(-2) : '',
+        a.repeated,
+      ]);
+    const dry = { precipitationSum: 0 };
+    const low = (temperatureMin: number) => ({ temperatureMin, ...dry });
+
+    it('repeats a frost no worse than the day before', () => {
+      expect(repeated(days(base, [low(-4), low(-6), low(-2)]))).toEqual([
+        ['frost', '27', true],
+        ['frost', '28', true],
+      ]);
+    });
+
+    it('says it again when it is 5 °C (9 °F) colder', () => {
+      expect(repeated(days(base, [low(-4), low(-9), low(-14)]))).toEqual([
+        ['frost', '27', false],
+        ['frost', '28', false],
+      ]);
+      expect(repeated(days(imperial, [low(28), low(20), low(11)]))).toEqual([
+        ['frost', '27', true],
+        ['frost', '28', false],
+      ]);
+      // In the whole degrees people read: -2° and -7°.
+      expect(repeated(days(base, [low(-2.4), low(-6.6), low(9)]))).toEqual([
+        ['frost', '27', false],
+      ]);
+    });
+
+    it('says the first frost after a day without, and only then', () => {
+      expect(repeated(days(base, [low(3), low(-1), low(-1)]))).toEqual([
+        ['frost', '27', false],
+        ['frost', '28', true],
+      ]);
+      expect(repeated(days(base, [low(-1), low(3), low(-1)]))).toEqual([
+        ['frost', '28', false],
+      ]);
+    });
+
+    it('counts freezing rain as worse ice than a wet, frosty day', () => {
+      const icy = { temperatureMin: -1, precipitationSum: 2 };
+      const glaze = { ...icy, weatherCode: 67 };
+      const ice = (report: WeatherReport) =>
+        repeated(report).filter(([kind]) => kind === 'ice');
+      expect(ice(days(base, [icy, icy, glaze]))).toEqual([
+        ['ice', '27', true],
+        ['ice', '28', false],
+      ]);
+      expect(ice(days(base, [glaze, icy, icy]))).toEqual([
+        ['ice', '27', true],
+        ['ice', '28', true],
+      ]);
+    });
+
+    it('does the same for heat', () => {
+      const high = (temperatureMax: number) => ({ temperatureMax });
+      expect(repeated(days(base, [high(38), high(42), high(47)]))).toEqual([
+        ['heat', '27', true],
+        ['heat', '28', false],
+      ]);
+    });
+
+    it('and for dust, against yesterday’s dustiest hour', async () => {
+      const dust = async (now: number, dustYesterday?: number | null) => {
+        const air = await airReport(a => ({
+          ...a,
+          current: a.current && { ...a.current, dust: now },
+          ...(dustYesterday !== undefined && { dustYesterday }),
+        }));
+        return advisoriesFor(base, air).map(a => a.repeated);
+      };
+      expect(await dust(120, 90)).toEqual([true]);
+      expect(await dust(135, 90)).toEqual([false]);
+      expect(await dust(60, 44)).toEqual([false]);
+      expect(await dust(60, null)).toEqual([false]);
+      expect(await dust(60)).toEqual([false]);
+    });
   });
 });

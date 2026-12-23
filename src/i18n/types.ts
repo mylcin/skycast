@@ -230,6 +230,7 @@ export interface CliMessages {
     readonly waybar: string;
     readonly animate: string;
     readonly noAnimate: string;
+    readonly noPicture: string;
     readonly simulate: string;
     readonly night: string;
   };
@@ -262,6 +263,7 @@ export interface CliMessages {
     readonly favList: string;
     readonly completion: string;
     readonly cache: string;
+    readonly cacheInfo: string;
     readonly cacheClear: string;
     readonly cachePath: string;
   };
@@ -277,6 +279,7 @@ export interface CliMessages {
   staleData(time: string, age: string): string;
   minutesAgo(minutes: number): string;
   hoursAgo(hours: number): string;
+  daysAgo(days: number): string;
   readonly noCity: string;
   /** No place given or saved, so the time zone's place is shown. */
   placeFromTimeZone(place: string, zone: string): string;
@@ -349,4 +352,12 @@ export interface CliMessages {
   };
 
   cacheCleared(count: number): string;
+  /** The labels of `cache info`. */
+  readonly cacheInfo: {
+    readonly location: string;
+    readonly responses: string;
+    readonly none: string;
+    readonly newest: string;
+    readonly oldest: string;
+  };
 }

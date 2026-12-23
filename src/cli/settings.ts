@@ -94,14 +94,19 @@ export function resolveUnits({
  */
 export type Animation = 'on' | 'always' | 'off';
 
-/** SKYCAST_ANIMATION: 1, on, true, yes; 0, off, false, no; or always. */
-export function animationEnv(env: Io['env']): Animation | undefined {
-  const value = env.SKYCAST_ANIMATION?.trim().toLowerCase();
-  if (value === undefined || value === '') return undefined;
-  if (['1', 'on', 'true', 'yes'].includes(value)) return 'on';
-  if (['0', 'off', 'false', 'no'].includes(value)) return 'off';
-  if (value === 'always') return 'always';
+/** 1, on, true, yes; 0, off, false, no. Anything else says nothing. */
+function onOff(value: string | undefined): 'on' | 'off' | undefined {
+  const word = value?.trim().toLowerCase() ?? '';
+  if (['1', 'on', 'true', 'yes'].includes(word)) return 'on';
+  if (['0', 'off', 'false', 'no'].includes(word)) return 'off';
   return undefined;
+}
+
+/** SKYCAST_ANIMATION: on or off (see onOff), or always. */
+export function animationEnv(env: Io['env']): Animation | undefined {
+  const value = env.SKYCAST_ANIMATION;
+  if (value?.trim().toLowerCase() === 'always') return 'always';
+  return onOff(value);
 }
 
 /**
@@ -119,6 +124,29 @@ export function resolveAnimation({
 }): Animation {
   if (flag !== undefined) return flag ? 'always' : 'off';
   return animationEnv(env) ?? saved ?? 'on';
+}
+
+/** Whether `now` draws its picture: a screen reader reads it line by line. */
+export type Picture = 'on' | 'off';
+
+/** SKYCAST_PICTURE: on or off (see onOff). */
+export function pictureEnv(env: Io['env']): Picture | undefined {
+  return onOff(env.SKYCAST_PICTURE);
+}
+
+/** --no-picture, then SKYCAST_PICTURE, then the setting; on by default. */
+export function resolvePicture({
+  flag,
+  env,
+  saved,
+}: {
+  /** False with --no-picture; true and undefined say nothing. */
+  readonly flag?: boolean | undefined;
+  readonly env: Io['env'];
+  readonly saved?: Picture | undefined;
+}): Picture {
+  if (flag === false) return 'off';
+  return pictureEnv(env) ?? saved ?? 'on';
 }
 
 /** SKYCAST_THEME: dark or light. */

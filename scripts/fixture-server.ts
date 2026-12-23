@@ -41,7 +41,17 @@ const PLACES: Record<string, string> = {
   'berlin:en': 'geo-berlin-en',
   'ankara:en': 'geo-ankara-tr',
   'ankara:tr': 'geo-ankara-tr',
+  'yakutsk:en': 'geo-yakutsk-en',
+  'yakutsk:tr': 'geo-yakutsk-en',
+  'marble bar:en': 'geo-marble-bar-en',
+  'marble bar:tr': 'geo-marble-bar-en',
 };
+
+/**
+ * Other climates, for what depends on them: hard frost every day, and
+ * every day over 35 °C. Anywhere else is Istanbul.
+ */
+const CLIMATES = ['forecast-yakutsk-winter', 'forecast-marble-bar-summer'];
 
 type Json = Record<string, unknown>;
 
@@ -231,6 +241,14 @@ export async function startFixtureServer(
   } = {}
 ): Promise<FixtureServer> {
   const istanbul = load('forecast-istanbul') as Json;
+  const climates = CLIMATES.map(name => load(name) as Json);
+  /** The saved forecast nearest to a request's one place. */
+  const forecastAt = (latitude: number, longitude: number): Json =>
+    climates.find(
+      point =>
+        Math.abs(Number(point.latitude) - latitude) < 0.5 &&
+        Math.abs(Number(point.longitude) - longitude) < 0.5
+    ) ?? istanbul;
   const isIstanbul = (point: Json): boolean =>
     point.latitude === istanbul.latitude &&
     point.longitude === istanbul.longitude;
@@ -262,7 +280,9 @@ export async function startFixtureServer(
       }
       const at = now();
       if (latitudes.length <= 1) {
-        send(200, fetched(istanbul, at));
+        const longitude = Number(url.searchParams.get('longitude'));
+        const saved = forecastAt(Number(latitudes[0]), longitude);
+        send(200, fetched(saved, at));
         return;
       }
       const many = load('forecast-compare') as Json[];

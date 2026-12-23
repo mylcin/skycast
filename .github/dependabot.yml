@@ -18,7 +18,15 @@ updates:
       # typescript-eslint does not support TypeScript 7 yet.
       - dependency-name: typescript
         update-types: ['version-update:semver-major']
+      # The picker is bundled into the CLI, and from version 6 on it needs
+      # Node 22.22.2, newer than the oldest one skycast supports.
+      - dependency-name: '@inquirer/select'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    ignore:
+      # Version 3 runs VHS 2, which drops letters such as İ from the demo.
+      - dependency-name: charmbracelet/vhs-action
+        update-types: ['version-update:semver-major']

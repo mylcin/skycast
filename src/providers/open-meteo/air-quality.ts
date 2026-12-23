@@ -40,6 +40,8 @@ const hourly = z.object({
   mugwort_pollen: series,
   olive_pollen: series,
   ragweed_pollen: series,
+  /** For yesterday's peak only, so an answer without it still counts. */
+  dust: series.optional(),
 });
 
 const airResponse = z.object({
@@ -169,9 +171,20 @@ export function toAirQuality(point: AirPoint): AirQuality {
   };
 }
 
-/** "YYYY-MM-DD" at the place. */
-const localDate = (now: Date, offsetSeconds: number): string =>
-  new Date(now.getTime() + offsetSeconds * 1000).toISOString().slice(0, 10);
+/** "YYYY-MM-DD" at the place, today or `days` later. */
+const localDate = (now: Date, offsetSeconds: number, days = 0): string =>
+  new Date(now.getTime() + offsetSeconds * 1000 + days * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+
+/** The dustiest hour of a day; null when the answer has none for it. */
+function dustOn(point: AirPoint, date: string): number | null {
+  const values = point.hourly?.time.flatMap((time, i) =>
+    time.startsWith(date) ? [point.hourly?.dust?.[i] ?? null] : []
+  );
+  const readings = known(values ?? []);
+  return readings.length > 0 ? Math.max(...readings) : null;
+}
 
 export interface OpenMeteoAirOptions {
   readonly http: HttpClient;
@@ -204,6 +217,8 @@ export function createOpenMeteoAirQuality({
         params.set('hourly', HOURLY_VARIABLES.join(','));
         // Today, tomorrow and a spare day for an answer cached before midnight.
         params.set('forecast_days', '3');
+        // And yesterday, to tell new dust from dust that was there already.
+        params.set('past_days', '1');
         params.set('timezone', 'auto');
         if (domains) params.set('domains', domains);
         return http.getJson(query, {
@@ -227,9 +242,11 @@ export function createOpenMeteoAirQuality({
       }
       const air = toAirQuality(data);
       const today = localDate(now(), air.utcOffsetSeconds);
+      const yesterday = localDate(now(), air.utcOffsetSeconds, -1);
       return {
         air: {
           ...air,
+          dustYesterday: dustOn(data, yesterday),
           daily: air.daily.filter(day => day.date >= today).slice(0, 2),
         },
         freshness,

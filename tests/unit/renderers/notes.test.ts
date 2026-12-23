@@ -76,6 +76,26 @@ describe('notes under now', () => {
     expect(renderCurrent(base, context())).not.toContain('official');
   });
 
+  it('leaves out what the day before had too, but not from JSON', () => {
+    const [today, tomorrow] = frosty.daily;
+    const again: WeatherReport = {
+      ...frosty,
+      daily: [{ ...today!, temperatureMin: -1.2 }, tomorrow!],
+      yesterday: { ...today!, date: '2026-09-26', temperatureMin: -1 },
+    };
+    // Nothing new to warn of, so no link to the official warnings either.
+    expect(renderNotes(again, context())).toEqual([
+      'Take an umbrella if you are out after 02:00.',
+    ]);
+    const { advisories } = nowJson(again, context().t);
+    expect(advisories).toMatchObject([
+      { kind: 'frost', low: -1.2, repeated: true },
+      { kind: 'ice', repeated: true },
+      { kind: 'frost', low: -1.6, repeated: true },
+      { kind: 'ice', repeated: true },
+    ]);
+  });
+
   it('adds tips and advisories to JSON', () => {
     const json = nowJson(frosty, context().t);
     expect(json.tips).toEqual([
@@ -91,12 +111,14 @@ describe('notes under now', () => {
         kind: 'frost',
         date: frosty.daily[1]?.date,
         low: -1.6,
+        repeated: false,
         official: false,
         description: 'Tomorrow: frost likely, low -2°',
       },
       {
         kind: 'ice',
         date: frosty.daily[1]?.date,
+        repeated: false,
         official: false,
         description: 'Tomorrow: icy roads possible',
       },

@@ -110,6 +110,35 @@ describe('withCondition', () => {
   });
 });
 
+describe('other climates', () => {
+  it('serves each its own forecast, moved to now, and Istanbul elsewhere', async () => {
+    const server = await startFixtureServer(
+      0,
+      () => new Date('2027-01-10T06:30:00Z')
+    );
+    try {
+      const at = (latitude: number, longitude: number) =>
+        fetch(
+          `${server.forecastUrl}?latitude=${latitude}&longitude=${longitude}`
+        ).then(response => response.json()) as Promise<{
+          timezone: string;
+          daily: { time: string[] };
+        }>;
+      const yakutsk = await at(62.0339, 129.7331);
+      expect(yakutsk.timezone).toBe('Asia/Yakutsk');
+      // Yesterday comes first: it was asked for with past_days=1.
+      expect(yakutsk.daily.time.slice(0, 2)).toEqual([
+        '2027-01-09',
+        '2027-01-10',
+      ]);
+      expect((await at(-21.1707, 119.7444)).timezone).toBe('Australia/Perth');
+      expect((await at(48.85, 2.35)).timezone).toBe('Europe/Istanbul');
+    } finally {
+      await server.close();
+    }
+  });
+});
+
 describe('the slow latitude', () => {
   it('answers late enough for the spinner to come up, with Istanbul', async () => {
     const server = await startFixtureServer();

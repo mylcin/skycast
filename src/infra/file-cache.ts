@@ -18,8 +18,18 @@ const isEntry = (name: string): boolean => named(name, '.json');
 /** A note that an entry is being refreshed (see claim). */
 const isClaim = (name: string): boolean => named(name, '.refresh');
 
+/** What is in the cache, for `skycast cache info`. */
+export interface CacheInfo {
+  readonly entries: number;
+  readonly bytes: number;
+  /** When the oldest and the newest answer came, in epoch milliseconds. */
+  readonly oldest: number | null;
+  readonly newest: number | null;
+}
+
 export interface FileCache extends Cache {
   readonly directory: string;
+  info(): Promise<CacheInfo>;
   /**
    * Notes that an entry is being refreshed in the background. False when
    * another process did so in the last two minutes, so a status bar that
@@ -57,8 +67,40 @@ export function createFileCache(
     );
   }
 
+  /** Every file name in the folder; none when there is no folder. */
+  async function list(): Promise<string[]> {
+    try {
+      return await readdir(directory);
+    } catch (error) {
+      // Nothing there, or not a folder: nothing of ours in it.
+      if (isMissing(error) || errorCode(error) === 'ENOTDIR') return [];
+      throw new StorageError(directory, errorCode(error) ?? 'EIO', {
+        cause: error,
+      });
+    }
+  }
+
   return {
     directory,
+    async info() {
+      const names = (await list()).filter(isEntry);
+      const found = await Promise.all(
+        names.map(async name => {
+          // Another process may delete an entry meanwhile: then it's gone.
+          const info = await stat(join(directory, name)).catch(() => null);
+          const entry = await this.get(name.slice(0, -'.json'.length));
+          return info && { bytes: info.size, storedAt: entry?.storedAt };
+        })
+      );
+      const entries = found.filter(entry => entry !== null);
+      const times = entries.flatMap(({ storedAt }) => storedAt ?? []);
+      return {
+        entries: entries.length,
+        bytes: entries.reduce((sum, { bytes }) => sum + bytes, 0),
+        oldest: times.length > 0 ? Math.min(...times) : null,
+        newest: times.length > 0 ? Math.max(...times) : null,
+      };
+    },
     async get(key) {
       try {
         const body: unknown = JSON.parse(await readFile(file(key), 'utf8'));
@@ -102,16 +144,7 @@ export function createFileCache(
       return true;
     },
     async clear() {
-      let names: string[];
-      try {
-        names = await readdir(directory);
-      } catch (error) {
-        // Nothing there, or not a folder: nothing of ours to remove.
-        if (isMissing(error) || errorCode(error) === 'ENOTDIR') return 0;
-        throw new StorageError(directory, errorCode(error) ?? 'EIO', {
-          cause: error,
-        });
-      }
+      const names = await list();
       const entries = names.filter(isEntry);
       try {
         await Promise.all(

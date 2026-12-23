@@ -93,6 +93,31 @@ describe('file cache', () => {
     expect(await createFileCache(join(tempHome(), 'missing')).clear()).toBe(0);
   });
 
+  it('counts its own entries, their size and their ages', async () => {
+    const dir = join(tempHome(), 'http');
+    const cache = createFileCache(dir);
+    const none = { entries: 0, bytes: 0, oldest: null, newest: null };
+    expect(await cache.info()).toEqual(none);
+    await cache.set(key, { storedAt: 5000, data: 1 });
+    await cache.set('cd'.repeat(32), { storedAt: 2000, data: 'é' });
+    await cache.claim(key);
+    writeFileSync(join(dir, 'users.json'), '{}');
+    // Counted, since `clear` removes it, but it has no age to tell.
+    writeFileSync(join(dir, `${'ef'.repeat(32)}.json`), '{ not json');
+    const bytes = readdirSync(dir)
+      .filter(name => /^[a-f0-9]{64}\.json$/.test(name))
+      .reduce((sum, name) => sum + statSync(join(dir, name)).size, 0);
+    expect(await cache.info()).toEqual({
+      entries: 3,
+      bytes,
+      oldest: 2000,
+      newest: 5000,
+    });
+    const file = join(tempHome(), 'plain-file');
+    writeFileSync(file, 'x');
+    expect(await createFileCache(file).info()).toEqual(none);
+  });
+
   it('prunes week-old entries on the first write', async () => {
     const dir = join(tempHome(), 'http');
     const old = 'cd'.repeat(32);

@@ -24,6 +24,17 @@ const PLACES: Record<string, string> = {
   'new york:en': 'geo-new-york-en',
   'ankara:en': 'geo-ankara-tr',
   'london:en': 'geo-london-en',
+  'yakutsk:en': 'geo-yakutsk-en',
+  'marble bar:en': 'geo-marble-bar-en',
+};
+
+/** When the two were saved: 23 December 2026, afternoon at both. */
+export const CLIMATES_AT = new Date('2026-12-23T06:15:00Z');
+
+/** One point's forecast by whole degrees of latitude; Istanbul elsewhere. */
+const FORECASTS: Record<string, string> = {
+  '62': 'forecast-yakutsk-winter',
+  '-21': 'forecast-marble-bar-summer',
 };
 
 /**
@@ -44,7 +55,12 @@ export function mockApi(): ApiLog {
       const params = new URL(request.url).searchParams;
       log.forecast.push(params);
       const points = params.get('latitude')?.split(',').length ?? 1;
-      if (points === 1) return HttpResponse.json(fixture('forecast-istanbul'));
+      if (points === 1) {
+        const latitude = String(Math.trunc(Number(params.get('latitude'))));
+        return HttpResponse.json(
+          fixture(FORECASTS[latitude] ?? 'forecast-istanbul')
+        );
+      }
       const many = fixture('forecast-compare') as JsonBodyType[];
       return HttpResponse.json(
         Array.from({ length: points }, (_, i) => many[i % many.length])

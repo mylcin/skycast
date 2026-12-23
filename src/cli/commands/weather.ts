@@ -82,6 +82,8 @@ export async function now(
       animate?: Animation | undefined;
       /** Whether this weather is new to the user (seen.ts), for `on`. */
       isNew?: ((report: WeatherReport) => Promise<boolean>) | undefined;
+      /** False to leave the picture out (--no-picture or the setting). */
+      picture?: boolean | undefined;
     },
   fallback?: Fallback
 ): Promise<void> {
@@ -117,9 +119,11 @@ export async function now(
     session.out(renderCurrentCompact(report, session.render));
   else {
     // The sky loads as its own chunk: status bars never pay for it.
-    const painter = canShowSky(session.render)
-      ? await import('../../renderers/sky.ts')
-      : undefined;
+    const picture = input.picture !== false;
+    const painter =
+      picture && canShowSky(session.render)
+        ? await import('../../renderers/sky.ts')
+        : undefined;
     const sky =
       painter?.skyFor(report, SKY_PICTURE.width, SKY_PICTURE.height) ?? null;
     const view = currentView(report, session.render, {
@@ -128,6 +132,7 @@ export async function now(
         painter && sky
           ? painter.skyText(sky.draw(), session.render.paint.level)
           : null,
+      picture,
     });
     session.out(view.text);
     if (input.animate && view.picture) {

@@ -27,6 +27,7 @@ const fields = {
   lang: z.enum(['en', 'tr']),
   animation: z.enum(['on', 'always', 'off']),
   theme: z.enum(['dark', 'light']),
+  picture: z.enum(['on', 'off']),
 } as const;
 
 const KNOWN_KEYS = new Set(['version', 'favorites', ...Object.keys(fields)]);
@@ -49,6 +50,8 @@ export interface Config {
   readonly animation?: 'on' | 'always' | 'off';
   /** The terminal's background, when skycast can't tell. */
   readonly theme?: 'dark' | 'light';
+  /** Whether `now` draws its picture. */
+  readonly picture?: 'on' | 'off';
   readonly favorites: readonly Location[];
 }
 
@@ -121,6 +124,7 @@ export function createConfigStore(path: string): ConfigStore {
     let lang: 'en' | 'tr' | undefined;
     let animation: 'on' | 'always' | 'off' | undefined;
     let theme: 'dark' | 'light' | undefined;
+    let picture: 'on' | 'off' | undefined;
     const invalid = (key: string): void => {
       if (strict) throw new ConfigError(path, 'invalid-value', key);
       dropped.push(key);
@@ -151,6 +155,11 @@ export function createConfigStore(path: string): ConfigStore {
       if (result.success) theme = result.data;
       else invalid('theme');
     }
+    if (raw.picture !== undefined) {
+      const result = fields.picture.safeParse(raw.picture);
+      if (result.success) picture = result.data;
+      else invalid('picture');
+    }
 
     let favorites: Location[] = [];
     const list = raw.favorites ?? [];
@@ -173,6 +182,7 @@ export function createConfigStore(path: string): ConfigStore {
         ...(lang && { lang }),
         ...(animation && { animation }),
         ...(theme && { theme }),
+        ...(picture && { picture }),
       },
       dropped,
     };

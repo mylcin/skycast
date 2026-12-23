@@ -39,13 +39,15 @@ belgeleri (durum çubuğu kodları, JSON alanları, MCP araçları) İngilizce.
 - **İpuçları ve resmi olmayan uyarılar.** Şemsiye, güneş kremi ya da mont
   için tek bir ipucu; zirai don, buzlanma, aşırı sıcak ve toz taşınımı
   için notlar. Her biri "resmi uyarı değildir" etiketi taşır; Türkiye'deki
-  yerlerde MGM'nin resmi uyarılarına bağlantı verilir.
+  yerlerde MGM'nin resmi uyarılarına bağlantı verilir. Bir not, durum
+  kötüleşmedikçe ertesi gün yinelenmez; her günü donlu geçen bir kışta
+  asıl önemli gün gözden kaçmaz.
 - **Hava kalitesi ve polen.** `now` hava kalitesi bandını ve günün en
   yüksek polenini tek satırda gösterir; `skycast air` endeksleri,
   kirleticileri, bugünü, yarını ve türlere göre poleni gösterir. Eşikler
   EEA, ABD EPA ve MeteoSwiss'ten gelir:
   [docs/thresholds.md](docs/thresholds.md).
-- **Hareketli hava.** Terminalde `now` bu gökyüzünü dört saniye hareket
+- **Hareketli hava.** Terminalde `now` bu gökyüzünü kısa bir süre hareket
   ettirir (rüzgârla eğilen yağmur ve sulu sepken, yere biriken kar, akan
   sis, şimşek) ve durağan resimde durur; herhangi bir tuş onu erken
   bitirir. `skycast live`, `q`'ya basana kadar terminali gökyüzü ve
@@ -67,6 +69,25 @@ belgeleri (durum çubuğu kodları, JSON alanları, MCP araçları) İngilizce.
 - **Telemetri yok.** skycast yalnızca hava durumu isteklerini gönderir:
   koordinatlar ve aradığınız yer adları Open-Meteo'ya gider. Analitik yok,
   hesap yok, IP'den konum bulma yok.
+
+## Benzerleriyle karşılaştırma
+
+Hiçbiri API anahtarı istemez. Her birinin ötekilerden iyi yaptığı bir şey
+var:
+
+|                         | skycast                                           | [wttr.in](https://github.com/chubin/wttr.in) | [weathr](https://github.com/Veirt/weathr) | [linecast](https://github.com/ashuttl/linecast) |
+| ----------------------- | ------------------------------------------------- | -------------------------------------------- | ----------------------------------------- | ----------------------------------------------- |
+| Ne                      | npm komut satırı aracı (Node.js 22.13+)           | `curl` ile sorulan web servisi               | Rust uygulaması                           | Python terminal arayüzü                         |
+| Kurulum                 | npm, npx                                          | Kurulum yok                                  | cargo, Homebrew, winget, AUR, Nix         | Homebrew, pipx, AUR, nixpkgs                    |
+| Hareketli resim         | `now`'da kendiliğinden, `skycast live`            | –                                            | Tam ekran hareketli sahne                 | Hareketli radar                                 |
+| Durum çubuğu satırı     | wttr.in'in `%` kodları ve ön ayarları, `--waybar` | `format=1`…`4`, `%` kodları                  | –                                         | `--oneline`                                     |
+| Programlar için çıktı   | Sürümlü JSON, MCP sunucusu                        | JSON, Prometheus, PNG                        | –                                         | JSON                                            |
+| Hava kalitesi, uyarılar | Hava kalitesi ve polen; resmi olmayan notlar      | –                                            | –                                         | 46 ülkede resmi uyarılar                        |
+| Ay evresi               | Var                                               | Var                                          | –                                         | Var                                             |
+| Diller                  | İngilizce ve Türkçe, elle yazılmış                | 74                                           | İngilizce                                 | 48                                              |
+
+Bilgiler Aralık 2026'da her projenin kendi README'sinden alındı; –, orada
+geçmediğini gösterir.
 
 ## Kurulum
 
@@ -95,7 +116,13 @@ skycast İstanbul                 # aynısı: tek başına bir yer "şimdi" deme
 skycast now "Paris, Fransa"
 skycast now --lat 41.01 --lon 28.95
 skycast now İstanbul --compact   # İstanbul, TR  19°C  Kapalı  ↙ 18 km/sa KD  %78
+skycast now İstanbul --no-picture   # yalnızca değerler
 ```
+
+`--no-picture` resmi ve animasyonunu çıkarır, değerler bütün genişliği
+kullanır; ekran okuyucuyla da böylesi rahattır. Her çalıştırmada geçerli
+olsun isterseniz `config set picture off` ya da `SKYCAST_PICTURE=0`.
+`skycast live` baştan sona resimdir; ayar ne olursa olsun onu çizer.
 
 ### Günlük ve saatlik tahmin
 
@@ -179,9 +206,11 @@ seferinde oynatmak için `--animate`, `SKYCAST_ANIMATION=always` ya da
 `config set animation always`.
 
 Bugün gökyüzünde olmayan bir durumu görmek için (demo ya da ekran
-görüntüsü) ikisi de `--simulate <durum>` (`rain`, `snow`, `thunderstorm`,
-`fog`… liste `--help`'te) ve `--night` alır. Ölçümler gerçek kalır,
-yalnızca durum değişir.
+görüntüsü) ikisi de `--simulate <durum>` ve `--night` alır. Ölçümler
+gerçek kalır, yalnızca durum değişir. Bu ikisi `--help`'te görünmez.
+Durumlar: `clear`, `partly-cloudy`, `cloudy`, `fog`, `drizzle`, `rain`,
+`heavy-rain`, `freezing-rain`, `showers`, `snow`, `heavy-snow`,
+`snow-showers`, `thunderstorm` ve `hail`.
 
 ### Yapay zekâ asistanları (MCP)
 
@@ -206,9 +235,9 @@ VS Code ayarları [docs/mcp.md](docs/mcp.md)'de.
 | `skycast air [yer]`                                   | Şimdi, bugün ve yarın hava kalitesi, polen                     |
 | `skycast live [yer]`                                  | `q`'ya basana kadar tam ekran hareketli hava                   |
 | `skycast mcp`                                         | Yapay zekâ asistanları için hava durumu araçları (MCP, stdio)  |
-| `skycast config [list\|get\|set\|unset\|reset\|path]` | Varsayılan yer, birimler, dil, animasyon ve tema               |
+| `skycast config [list\|get\|set\|unset\|reset\|path]` | Varsayılan yer, birimler, dil, animasyon, tema ve resim        |
 | `skycast fav [add\|remove\|list]`                     | Favori yerler                                                  |
-| `skycast cache [clear\|path]`                         | Önbellekteki cevaplar                                          |
+| `skycast cache [info\|clear\|path]`                   | Önbellekteki cevaplar: kaç tane, ne kadar eski; silme; yeri    |
 | `skycast completion <bash\|zsh\|fish>`                | Kabuk tamamlama betiği                                         |
 
 Her komutun örnekli bir `--help`'i var. Genel seçenekler: `--units
@@ -221,6 +250,7 @@ metric|imperial`, `--lang tr|en`, `--json`, `--compact`, `--no-color`,
 skycast config set city İstanbul
 skycast config set units metric
 skycast config set theme light   # açık renkli terminal arka planı için
+skycast config set picture off   # yalnızca değerler, resim yok
 skycast fav add "Paris, Fransa"
 skycast fav add Tokyo
 
@@ -236,9 +266,9 @@ seçileceğini anlatır. `--json`, `--format`, `--waybar` ve MCP tahmin yapmaz;
 bir program yerini kendisi söyler.
 
 Bir ayar şu sırayla seçilir: bayrak, ortam değişkeni (`SKYCAST_LANG`,
-`SKYCAST_UNITS`, `SKYCAST_ANIMATION`, `SKYCAST_THEME`), kaydedilmiş değer,
-otomatik varsayılan. Dosyaların yeri ve bütün değişkenler
-[İngilizce README'de](README.md#settings).
+`SKYCAST_UNITS`, `SKYCAST_ANIMATION`, `SKYCAST_THEME`,
+`SKYCAST_PICTURE`), kaydedilmiş değer, otomatik varsayılan. Dosyaların
+yeri ve bütün değişkenler [İngilizce README'de](README.md#settings).
 
 Renkler koyu arka plan için seçildi. Açık renkli bir arka planda
 `config set theme light` daha koyu renklere geçer: metin beyazda da
@@ -279,6 +309,23 @@ JSON alanları [docs/json.md](docs/json.md)'de. Çıkış kodları: 0 başarı
 (çevrimdışıyken gösterilen önbellek dahil), 2 geçersiz komut ya da değer,
 3 yer bulunamadı, 4 ağ yok ve önbellekte bir şey yok, 5 hava durumu servisi
 hata döndürdü, 130 Ctrl+C.
+
+## Kabuk tamamlama
+
+```sh
+# bash: ~/.bashrc içine
+eval "$(skycast completion bash)"
+
+# zsh: ~/.zshrc içine ya da $fpath'teki bir dosyaya
+source <(skycast completion zsh)
+
+# fish
+skycast completion fish > ~/.config/fish/completions/skycast.fish
+```
+
+Betikler komut ağacından üretilir; komutları, seçenekleri ve değerlerini
+tamamlar. TAB'a her basışta bir şey çalışmaz; bash betiği macOS ile gelen
+bash 3.2'de de çalışır.
 
 ## Veri ve atıf
 

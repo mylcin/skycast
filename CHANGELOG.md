@@ -1,5 +1,17 @@
 # skycast
 
+## 0.6.0
+
+### Minor Changes
+
+- [#42](https://github.com/mylcin/skycast/pull/42) [`eb06a2e`](https://github.com/mylcin/skycast/commit/eb06a2e87cdaaf68ace8ee6bd872a07dcf3b6ec5) Thanks [@mylcin](https://github.com/mylcin)! - `skycast cache info` shows where the cached answers are, how many there are, their size, and how old the newest and the oldest are. `--json` prints the same as data.
+
+- [#42](https://github.com/mylcin/skycast/pull/42) [`eb06a2e`](https://github.com/mylcin/skycast/commit/eb06a2e87cdaaf68ace8ee6bd872a07dcf3b6ec5) Thanks [@mylcin](https://github.com/mylcin)! - Advisories are no longer repeated day after day. Frost, ice, extreme heat or dust that the day before had too is shown again only when it is worse: 5 °C (9 °F) colder or hotter, freezing rain after ordinary ice, or much more dust. A place where it freezes all winter now gets the note when the cold arrives and when it deepens. JSON and MCP still list every advisory, with a new `repeated` field. Plain `skycast` compares with yesterday as `now` does, so it also says how much warmer or colder today is.
+
+- [#42](https://github.com/mylcin/skycast/pull/42) [`eb06a2e`](https://github.com/mylcin/skycast/commit/eb06a2e87cdaaf68ace8ee6bd872a07dcf3b6ec5) Thanks [@mylcin](https://github.com/mylcin)! - `now` can leave its picture out: `--no-picture` for one run, `skycast config set picture off` or `SKYCAST_PICTURE=0` for every run, plain `skycast` included. The readings take the full width and nothing animates, which also suits a screen reader. Without the setting nothing changes.
+
+- [#42](https://github.com/mylcin/skycast/pull/42) [`eb06a2e`](https://github.com/mylcin/skycast/commit/eb06a2e87cdaaf68ace8ee6bd872a07dcf3b6ec5) Thanks [@mylcin](https://github.com/mylcin)! - `skycast now --help` and `skycast live --help` are shorter: `--simulate` and `--night`, which are for demos and screenshots, are left out of help and shell completion. They work as before, and the README lists the conditions.
+
 ## 0.5.0
 
 ### Minor Changes

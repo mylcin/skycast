@@ -25,6 +25,8 @@ jobs:
       attestations: write
       # Starts CI on the version pull request (see below).
       actions: write
+    outputs:
+      published: ${{ steps.changesets.outputs.published }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Node 24 ships npm 11, which trusted publishing needs.
@@ -105,3 +107,34 @@ jobs:
           # for; `gh attestation verify --bundle` reads it.
           jq -c . "$BUNDLE" > "$TARBALL.intoto.jsonl"
           gh release upload "v$VERSION" "$TARBALL" "$TARBALL.intoto.jsonl" --clobber
+
+  # A job of its own, after the release: it runs a downloaded program, which
+  # gets no write access here, and if it fails the npm release still stands.
+  mcp-registry:
+    name: Update the MCP Registry entry
+    needs: release
+    if: needs.release.outputs.published == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Signs in to the registry as this repository: no token is stored.
+      id-token: write
+    steps:
+      # The version pull request just merged, so server.json has the version.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Dependabot doesn't see this one: change the version and the checksum
+      # (listed with the release on GitHub) together.
+      - name: Download mcp-publisher
+        env:
+          VERSION: 1.8.41
+          SHA256: 19c312e8ca959461cdcd66dd64439a0cbfba0ba0ad546faf9ab2b69d66955821
+        run: |
+          archive="$RUNNER_TEMP/mcp-publisher.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 --output "$archive" \
+            "https://github.com/modelcontextprotocol/registry/releases/download/v$VERSION/mcp-publisher_linux_amd64.tar.gz"
+          echo "$SHA256  $archive" | sha256sum --check
+          tar --extract --gzip --file "$archive" --directory "$RUNNER_TEMP" mcp-publisher
+      - name: Publish server.json
+        run: |
+          "$RUNNER_TEMP/mcp-publisher" login github-oidc
+          "$RUNNER_TEMP/mcp-publisher" publish

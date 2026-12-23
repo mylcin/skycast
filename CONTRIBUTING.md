@@ -151,8 +151,11 @@ Releases are automated with [Changesets](https://github.com/changesets/changeset
    the tarball is the one npm has, and attaches it to the GitHub release
    with a signed build provenance attestation
    (`skycast-<version>.tgz.intoto.jsonl`).
-3. After npm has the release, the MCP Registry entry is updated from
-   `server.json` with `mcp-publisher publish`, signed in with GitHub.
+3. After npm has the release, a second job updates the MCP Registry entry
+   from `server.json` with `mcp-publisher`, signed in as this repository, so
+   no token is stored for it either. If that job fails, the npm release
+   still stands, and the entry can be published by hand from an up-to-date
+   `main`: `mcp-publisher login github`, then `mcp-publisher publish`.
 
 Trusted publishing is set up on a package that already exists, so the
 very first release is manual:
